@@ -1,5 +1,5 @@
 name: Sito secret scanner
-description: Finds API keys, tokens and private keys in a pull request, with few false alarms. Runs on your runner and sends nothing anywhere.
+description: Finds API keys, tokens and private keys in pull requests, with few false alarms. Nothing leaves your runner.
 author: Kamil Rybacki
 branding:
   icon: filter
