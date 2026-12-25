@@ -1,0 +1,2 @@
+secret,source,place,length,digits,capitals,hex,dashes,slashes,wordy,turns,variety,longest_word,steps,written,called_secret,called_public,quoted,assigned
+no,comment,examples/test_vectors.txt:4,64,0.813,0,1,0,0,0,0.365,0.25,1,0.159,0,1,0,0,1
