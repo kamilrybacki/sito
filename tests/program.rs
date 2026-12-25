@@ -24,6 +24,11 @@ fn text(bytes: &[u8]) -> &str {
     std::str::from_utf8(bytes).unwrap()
 }
 
+/// What stands in for the made-up secrets.
+const KEY: &str = "[secret-781f]";
+const PASSWORD: &str = "[secret-0cea]";
+const BLOCK: &str = "[secret-c8a4]";
+
 const LOG: &str = "\
 commit 3f786850e387550fdab836ed7e6dc881de23001b
 API_KEY=9fKq2LxT7vRb0WmZ3nYc
@@ -37,13 +42,15 @@ done";
 #[test]
 fn a_log_flows_through_without_its_secrets() {
     let output = sito(&[], LOG);
-    let expected = "\
+    let expected = format!(
+        "\
 commit 3f786850e387550fdab836ed7e6dc881de23001b
-API_KEY=[secret-1]
-retry with API_KEY=[secret-1], zażółć
-password: \"[secret-2]\"
-[secret-3]
-done";
+API_KEY={KEY}
+retry with API_KEY={KEY}, zażółć
+password: \"{PASSWORD}\"
+{BLOCK}
+done"
+    );
     assert_eq!(text(&output.stdout), expected);
     assert_eq!(text(&output.stderr), "sito: replaced 3 secrets\n");
 }
@@ -56,7 +63,7 @@ fn the_agent_gets_the_output_of_a_tool_without_secrets() {
         "tool_response":{"stdout":"MODE=dev\nAPI_KEY=9fKq2LxT7vRb0WmZ3nYc\nport=80","stderr":"","interrupted":false,"isImage":false}}"#,
     );
     let answer = text(&output.stdout);
-    let cleaned = r#""updatedToolOutput":{"stdout":"MODE=dev\nAPI_KEY=[secret-1]\nport=80","stderr":"","interrupted":false,"isImage":false}"#;
+    let cleaned = r#""updatedToolOutput":{"stdout":"MODE=dev\nAPI_KEY=[secret-781f]\nport=80","stderr":"","interrupted":false,"isImage":false}"#;
     assert!(answer.contains(cleaned), "{answer}");
     assert!(
         answer.contains(r#""hookEventName":"PostToolUse""#),
@@ -102,4 +109,109 @@ fn a_scan_shows_where_and_only_the_beginning() {
 fn nonsense_is_an_error() {
     assert_eq!(sito(&["hook"], "hello").status.code(), Some(1));
     assert_eq!(sito(&["scna"], "").status.code(), Some(1));
+}
+
+/// Runs a command the way Claude Code would after the hook has changed it, but with `name` as the
+/// shell. Returns its output, and the exit code and folder after it.
+fn wrapped(name: &str, command: &str) -> Option<String> {
+    let shell = |script: &str| {
+        let shell = Command::new(name).args(["-c", script]).output();
+        Some(text(&shell.ok()?.stdout).to_owned())
+    };
+    shell("true")?;
+    let json = command
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n");
+    let input = format!(
+        r#"{{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{{"command":"{json}","timeout":5}}}}"#
+    );
+    let output = sito(&["hook"], &input);
+    let answer = text(&output.stdout);
+    assert!(answer.contains(r#"","timeout":5}"#), "{answer}");
+    let command = answer
+        .split_once(r#""command":""#)
+        .unwrap()
+        .1
+        .rsplit_once(r#"","timeout"#);
+    let command = command
+        .unwrap()
+        .0
+        .replace("\\n", "\n")
+        .replace("\\\"", "\"")
+        .replace("\\\\", "\\");
+    shell(&format!("{command}\necho \"exit $? in $PWD\""))
+}
+
+#[test]
+fn a_command_that_fails_keeps_its_exit_code_but_not_its_secrets() {
+    for shell in ["bash", "zsh"] {
+        // Not everybody has both.
+        let Some(output) = wrapped(
+            shell,
+            "cd /\necho \"API_KEY=9fKq2LxT7vRb0WmZ3nYc\" >&2 # hm\nfalse",
+        ) else {
+            continue;
+        };
+        let lines: Vec<_> = output.lines().collect();
+        assert!(
+            lines.contains(&format!("API_KEY={KEY}").as_str()),
+            "{shell}: {output}"
+        );
+        assert!(lines.contains(&"exit 1 in /"), "{shell}: {output}");
+        assert!(
+            !output.contains("9fKq2LxT7vRb0WmZ3nYc"),
+            "{shell}: {output}"
+        );
+    }
+}
+
+#[test]
+fn commands_are_wrapped_once_and_other_tools_are_left_alone() {
+    let input =
+        r#"{"hook_event_name":"PreToolUse","tool_name":"Read","tool_input":{"file_path":"a"}}"#;
+    assert_eq!(text(&sito(&["hook"], input).stdout), "");
+    let input =
+        r#"{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}"#;
+    let output = sito(&["hook"], input);
+    let changed = text(&output.stdout)
+        .split_once(r#""updatedInput":"#)
+        .unwrap()
+        .1;
+    let changed = changed.trim_end().strip_suffix("}}").unwrap();
+    let again =
+        format!(r#"{{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{changed}}}"#);
+    assert_eq!(text(&sito(&["hook"], &again).stdout), "");
+}
+
+#[test]
+fn only_staged_lines_count_before_a_commit() {
+    let folder = std::env::temp_dir().join(format!("sito-git-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let run = |program: &str, arguments: &[&str]| {
+        let output = Command::new(program)
+            .args(arguments)
+            .current_dir(&folder)
+            .output();
+        output.unwrap()
+    };
+    let git = |arguments: &[&str]| assert!(run("git", arguments).status.success());
+    git(&["init", "-q"]);
+    std::fs::write(folder.join("a.env"), "MODE=dev\n").unwrap();
+    git(&["add", "."]);
+    let scan = || run(env!("CARGO_BIN_EXE_sito"), &["scan", "--staged"]);
+    assert_eq!(scan().status.code(), Some(0));
+
+    let line = "API_KEY=9fKq2LxT7vRb0WmZ3nYc";
+    std::fs::write(
+        folder.join("a.env"),
+        format!("MODE=dev\n{line} # sito:allow\n{line}\n"),
+    )
+    .unwrap();
+    assert_eq!(scan().status.code(), Some(0));
+    git(&["add", "."]);
+    let output = scan();
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(text(&output.stdout), "a.env:3: 9fKq… (20 characters)\n");
 }

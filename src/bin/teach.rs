@@ -14,8 +14,9 @@ use std::time::Instant;
 
 use kintsugi::domain::{Condition, FeatureKind};
 use kintsugi::encoding::{FeatureEncode, natural};
-use sito::clean::{SURE, find};
+use sito::clean::{CAREFUL, SURE, questions};
 use sito::guess::is_secret;
+use sito::known::known;
 use sito::piece::{Look, pieces};
 
 /// Made-up labels for every law.
@@ -23,15 +24,23 @@ const LAW_SAMPLES: usize = 800;
 
 /// A string and what people said about it.
 struct Sample {
-    project: String,
-    look: Look,
+    named: bool,
     secret: bool,
     /// Somebody looked at the line because a scanner had complained.
     suspicious: bool,
+    /// `sito` takes it out without asking the network.
+    by_rule: bool,
+    /// What the network gets to see, if it is asked.
+    open: Option<Look>,
     entropy: f32,
-    /// What the whole program says, known formats included.
-    found: bool,
     place: String,
+}
+
+impl Sample {
+    /// What the whole program says.
+    fn found(&self, sure: f32) -> bool {
+        self.by_rule || self.open.is_some_and(|look| is_secret(look).0 >= sure)
+    }
 }
 
 fn hash(text: &str) -> u64 {
@@ -42,7 +51,7 @@ fn hash(text: &str) -> u64 {
 
 /// Every project is used either for teaching or for measuring.
 fn teaches(project: &str) -> bool {
-    (hash(project) >> 32) % 10 < 7
+    (hash(project) >> 32) % 10 >= 3
 }
 
 struct Mark {
@@ -96,9 +105,8 @@ fn projects(data: &Path) -> Result<Vec<(String, Marks)>, Box<dyn Error>> {
     Ok(found)
 }
 
-/// Every different string of a project that the network would be asked about. Once it has been taught,
-/// also what it says.
-fn samples(data: &Path, project: &str, files: &Marks, taught: bool) -> Vec<Sample> {
+/// Every different string of a project that could be a secret.
+fn samples(data: &Path, files: &Marks) -> Vec<Sample> {
     let mut seen = HashSet::new();
     let mut found = Vec::new();
     for (file, marks) in files {
@@ -112,7 +120,14 @@ fn samples(data: &Path, project: &str, files: &Marks, taught: bool) -> Vec<Sampl
                 by_line.entry(line).or_default().push(mark);
             }
         }
+        let known = known(&text, false);
+        let open: HashMap<_, _> = (questions(&text, false).into_iter())
+            .map(|(piece, look)| (piece.start, look))
+            .collect();
+        let mut start = 0;
         for (line, number) in text.split('\n').zip(1..) {
+            let offset = start;
+            start += line.len() + 1;
             // Minified code and embedded files.
             if line.len() > 4000 {
                 continue;
@@ -126,11 +141,6 @@ fn samples(data: &Path, project: &str, files: &Marks, taught: bool) -> Vec<Sampl
                 let mut places = line.char_indices().map(|(at, _)| at);
                 places.nth(character).unwrap_or(line.len())
             };
-            let hits = if taught {
-                find(line, false, SURE)
-            } else {
-                Vec::new()
-            };
             for piece in pieces(line, false) {
                 let touches = |mark: &&&Mark| {
                     mark.value
@@ -141,15 +151,19 @@ fn samples(data: &Path, project: &str, files: &Marks, taught: bool) -> Vec<Sampl
                     continue;
                 }
                 if seen.insert(line[piece.clone()].to_owned()) {
+                    let place = offset + piece.start..offset + piece.end;
+                    let open = open.get(&place.start).copied();
+                    let by_rule = open.is_some_and(|look| look.is_credential())
+                        || known
+                            .iter()
+                            .any(|k| k.start < place.end && place.start < k.end);
                     found.push(Sample {
-                        project: project.to_owned(),
-                        look: Look::at(line, &piece),
+                        named: Look::at(line, &piece).called_secret,
                         secret: truth.is_some(),
                         suspicious: !here.is_empty(),
-                        found: hits
-                            .iter()
-                            .any(|h| h.start < piece.end && piece.start < h.end),
-                        entropy: entropy(&line[piece.clone()]),
+                        by_rule,
+                        open: open.filter(|_| !by_rule),
+                        entropy: entropy(&line[piece]),
                         place: format!("{file}:{number}"),
                     });
                 }
@@ -225,16 +239,14 @@ fn by_law() -> Vec<(String, bool)> {
 
 fn labels(data: &Path) -> Result<(), Box<dyn Error>> {
     let mut labels = BTreeMap::<String, [usize; 2]>::new();
-    for (project, files) in projects(data)?
+    for (_, files) in projects(data)?
         .iter()
         .filter(|(project, _)| teaches(project))
     {
-        let samples = samples(data, project, files, false).into_iter();
-        let samples = samples
-            .filter(|sample| !sample.look.is_checksum())
-            .collect();
+        let samples = samples(data, files).into_iter();
+        let samples = samples.filter(|sample| sample.open.is_some()).collect();
         for sample in thin_out(samples, 60, 35) {
-            let values = natural(&sample.look).into_iter();
+            let values = sample.open.iter().flat_map(natural);
             labels.entry(row(values)).or_default()[usize::from(sample.secret)] += 1;
         }
     }
@@ -260,41 +272,28 @@ fn entropy(text: &str) -> f32 {
     -share.map(|share| share * share.log2()).sum::<f32>()
 }
 
-fn score(look: Look) -> f32 {
-    if look.is_checksum() {
-        0.0
-    } else {
-        is_secret(look).0
-    }
-}
-
-/// Everything the network is measured on.
+/// Everything it is measured on.
 fn unseen(data: &Path) -> Result<Vec<Sample>, Box<dyn Error>> {
     let mut unseen = Vec::new();
-    for (project, files) in projects(data)?
+    for (_, files) in projects(data)?
         .iter()
         .filter(|(project, _)| !teaches(project))
     {
-        unseen.extend(thin_out(samples(data, project, files, true), 150, 1000));
+        unseen.extend(thin_out(samples(data, files), 150, 1000));
     }
     Ok(unseen)
 }
 
 fn measure(data: &Path) -> Result<(), Box<dyn Error>> {
-    let mut unseen = Vec::new();
-    for (project, files) in projects(data)?
-        .iter()
-        .filter(|(project, _)| !teaches(project))
-    {
-        unseen.extend(thin_out(samples(data, project, files, true), 150, 1000));
-    }
+    let unseen = unseen(data)?;
     let count = |secret| {
         unseen
             .iter()
             .filter(|sample| sample.secret == secret)
             .count()
     };
-    let owners: HashSet<_> = unseen.iter().map(|sample| &sample.project).collect();
+    let owner = |sample: &Sample| sample.place.split('/').nth(1).map(str::to_owned);
+    let owners: HashSet<_> = unseen.iter().map(owner).collect();
     println!(
         "{} secrets and {} other strings from {} projects",
         count(true),
@@ -314,15 +313,19 @@ fn measure(data: &Path) -> Result<(), Box<dyn Error>> {
     };
     for least in [3.0, 3.5, 4.0] {
         let name = format!("name and entropy above {least}");
-        report(&name, &|s| s.look.called_secret && s.entropy > least);
+        report(&name, &|s| s.named && s.entropy > least);
     }
-    for line in [0.25, SURE, 0.75, 0.9] {
-        let name = format!("network, at least {:.0}% sure", 100.0 * line);
-        report(&name, &|s| score(s.look) >= line);
+    report("rules of sito alone", &|s| s.by_rule);
+    for sure in [CAREFUL, SURE, 0.75] {
+        let name = format!("sito, at least {:.0}% sure", 100.0 * sure);
+        report(&name, &|s| s.found(sure));
     }
-    report("all of sito", &|s| s.found);
 
-    let looks: Vec<_> = unseen.iter().take(1000).map(|sample| sample.look).collect();
+    let looks: Vec<_> = unseen
+        .iter()
+        .filter_map(|sample| sample.open)
+        .take(1000)
+        .collect();
     let started = Instant::now();
     for _ in 0..200 {
         for look in &looks {
@@ -342,7 +345,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         ["places", data] => {
             for sample in unseen(Path::new(data))? {
                 let answer = |yes| if yes { "secret" } else { "other" };
-                let says = answer(sample.found);
+                let says = answer(sample.found(SURE));
                 println!("{}	{says}	{}", answer(sample.secret), sample.place);
             }
             Ok(())

@@ -8,17 +8,18 @@ kubectl logs my-pod | sito
 
 ```text
 commit 3f786850e387550fdab836ed7e6dc881de23001b
-DATABASE_URL=postgres://app:[secret-1]@db.internal:5432/shop
-"clientSecret": "[secret-2]"
+DATABASE_URL=postgres://app:[secret-0cea]@db.internal:5432/shop
+"clientSecret": "[secret-8fc5]"
 sha256-Kd8vN2xQwR7yT5uJ3mZ1cL9pB6hF4gS0aE8iO2tY7nM= integrity ok
-worker-node-europe-west-12 used [secret-2] after 35 ms
+worker-node-europe-west-12 used [secret-8fc5] after 35 ms
 ```
 
-The commit and the checksum stay. The same secret always gets the same number, so whoever reads the text can still tell
-that the worker used the client secret.
+The commit and the checksum stay. The same secret always gets the same name, even in another text, so whoever reads it can
+still tell that the worker used the client secret.
 
-Keys with a known format, such as `ghp_…`, web tokens and private keys, are found by ordinary code. The hard part is a random
-string that could be a key or just a hash. That's decided by a neural function of 1140 bytes, made with
+Keys with a known format, such as `ghp_…` or `tskey-…`, web tokens, private keys and passwords in addresses are found by
+ordinary code. The hard part is a random
+string that could be a key or just a hash. That's decided by a neural function of 1204 bytes, made with
 [Kintsugi](https://github.com/kamilrybacki/kintsugi) and compiled into the program. Nothing leaves your machine.
 
 ## Install
@@ -44,37 +45,52 @@ passes the output through `sito` first:
 The first one replaces secrets in what tools return. The second one stops a prompt with a secret in it and says why. Agents
 without hooks can still use the pipe.
 
-**Two gaps to know about.** Claude Code only lets hooks replace the output of tools that succeed. If a command prints a
-secret and then fails, the model sees it. And if `sito hook` itself fails, for example because it isn't installed, Claude Code
-goes on without it.
+Claude Code only lets `PostToolUse` replace the output of tools that succeed. If a command prints a secret and then fails, the
+model sees it. This closes the gap for commands:
 
-## Files and folders
+```json
+"PreToolUse": [{ "matcher": "Bash", "hooks": [{ "type": "command", "command": "sito hook" }] }]
+```
+
+It changes `npm test` so that its output goes through `sito` whatever happens. The exit code and the folder stay as they would
+be, in bash and in zsh. The price: Claude Code compares its permission rules with the changed command, so a rule like
+`Bash(npm test)` no longer fits and it asks more often.
+
+If `sito hook` itself fails, for example because it isn't installed, Claude Code goes on without it. Try it with a made-up key
+before you rely on it.
+
+## Files, folders and commits
 
 ```sh
 sito scan src/ logs/app.log    # exits with 1 if there's a secret, so it fits into CI
+sito scan --staged             # only the lines you're about to commit
 sito scan --careful            # finds more, with more false alarms
 ```
 
-It prints the place and the first four characters.
+It prints the place and the first four characters. To check every commit, put `exec sito scan --staged` into
+`.git/hooks/pre-commit` and make that file executable. If a string only looks like a secret, add the comment `sito:allow` to its
+line.
 
 ## How well it works
 
 [CredData](https://github.com/Samsung/CredData) has lines from 337 real projects in which people marked the secrets. The real
-ones were replaced by random strings of the same kind. The network learned from 233 of the projects. 100 of the others have
-strings to look at, 1,314 of them secrets and 12,038 not:
+ones were replaced by random strings of the same kind. The network learned from most of the projects. These are 97 others, with
+1,059 secrets and 8,931 other strings:
 
 | | Secrets found | False alarms |
 |---|---|---|
-| Telling name and entropy above 3 | 64.6% | 1,368 |
-| Telling name and entropy above 4 | 35.1% | 407 |
-| [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 50.1% | 1,404 |
-| Network alone | 72.1% | 477 |
-| **sito** | **81.8%** | **512** |
+| Telling name and entropy above 3 | 83.8% | 417 |
+| Telling name and entropy above 4 | 46.8% | 95 |
+| [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 53.6% | 2,274 |
+| **`sito scan`** | **84.1%** | **154** |
+| **The pipe and the hook** | **90.3%** | **232** |
 
-A string counts if it has at least 16 characters, among them a digit. detect-secrets also looks for shorter passwords, which
-aren't part of this. Some of the false alarms are keys that nobody marked.
+The pipe is more careful because a leak is worse than a word too many. A string counts if it has at least 16 characters, among
+them a letter and a digit. detect-secrets also looks for shorter passwords, which aren't part of this. Some of the false alarms
+are keys that nobody marked.
 
-It reads about 40 MB of source code per second on one core.
+In 446 MB of source code from 429 Rust packages, `sito scan` complains about 392 strings, most of them keys in the tests of
+cryptography libraries. It reads about 20 MB per second on one core.
 
 Two rules are proven for every input:
 
@@ -85,8 +101,9 @@ Two rules are proven for every input:
 
 ## What it can't do
 
-- **It misses almost one in five.** Use it as a safety net, not as permission to put secrets into logs.
-- **Short passwords get through.** `hunter2` looks like any other word.
+- **It misses about one in ten.** Use it as a safety net, not as permission to put secrets into logs.
+- **Short passwords get through** unless they're in an address. `hunter2` looks like any other word.
+- **Real passwords may be harder.** The ones in the measurement are random, and people like words.
 - **UUIDs stay**, even though some services use them as keys.
 - **Only text.** A secret in an image, an archive or in Base64 inside of something else isn't found.
 - **An agent can still reach a secret** if it uses it without printing it. That's usually what you want, but it's no lock.
@@ -105,7 +122,7 @@ the share of digits, no strings. `cargo kintsugi check` confirms that the weight
 | File | What it does |
 |---|---|
 | [`src/known.rs`](src/known.rs) | secrets with a known format |
-| [`src/piece.rs`](src/piece.rs) | cuts text into strings and describes them in 15 numbers |
+| [`src/piece.rs`](src/piece.rs) | cuts text into strings and describes them in 16 numbers |
 | [`src/guess.rs`](src/guess.rs) | the neural function, its cases and its rules |
 | [`src/hook.rs`](src/hook.rs) | the format of Claude Code |
 

@@ -19,6 +19,7 @@ impl FeatureEncode for Look {
         Feature::range("variety", 0.0, 1.0),
         Feature::range("longest_word", 0.0, 20.0),
         Feature::range("steps", 0.0, 0.5),
+        Feature::range("written", 0.0, 1.0),
         Feature::flag("called_secret"),
         Feature::flag("called_public"),
         Feature::flag("quoted"),
@@ -38,6 +39,7 @@ impl FeatureEncode for Look {
             self.variety,
             self.longest_word,
             self.steps,
+            self.written,
             self.called_secret.into(),
             self.called_public.into(),
             self.quoted.into(),
@@ -83,6 +85,7 @@ fn names_are_no_secrets() -> Law<Chance> {
         .and(at_least("longest_word", 6.0))
         .and(at_most("turns", 0.3))
         .and(at_most("steps", 0.2))
+        .and(at_least("written", 0.6))
         .and(at_most("slashes", 0.0))
         .and(at_most("length", 64.0))
         .and(is_not("hex"))
@@ -108,6 +111,7 @@ fn a_random_key_is_a_secret() -> Law<Chance> {
         .and(at_most("longest_word", 5.0))
         .and(at_least("variety", 0.6))
         .and(at_most("steps", 0.15))
+        .and(at_most("written", 0.3))
         .and(at_most("dashes", 0.0))
         .and(at_most("slashes", 0.0))
         .returns(Chance(1.0))

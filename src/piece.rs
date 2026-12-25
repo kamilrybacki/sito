@@ -3,7 +3,7 @@
 use std::ops::Range;
 
 /// Shorter ones are too easy to mistake for something else.
-const SHORTEST: usize = 16;
+pub const SHORTEST: usize = 16;
 /// Longer ones are embedded images and the like.
 const LONGEST: usize = 512;
 /// How much of the line before a piece may tell what it is.
@@ -99,6 +99,8 @@ fn keep(text: &str, piece: Range<usize>, found: &mut Vec<Range<usize>>) {
         && !is_uuid(content)
         && !is_number(content)
         && !content.starts_with(b"xn--")
+        && !is_code_points(content)
+        && !is_drawing(content)
     {
         found.push(piece);
     }
@@ -113,13 +115,51 @@ fn is_uuid(piece: &[u8]) -> bool {
         })
 }
 
-/// `0x9e37_79b9_7f4a_7c15` and other numbers of up to 128 bits. Longer ones could be keys.
+/// `1f469-1f3ff-200d` and the like, as in names of emoji.
+fn is_code_points(piece: &[u8]) -> bool {
+    piece
+        .split(|byte| *byte == b'-')
+        .all(|point| (4..=5).contains(&point.len()) && point.iter().all(u8::is_ascii_hexdigit))
+}
+
+/// `0x9e37_79b9_7f4a_7c15`, `6.366197723675814e+39` and the like. Hexadecimal numbers with more than
+/// 128 bits could be keys.
 fn is_number(piece: &[u8]) -> bool {
-    piece.strip_prefix(b"0x").is_some_and(|digits| {
-        let value = |byte: &&u8| **byte != b'_';
-        digits.iter().filter(value).count() <= 32
-            && digits.iter().filter(value).all(u8::is_ascii_hexdigit)
-    })
+    if let Some(digits) = piece.strip_prefix(b"0x") {
+        let digits = digits.strip_suffix(b"u").unwrap_or(digits);
+        let digits = || digits.iter().filter(|byte| **byte != b'_');
+        return digits().count() <= 32 && digits().all(u8::is_ascii_hexdigit);
+    }
+    piece
+        .iter()
+        .filter(|byte| byte.is_ascii_alphabetic())
+        .count()
+        <= 1
+}
+
+/// Coordinates from a picture: `120H384V512` in SVG.
+fn is_drawing(piece: &[u8]) -> bool {
+    let digits = piece.iter().filter(|byte| byte.is_ascii_digit()).count();
+    5 * digits >= 3 * piece.len()
+        && (piece.iter())
+            .all(|byte| byte.is_ascii_digit() || b"-MmLlHhVvCcSsQqTtAaZz".contains(byte))
+}
+
+const HASHES: [&str; 6] = ["sha1", "sha256", "sha384", "sha512", "md5", "blake3"];
+
+fn names_a_hash(name: &str, piece: &[u8]) -> bool {
+    let name = name.trim_end_matches(['"', '\'', '-']);
+    // `sha256-…` in the lock files of npm, `serde-1ecc6299db9ec823` from Cargo.
+    let tagged = |hash: &&str| {
+        piece
+            .strip_prefix(hash.as_bytes())
+            .is_some_and(|rest| rest.starts_with(b"-"))
+    };
+    let built = piece.len() > 17 && piece[piece.len() - 17] == b'-' && {
+        let (name, hash) = piece.split_at(piece.len() - 17);
+        hash[1..].iter().all(u8::is_ascii_hexdigit) && name.iter().any(u8::is_ascii_alphabetic)
+    };
+    built || HASHES.iter().any(|hash| name.ends_with(hash)) || HASHES.iter().any(tagged)
 }
 
 /// What a piece and the text before it look like. Shares are between 0 and 1.
@@ -143,17 +183,29 @@ pub struct Look {
     pub longest_word: f32,
     /// How often a character is followed by the same one or the next, as in `1234` or `aaaa`.
     pub steps: f32,
+    /// Share of characters in runs of at least four letters that look written, as in `Name` or `NAME`.
+    pub written: f32,
     pub called_secret: bool,
     pub called_public: bool,
     pub quoted: bool,
     /// Comes right after `=` or `:`.
     pub assigned: bool,
+    /// Comes right after `Bearer` or `Basic`.
+    pub in_header: bool,
+    /// `sha256=` or something like it stands right in front, or a build tool added a hash to a name.
+    pub names_a_hash: bool,
 }
 
 impl Look {
     /// A hash that is called a hash. Lock files are full of them, and that takes no network.
     pub fn is_checksum(&self) -> bool {
-        self.hex && self.length >= 32.0 && self.called_public && !self.called_secret
+        let called = self.names_a_hash || self.hex && self.length >= 32.0 && self.called_public;
+        called && !self.called_secret
+    }
+
+    /// What follows `Bearer` or `Basic` is one by definition, unless it's a sentence about them.
+    pub fn is_credential(&self) -> bool {
+        self.in_header && self.length >= 20.0 && self.wordy < 0.5
     }
 
     pub fn at(text: &str, piece: &Range<usize>) -> Self {
@@ -210,12 +262,36 @@ impl Look {
                 / content.len().min(64) as f32,
             longest_word: longest as f32,
             steps: next().filter(|&(a, b)| a.abs_diff(b) <= 1).count() as f32 / steps,
+            written: share(written(content)),
             called_secret: says(&SECRET_WORDS),
             called_public: says(&PUBLIC_WORDS) || is_id,
             quoted: bare.len() < before.len(),
             assigned: bare.trim_end().ends_with(['=', ':']),
+            names_a_hash: names_a_hash(name, content),
+            in_header: before.ends_with("bearer ") || before.ends_with("basic "),
         }
     }
+}
+
+/// Characters in runs like `name`, `Name` or `NAME` with at least four letters.
+fn written(content: &[u8]) -> usize {
+    let mut total = 0;
+    let mut at = 0;
+    while at < content.len() {
+        let start = at;
+        while at < content.len() && content[at].is_ascii_uppercase() {
+            at += 1;
+        }
+        // Several capitals are a run of their own, one of them may start a word.
+        if at - start <= 1 {
+            while at < content.len() && content[at].is_ascii_lowercase() {
+                at += 1;
+            }
+        }
+        total += if at - start >= 4 { at - start } else { 0 };
+        at = at.max(start + 1);
+    }
+    total
 }
 
 fn kind(byte: u8) -> u8 {
@@ -265,7 +341,35 @@ mod tests {
     }
 
     #[test]
+    fn hashes_are_recognized_by_their_names() {
+        let checksum = |text: &str| Look::at(text, &pieces(text, false)[0]).is_checksum();
+        assert!(checksum(
+            "a.py,sha256=q84AkdgGIceORrH5K3I11-o4lERel4Sp6eVoJoE1cNc,39"
+        ));
+        assert!(checksum(
+            "\"integrity\": \"sha512-q84AkdgGIceORrH5K3I11o4lERel4Sp6eVoJ\""
+        ));
+        assert!(checksum("target/debug/deps/serde-1ecc6299db9ec823"));
+        assert!(checksum(
+            "checksum: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b"
+        ));
+        assert!(!checksum(
+            "secret sha256=q84AkdgGIceORrH5K3I11-o4lERel4Sp6eVoJoE1cNc,39"
+        ));
+        assert!(!checksum("token: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b"));
+    }
+
+    #[test]
+    fn written_words_are_counted() {
+        assert_eq!(written(b"QUANTIZED_16BIT_Lstm"), 13);
+        assert_eq!(written(b"toClientAuth2x"), 10);
+        assert_eq!(written(b"9fKq2LxT7vRb0WmZ3nYc"), 0);
+    }
+
+    #[test]
     fn uuids_numbers_domains_and_plain_words_are_left_alone() {
+        assert!(cut("6.366197723675814e+39 120H384V512H64V120H", false).is_empty());
+        assert!(cut("1f469-1f3ff-200d-1f91d-200d-1f469", false).is_empty());
         assert!(cut("0x9e37_79b9_7f4a_7c15 xn--7hb713lfwbi1311b", false).is_empty());
         assert!(cut("6f9619ff-8b86-d011-b42d-00c04fc964ff", false).is_empty());
         assert!(cut("a_rather_long_function_name", false).is_empty());

@@ -1,9 +1,27 @@
 //! Speaks the hook format of Claude Code: JSON goes in, JSON comes out.
 //!
-//! `PostToolUse` gets the output of a tool before the model does and may replace it.
+//! `PostToolUse` gets the output of a tool before the model does and may replace it, but only if the
+//! tool succeeded. `PreToolUse` closes that gap for commands: it changes them so that their output goes
+//! through `sito` whatever happens.
 //! `UserPromptSubmit` gets what somebody typed and may stop it.
 
 use crate::clean::Cleaner;
+
+/// Put around a command, as they stand in JSON. The braces keep it in the same shell, so `cd` still
+/// works, and the exit code stays the same. Bash has to be told to wait for the last output.
+fn wrap(command: &str, sito: &str) -> String {
+    let sito = sito
+        .replace('\'', "'\\''")
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"");
+    format!(
+        "{{ {command}\\n}} > >('{sito}') 2>&1; {MARK}; \
+         [ -z \\\"$BASH_VERSION\\\" ] || wait $!; (exit $sito_exit)"
+    )
+}
+
+/// Tells a changed command from others.
+const MARK: &str = "sito_exit=$?";
 
 #[derive(Debug, PartialEq)]
 pub enum Answer {
@@ -19,6 +37,27 @@ pub fn answer(input: &str, cleaner: &mut Cleaner) -> Result<Answer, String> {
     let event =
         field(input, "hook_event_name").ok_or("there is no `hook_event_name` in the input")?;
     match event.trim_matches('"') {
+        "PreToolUse" => {
+            let tool = field(input, "tool_name").unwrap_or_default();
+            let input = field(input, "tool_input").ok_or("there is no `tool_input`")?;
+            let command = field(input, "command").filter(|_| tool == "\"Bash\"");
+            let Some(command) = command.and_then(|c| c.strip_prefix('"')?.strip_suffix('"')) else {
+                return Ok(Answer::Fine);
+            };
+            if command.contains(MARK) {
+                return Ok(Answer::Fine);
+            }
+            // Only the command changes. No permission is given, so Claude Code asks as usual.
+            let program = std::env::current_exe().map_err(|error| error.to_string())?;
+            let wrapped = wrap(command, &program.to_string_lossy());
+            let start = command.as_ptr() as usize - input.as_ptr() as usize;
+            Ok(Answer::Replace(format!(
+                "{{\"hookSpecificOutput\":{{\"hookEventName\":\"PreToolUse\",\
+                 \"updatedInput\":{}{wrapped}{}}}}}",
+                &input[..start],
+                &input[start + command.len()..]
+            )))
+        }
         "PostToolUse" => {
             let output = field(input, "tool_response").ok_or("there is no `tool_response`")?;
             let cleaned = cleaner.clean(output, true);
@@ -28,7 +67,7 @@ pub fn answer(input: &str, cleaner: &mut Cleaner) -> Result<Answer, String> {
             Ok(Answer::Replace(format!(
                 "{{\"hookSpecificOutput\":{{\"hookEventName\":\"PostToolUse\",\
                  \"updatedToolOutput\":{cleaned},\"additionalContext\":\"sito replaced {} with \
-                 placeholders like [secret-1]. Don't try to read them another way.\"}}}}",
+                 placeholders like [secret-1a2b]. Don't try to read them another way.\"}}}}",
                 count(cleaner.different())
             )))
         }
@@ -45,7 +84,8 @@ pub fn answer(input: &str, cleaner: &mut Cleaner) -> Result<Answer, String> {
             )))
         }
         other => Err(format!(
-            "`{other}` isn't supported, use PostToolUse or UserPromptSubmit"
+            "`{other}` isn't supported, use PreToolUse, PostToolUse or \
+                              UserPromptSubmit"
         )),
     }
 }
