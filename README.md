@@ -89,8 +89,8 @@ The pipe is more careful because a leak is worse than a word too many. A string 
 them a letter and a digit. detect-secrets also looks for shorter passwords, which aren't part of this. Some of the false alarms
 are keys that nobody marked.
 
-In 446 MB of source code from 429 Rust packages, `sito scan` complains about 392 strings, most of them keys in the tests of
-cryptography libraries. It reads about 20 MB per second on one core.
+In 446 MB of source code from 429 Rust packages, `sito scan` complains about 392 strings. It reads at least
+20 MB per second on one core.
 
 Two rules are proven for every input:
 
