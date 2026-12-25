@@ -1,0 +1,29 @@
+[package]
+name = "sito"
+description = "Takes secrets out of text before an agent, a model or a log gets to see it."
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+default-run = "sito"
+
+[features]
+tune = ["dep:compiler"]
+
+[dependencies]
+kintsugi = { git = "https://github.com/kamilrybacki/kintsugi" }
+compiler = { git = "https://github.com/kamilrybacki/kintsugi", features = ["cli"], optional = true }
+
+[[bin]]
+name = "kintsugi"
+required-features = ["tune"]
+
+[[bin]]
+name = "teach"
+required-features = ["tune"]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = "warn"

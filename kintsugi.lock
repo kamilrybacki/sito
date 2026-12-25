@@ -1,0 +1,13 @@
+# Records which weights each neural function is frozen to.
+# Generated; commit it together with `.seams/`.
+
+version = 2
+
+[[function]]
+function = "sito::guess::is_secret"
+spec_hash = "fcb26fd2d6641a41"
+artifact = ".seams/artifacts/fcb26fd2d6641a41.bin"
+shape = [15, 16, 1]
+labels = 7595
+eval_cases = 10
+laws = 2

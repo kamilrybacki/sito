@@ -1,0 +1,10 @@
+//! Finds secrets in text and takes them out.
+//!
+//! [`known`] is ordinary code for secrets that give themselves away. [`guess`] is a neural function for
+//! the rest: random strings that may be a key, or just a checksum.
+
+pub mod clean;
+pub mod guess;
+pub mod hook;
+pub mod known;
+pub mod piece;
