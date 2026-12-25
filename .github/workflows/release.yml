@@ -1,5 +1,6 @@
 name: release
-# Push a tag like v1.2.3 that matches the version in Cargo.toml.
+# Draft a release on GitHub with a new tag like v1.2.3 that matches the version in Cargo.toml, or push
+# such a tag. This adds the programs and moves `v1`.
 on:
   push:
     tags: ["v*.*.*"]
@@ -55,7 +56,11 @@ jobs:
           path: files
           merge-multiple: true
       - run: cd files && sha256sum sito-*.tar.gz > SHA256SUMS && cat SHA256SUMS
-      - run: gh release create "$GITHUB_REF_NAME" files/* --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+      - name: Add them to the release
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" files/* --clobber
       - name: Let `@v1` point to this version
         run: |
           major=${GITHUB_REF_NAME%%.*}

@@ -12,22 +12,20 @@ stop() {
 
 # ---- the program
 
-sito=$(command -v sito || true)
-if [ -z "$sito" ] || [ "$("$sito" --version 2>/dev/null)" != "sito $version" ]; then
+# Leaves the program in $sito. Fails if there is none for this version or system.
+download() {
     case "$RUNNER_OS-$RUNNER_ARCH" in
         Linux-X64) target=x86_64-unknown-linux-musl ;;
         Linux-ARM64) target=aarch64-unknown-linux-musl ;;
         macOS-X64) target=x86_64-apple-darwin ;;
         macOS-ARM64) target=aarch64-apple-darwin ;;
         Windows-X64) target=x86_64-pc-windows-msvc ;;
-        *) stop "There is no program for $RUNNER_OS on $RUNNER_ARCH. Install it with cargo first." ;;
+        *) return 1 ;;
     esac
-    folder=$(mktemp -d)
     archive="sito-$target.tar.gz"
     release="https://github.com/kamilrybacki/sito/releases/download/v$version"
     for file in "$archive" SHA256SUMS; do
-        curl --proto '=https' -sSfL --retry 3 "$release/$file" -o "$folder/$file" ||
-            stop "Could not download $release/$file"
+        curl --proto '=https' -sSfL --retry 3 "$release/$file" -o "$folder/$file" || return 1
     done
     (
         cd "$folder"
@@ -36,6 +34,20 @@ if [ -z "$sito" ] || [ "$("$sito" --version 2>/dev/null)" != "sito $version" ]; 
         tar -xzf "$archive"
     ) >/dev/null || stop "$archive is damaged"
     sito="$folder/sito"
+}
+
+# Takes half a minute, for versions without a release and rare systems.
+compile() {
+    command -v cargo >/dev/null || stop "There is no finished program for $RUNNER_OS on $RUNNER_ARCH, and no cargo."
+    CARGO_TARGET_DIR="$folder/target" cargo install --quiet --locked --path "$GITHUB_ACTION_PATH" --root "$folder" ||
+        stop "Could not compile sito, see the log."
+    sito="$folder/bin/sito"
+}
+
+sito=$(command -v sito || true)
+if [ -z "$sito" ] || [ "$("$sito" --version 2>/dev/null)" != "sito $version" ]; then
+    folder=$(mktemp -d)
+    download 2>/dev/null || compile
 fi
 
 # ---- what is new
