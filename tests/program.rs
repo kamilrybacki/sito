@@ -215,3 +215,49 @@ fn only_staged_lines_count_before_a_commit() {
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(text(&output.stdout), "a.env:3: 9fKq… (20 characters)\n");
 }
+
+#[test]
+fn a_scan_can_start_at_a_commit_and_mark_lines_on_github() {
+    let folder = std::env::temp_dir().join(format!("sito-since-{}", std::process::id()));
+    std::fs::create_dir_all(folder.join("fixtures")).unwrap();
+    let run = |program: &str, arguments: &[&str]| {
+        let output = Command::new(program)
+            .args(arguments)
+            .current_dir(&folder)
+            .output();
+        output.unwrap()
+    };
+    let commit = || {
+        assert!(run("git", &["add", "."]).status.success());
+        let who = ["-c", "user.name=a", "-c", "user.email=a@b"];
+        let commit = [&who[..], &["commit", "-qm", "x"]].concat();
+        assert!(run("git", &commit).status.success());
+    };
+    assert!(run("git", &["init", "-q"]).status.success());
+    let line = "API_KEY=9fKq2LxT7vRb0WmZ3nYc\n";
+    std::fs::write(folder.join("old.env"), line).unwrap();
+    commit();
+    std::fs::write(folder.join("new.env"), format!("A=1\n{line}")).unwrap();
+    std::fs::write(folder.join("fixtures/b.env"), line).unwrap();
+    commit();
+    let scan = |arguments: &[&str]| {
+        let output = run(env!("CARGO_BIN_EXE_sito"), &[&["scan"], arguments].concat());
+        (output.status.code(), text(&output.stdout).to_owned())
+    };
+    let (code, list) = scan(&["--since", "HEAD~1", "--skip", "fixtures", "--github"]);
+    let (missing, _) = scan(&["--since", "nothing"]);
+    let (outside, _) = scan(&["no-such-folder"]);
+    let (everything, all) = scan(&[]);
+    std::fs::remove_dir_all(&folder).unwrap();
+
+    assert_eq!(code, Some(1));
+    let lines: Vec<_> = list.lines().collect();
+    assert_eq!(lines.len(), 2, "{list}");
+    assert_eq!(lines[0], "Found in new.env:2: 9fKq… (20 characters)");
+    assert!(
+        lines[1].starts_with("::error file=new.env,line=2,title="),
+        "{list}"
+    );
+    assert_eq!((missing, outside), (Some(2), Some(2)));
+    assert_eq!((everything, all.lines().count()), (Some(1), 3), "{all}");
+}

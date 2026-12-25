@@ -3,7 +3,7 @@
 use std::error::Error;
 use std::fs;
 use std::io::{self, BufRead, Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use sito::clean::{CAREFUL, Cleaner, SURE, find};
@@ -12,14 +12,17 @@ use sito::hook::{Answer, answer, count};
 const HELP: &str = "\
 Usage: kubectl logs my-pod | sito
        sito scan [path ...]
-       sito scan --staged
+       sito scan --staged | --since <commit> [path ...]
        sito hook
 
   (nothing)   Copies stdin to stdout, line by line, with secrets replaced by names like [secret-1a2b]
-  scan        Lists secrets in files and folders. Exits with 1 if there are any
+  scan        Lists secrets in files and folders. Exits with 1 if there are any, with 2 if it can't look
   hook        Speaks to Claude Code, for PreToolUse, PostToolUse and UserPromptSubmit
 
   --staged    Only what is about to be committed, for a Git hook
+  --since     Only what was added after a commit
+  --skip      A file or folder to leave out. Can be given more than once
+  --github    Also marks the lines in GitHub Actions
   --careful   Finds as much as the other two do, with more false alarms
 
 A line with the comment `sito:allow` is skipped by `scan`.
@@ -72,75 +75,181 @@ fn files(path: &Path, found: &mut Vec<PathBuf>) -> io::Result<()> {
     Ok(())
 }
 
-/// Prints the secrets in a file and returns how many there are. `line_of` turns lines of the text into
-/// lines of the file.
-fn report(name: &str, text: &str, sure: f32, line_of: impl Fn(usize) -> usize) -> usize {
-    let mut secrets = 0;
-    for secret in find(text, false, sure) {
-        let start = text[..secret.start].rfind('\n').map_or(0, |at| at + 1);
-        if text[start..]
-            .lines()
-            .next()
-            .is_some_and(|line| line.contains(ALLOW))
-        {
-            continue;
-        }
-        let line = line_of(text[..secret.start].matches('\n').count());
-        // Enough to recognize it, not enough to use it.
-        let beginning: String = text[secret.clone()].chars().take(4).collect();
-        println!("{name}:{line}: {beginning}… ({} characters)", secret.len());
-        secrets += 1;
-    }
-    secrets
+/// What to scan, and how to talk about it.
+#[derive(Debug, Default, PartialEq)]
+struct Scan<'a> {
+    paths: Vec<&'a str>,
+    skipped: Vec<&'a str>,
+    staged: bool,
+    since: Option<&'a str>,
+    careful: bool,
+    github: bool,
 }
 
-fn scan(paths: &[&str], sure: f32) -> Result<usize, Box<dyn Error>> {
-    let mut found = Vec::new();
-    for path in if paths.is_empty() { &["."] } else { paths } {
-        files(Path::new(path), &mut found).map_err(|error| format!("{path}: {error}"))?;
+impl<'a> Scan<'a> {
+    fn parse(arguments: &[&'a str]) -> Result<Self, String> {
+        let mut scan = Self::default();
+        let mut arguments = arguments.iter();
+        while let Some(argument) = arguments.next() {
+            let mut value = || {
+                let value = arguments.next().copied();
+                value.ok_or_else(|| format!("`{argument}` needs a value, try `sito help`"))
+            };
+            match *argument {
+                "--staged" => scan.staged = true,
+                "--since" => scan.since = Some(value()?),
+                "--skip" => scan.skipped.push(value()?),
+                "--careful" => scan.careful = true,
+                "--github" => scan.github = true,
+                option if option.starts_with("--") => {
+                    return Err(format!("`{option}` isn't known, try `sito help`"));
+                }
+                path => scan.paths.push(path),
+            }
+        }
+        if scan.staged && scan.since.is_some() {
+            return Err("`--staged` and `--since` don't go together".to_owned());
+        }
+        Ok(scan)
     }
-    let mut secrets = 0;
-    for file in found {
-        let bytes = fs::read(&file).map_err(|error| format!("{}: {error}", file.display()))?;
-        if !bytes.contains(&0) {
-            let text = String::from_utf8_lossy(&bytes);
-            secrets += report(&file.display().to_string(), &text, sure, |line| line + 1);
+
+    /// Returns how many secrets there are.
+    fn run(&self) -> Result<usize, Box<dyn Error>> {
+        match self.since {
+            // Without the check, it could be taken for an option of Git.
+            Some(commit) if commit.starts_with('-') => {
+                Err(format!("`{commit}` is no commit").into())
+            }
+            Some(commit) => self.changes(&[commit, "HEAD"]),
+            None if self.staged => self.changes(&["--cached"]),
+            None => self.files(),
         }
     }
-    Ok(secrets)
+
+    fn skips(&self, path: &Path) -> bool {
+        let clean = |path: &Path| {
+            path.components()
+                .filter(|c| *c != Component::CurDir)
+                .collect()
+        };
+        let path: PathBuf = clean(path);
+        let by_hand = |skipped: &&str| path.starts_with::<PathBuf>(clean(Path::new(skipped)));
+        self.skipped.iter().any(by_hand)
+            || path
+                .components()
+                .any(|c| SKIPPED.iter().any(|skipped| c.as_os_str() == *skipped))
+    }
+
+    fn files(&self) -> Result<usize, Box<dyn Error>> {
+        let mut found = Vec::new();
+        for path in if self.paths.is_empty() {
+            &["."][..]
+        } else {
+            &self.paths
+        } {
+            files(Path::new(path), &mut found).map_err(|error| format!("{path}: {error}"))?;
+        }
+        let mut secrets = 0;
+        for file in found.iter().filter(|file| !self.skips(file)) {
+            let bytes = fs::read(file).map_err(|error| format!("{}: {error}", file.display()))?;
+            if !bytes.contains(&0) {
+                let text = String::from_utf8_lossy(&bytes);
+                secrets += self.report(&file.display().to_string(), &text, |line| line + 1);
+            }
+        }
+        Ok(secrets)
+    }
+
+    /// Looks at the lines that were added.
+    fn changes(&self, range: &[&str]) -> Result<usize, Box<dyn Error>> {
+        let git = Command::new("git")
+            .args([
+                "-c",
+                "core.quotepath=off",
+                "diff",
+                "--unified=0",
+                "--relative",
+            ])
+            .args([
+                "--no-color",
+                "--no-ext-diff",
+                "--no-prefix",
+                "--diff-filter=d",
+            ])
+            .args(range)
+            .arg("--")
+            .args(&self.paths)
+            .output()
+            .map_err(|error| format!("git: {error}"))?;
+        if !git.status.success() {
+            return Err(String::from_utf8_lossy(&git.stderr)
+                .trim()
+                .to_owned()
+                .into());
+        }
+        let mut secrets = 0;
+        let diff = String::from_utf8_lossy(&git.stdout);
+        for (name, added) in added_lines(&diff) {
+            if !self.skips(Path::new(name)) {
+                let text: Vec<_> = added.iter().map(|(_, line)| *line).collect();
+                secrets += self.report(name, &text.join("\n"), |line| added[line].0);
+            }
+        }
+        Ok(secrets)
+    }
+
+    /// Prints the secrets in a file and returns how many there are. `line_of` turns lines of the text
+    /// into lines of the file.
+    fn report(&self, name: &str, text: &str, line_of: impl Fn(usize) -> usize) -> usize {
+        let name = name.strip_prefix("./").unwrap_or(name);
+        let mut secrets = 0;
+        for secret in find(text, false, if self.careful { CAREFUL } else { SURE }) {
+            let start = text[..secret.start].rfind('\n').map_or(0, |at| at + 1);
+            if text[start..]
+                .lines()
+                .next()
+                .is_some_and(|line| line.contains(ALLOW))
+            {
+                continue;
+            }
+            let line = line_of(text[..secret.start].matches('\n').count());
+            // Enough to recognize it, not enough to use it.
+            let beginning: String = text[secret.clone()].chars().take(4).collect();
+            let what = format!("{beginning}… ({} characters)", secret.len());
+            if !self.github {
+                println!("{name}:{line}: {what}");
+            } else {
+                // GitHub leaves the place out of the log. At the start of a line, a file name could be
+                // taken for a command.
+                println!(
+                    "Found in {}:{line}: {what}",
+                    escaped(name).replace("%3A", ":")
+                );
+                println!(
+                    "::error file={},line={line},title=This looks like a secret::{what}. If it's real, \
+                     replace it with a new one, because it stays in the history. If not, add the \
+                     comment {ALLOW} to the line.",
+                    escaped(name)
+                );
+            }
+            secrets += 1;
+        }
+        secrets
+    }
 }
 
-/// Looks at the lines that the next commit adds.
-fn scan_staged(sure: f32) -> Result<usize, Box<dyn Error>> {
-    let git = Command::new("git")
-        .args([
-            "-c",
-            "core.quotepath=off",
-            "diff",
-            "--cached",
-            "--unified=0",
-        ])
-        .args([
-            "--no-color",
-            "--no-ext-diff",
-            "--no-prefix",
-            "--diff-filter=d",
-        ])
-        .output()
-        .map_err(|error| format!("git: {error}"))?;
-    if !git.status.success() {
-        return Err(String::from_utf8_lossy(&git.stderr)
-            .trim()
-            .to_owned()
-            .into());
+/// A file name as GitHub Actions wants it. Names in a pull request can be anything.
+fn escaped(name: &str) -> String {
+    let mut escaped = String::new();
+    for character in name.chars() {
+        match character {
+            '%' | '\r' | '\n' | ':' | ',' => {
+                escaped += &format!("%{:02X}", u32::from(character));
+            }
+            other => escaped.push(other),
+        }
     }
-    let mut secrets = 0;
-    let diff = String::from_utf8_lossy(&git.stdout);
-    for (name, added) in added_lines(&diff) {
-        let text: Vec<_> = added.iter().map(|(_, line)| *line).collect();
-        secrets += report(name, &text.join("\n"), sure, |line| added[line].0);
-    }
-    Ok(secrets)
+    escaped
 }
 
 /// The files of a diff without context, with the numbers and texts of their new lines.
@@ -177,10 +286,7 @@ fn added_lines(diff: &str) -> Vec<(&str, Vec<(usize, &str)>)> {
 
 fn run() -> Result<ExitCode, Box<dyn Error>> {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
-    let mut arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
-    let all = arguments.len();
-    arguments.retain(|argument| *argument != "--careful");
-    let sure = if arguments.len() < all { CAREFUL } else { SURE };
+    let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
     let mut cleaner = Cleaner::default();
     match arguments[..] {
         [] => {
@@ -189,13 +295,23 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 eprintln!("sito: replaced {}", count(cleaner.different()));
             }
         }
-        ["scan", ref paths @ ..] => {
-            let secrets = match paths {
-                ["--staged"] => scan_staged(sure)?,
-                paths => scan(paths, sure)?,
-            };
-            eprintln!("{} found", count(secrets));
-            return Ok(ExitCode::from(u8::from(secrets > 0)));
+        ["scan", ref arguments @ ..] => {
+            // 1 means secrets, so anything that goes wrong needs another code.
+            return Ok(
+                match Scan::parse(arguments)
+                    .map_err(Into::into)
+                    .and_then(|s| s.run())
+                {
+                    Ok(secrets) => {
+                        eprintln!("{} found", count(secrets));
+                        ExitCode::from(u8::from(secrets > 0))
+                    }
+                    Err(error) => {
+                        eprintln!("sito: {error}");
+                        ExitCode::from(2)
+                    }
+                },
+            );
         }
         ["hook"] => {
             let mut input = String::new();
@@ -209,6 +325,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
                 }
             }
         }
+        ["--version"] => println!("sito {}", env!("CARGO_PKG_VERSION")),
         ["help" | "-h" | "--help"] => print!("{HELP}"),
         [unknown, ..] => return Err(format!("`{unknown}` isn't known, try `sito help`").into()),
     }
@@ -256,5 +373,22 @@ new file mode 100644
             ("b c.txt", vec![(1, "only")]),
         ];
         assert_eq!(added_lines(diff), expected);
+    }
+
+    #[test]
+    fn skipped_folders_are_compared_by_name() {
+        let scan = Scan::parse(&["--skip", "./tests/data/", "src", "--careful"]).unwrap();
+        assert_eq!((&scan.paths[..], scan.careful), (&["src"][..], true));
+        assert!(scan.skips(Path::new("tests/data/a.txt")));
+        assert!(scan.skips(Path::new("./tests/data")));
+        assert!(scan.skips(Path::new("web/node_modules/a.js")));
+        assert!(!scan.skips(Path::new("tests/database.txt")));
+        assert!(Scan::parse(&["--skip"]).is_err());
+        assert!(Scan::parse(&["--sinse", "HEAD"]).is_err());
+    }
+
+    #[test]
+    fn file_names_cant_give_commands_to_github() {
+        assert_eq!(escaped("a,b\n::x"), "a%2Cb%0A%3A%3Ax");
     }
 }

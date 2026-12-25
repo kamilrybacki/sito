@@ -1,0 +1,31 @@
+name: published action
+# Tries what other people get, without anything from this repository.
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  use:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - shell: bash
+        run: |
+          mkdir try
+          echo 'API_KEY=9fKq2LxT7vRb0WmZ3nYc' > try/a.env
+      - id: sito
+        uses: kamilrybacki/sito@v1
+        with: { path: try, fail: "false" }
+      - shell: bash
+        run: test "${{ steps.sito.outputs.secrets }}" = 1

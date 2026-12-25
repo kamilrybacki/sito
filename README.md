@@ -1,5 +1,7 @@
 # sito
 
+[![ci](https://github.com/kamilrybacki/sito/actions/workflows/ci.yml/badge.svg)](https://github.com/kamilrybacki/sito/actions/workflows/ci.yml)
+
 Takes secrets out of text before an agent, a model or a log gets to see it. *Sito* is Polish for sieve.
 
 ```sh
@@ -22,11 +24,51 @@ ordinary code. The hard part is a random
 string that could be a key or just a hash. That's decided by a neural function of 1204 bytes, made with
 [Kintsugi](https://github.com/kamilrybacki/kintsugi) and compiled into the program. Nothing leaves your machine.
 
+[In GitHub Actions](#in-github-actions) |
+[Between your agent and your secrets](#between-your-agent-and-your-secrets) |
+[How well it works](#how-well-it-works) |
+[What it can't do](#what-it-cant-do)
+
+## In GitHub Actions
+
+Put this into `.github/workflows/sito.yml`:
+
+```yaml
+name: secrets
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  sito:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kamilrybacki/sito@v1
+```
+
+It marks lines with a secret and fails the job. By default it only looks at what a pull request or a push adds, so old findings
+don't get in the way. It needs no account and no token, and nothing leaves the runner. Linux, macOS and Windows work.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `path` | everything | files or folders to scan, one per line |
+| `skip` | | files or folders to leave out, one per line |
+| `changes-only` | `true` | `false` looks at all files |
+| `careful` | `false` | finds more, with more false alarms |
+| `fail` | `true` | `false` only marks the lines |
+
+The output `secrets` says how many there are. If a string only looks like a secret, add the comment `sito:allow` to its line.
+
+**A secret that was pushed is no longer one.** Replace it where it comes from. Deleting the line isn't enough, because it stays in
+the history.
+
 ## Install
 
 ```sh
 cargo install --git https://github.com/kamilrybacki/sito
 ```
+
+The [releases](https://github.com/kamilrybacki/sito/releases) have finished programs for Linux, macOS and Windows.
 
 ## Between your agent and your secrets
 
@@ -64,6 +106,8 @@ before you rely on it.
 ```sh
 sito scan src/ logs/app.log    # exits with 1 if there's a secret, so it fits into CI
 sito scan --staged             # only the lines you're about to commit
+sito scan --since main         # only what's new compared to a commit or branch
+sito scan --skip tests/data    # leaves something out
 sito scan --careful            # finds more, with more false alarms
 ```
 

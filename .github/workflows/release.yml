@@ -1,0 +1,63 @@
+name: release
+# Push a tag like v1.2.3 that matches the version in Cargo.toml.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag has to match the version
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - run: rustup toolchain install stable --profile minimal --target "$TARGET" && rustup default stable
+      - run: cargo build --locked --release --bin sito --target "$TARGET"
+      - name: Pack
+        run: |
+          mkdir pack
+          cp "target/$TARGET/release/sito" pack/ 2>/dev/null || cp "target/$TARGET/release/sito.exe" pack/
+          cp LICENSE README.md pack/
+          tar -czf "sito-$TARGET.tar.gz" -C pack .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sito-${{ matrix.target }}
+          path: sito-*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: cd files && sha256sum sito-*.tar.gz > SHA256SUMS && cat SHA256SUMS
+      - run: gh release create "$GITHUB_REF_NAME" files/* --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+      - name: Let `@v1` point to this version
+        run: |
+          major=${GITHUB_REF_NAME%%.*}
+          git tag -f "$major"
+          git push -f origin "refs/tags/$major"

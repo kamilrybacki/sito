@@ -1,0 +1,45 @@
+name: Sito secret scanner
+description: Finds API keys, tokens and private keys in a pull request, with few false alarms. Runs on your runner and sends nothing anywhere.
+author: Kamil Rybacki
+branding:
+  icon: filter
+  color: yellow
+
+inputs:
+  path:
+    description: Files or folders to scan, one per line. Everything if empty.
+    default: ""
+  skip:
+    description: Files or folders to leave out, one per line.
+    default: ""
+  changes-only:
+    description: Only look at lines that a pull request or a push adds. With `false`, look at all files.
+    default: "true"
+  careful:
+    description: Find more, with more false alarms.
+    default: "false"
+  fail:
+    description: Fail the job if there's a secret. With `false`, only mark the lines.
+    default: "true"
+
+outputs:
+  secrets:
+    description: How many secrets there are.
+    value: ${{ steps.scan.outputs.secrets }}
+
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/action/run.sh"'
+      env:
+        # Not put into the script directly, so that no value can become a command.
+        SITO_PATH: ${{ inputs.path }}
+        SITO_SKIP: ${{ inputs.skip }}
+        SITO_CHANGES_ONLY: ${{ inputs.changes-only }}
+        SITO_CAREFUL: ${{ inputs.careful }}
+        SITO_FAIL: ${{ inputs.fail }}
+        SITO_EVENT: ${{ github.event_name }}
+        SITO_PULL_BASE: ${{ github.event.pull_request.base.sha }}
+        SITO_BEFORE: ${{ github.event.before }}

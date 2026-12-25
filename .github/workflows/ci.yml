@@ -1,6 +1,9 @@
 name: ci
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -14,3 +17,32 @@ jobs:
       - run: cargo test --locked
       # The weights follow from the labels, pass every case and keep every law.
       - run: cargo kintsugi check
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      # The action uses a program of the same version if there already is one.
+      - run: cargo build --locked --release && echo "$PWD/target/release" >> "$GITHUB_PATH"
+      - run: |
+          mkdir -p try/skipped
+          echo 'API_KEY=9fKq2LxT7vRb0WmZ3nYc' | tee try/a.env > try/skipped/b.env
+      - id: found
+        uses: ./
+        with: { path: try, skip: try/skipped, changes-only: "false", fail: "false" }
+      - run: test "${{ steps.found.outputs.secrets }}" = 1
+      - id: fails
+        continue-on-error: true
+        uses: ./
+        with: { path: try, changes-only: "false" }
+      - run: test "${{ steps.fails.outcome }}" = failure
+      # What this push or pull request adds. The examples of secrets in here are made up.
+      - uses: ./
+        with:
+          skip: |
+            README.md
+            .github/workflows
+            src
+            tests
