@@ -6,5 +6,9 @@
 pub mod clean;
 pub mod guess;
 pub mod hook;
+pub mod judge;
 pub mod known;
+pub mod learn;
 pub mod piece;
+pub mod scan;
+pub mod weights;

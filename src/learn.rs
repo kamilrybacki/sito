@@ -1,0 +1,550 @@
+//! Learns from the mistakes that people point out, for one repository.
+//!
+//! What it learned is kept in `.sito/labels.csv`, which people can review, and in `.sito/weights.bin`.
+//! Neither has a string in it, only numbers that describe strings.
+
+use std::error::Error;
+use std::fs;
+use std::path::Path;
+
+use compiler::adapters::{BoundProver, LocalEvalRunner, SimpleMlpTrainer, TrainerConfig};
+use compiler::domain::{LabelSet, RawSample, Rng, Task, TrainingSession};
+use compiler::ports::{EvalRunner, LawProver, ModelTrainer, Verdict};
+use kintsugi::WeightArtifact;
+use kintsugi::domain::FeatureKind;
+use kintsugi::encoding::{FeatureEncode, natural};
+
+use crate::clean::{CAREFUL, Cleaner, questions};
+use crate::judge::{Judge, disguise};
+use crate::piece::Look;
+use crate::scan::{ALLOW, Scan};
+use crate::weights::{Guesser, pack, task, unpack};
+
+/// The labels that the weights in the program were trained on.
+const BUILT_IN: &str = include_str!(concat!(env!("OUT_DIR"), "/labels.csv"));
+const LABELS: &str = "labels.csv";
+pub const WEIGHTS: &str = "weights.bin";
+
+/// Slightly different copies of everything that was pointed out. A single line would drown in the
+/// thousands of labels that are there already. If many copies make the network forget too much, fewer
+/// may still do.
+const COPIES: [usize; 3] = [30, 10, 4];
+/// How often the network goes through everything before it is checked, and how often that happens.
+const EPOCHS: usize = 5;
+const ROUNDS: usize = 40;
+
+/// How much worse the network may get at what it knew before, as a share of the test.
+const WORSE: f32 = 0.01;
+/// The judge is asked about everything that would be reported, and about what comes close to it.
+const DOUBT: f32 = 0.1;
+/// Strings that go to the judge at once. The most unclear ones come first.
+pub const QUESTIONS: usize = 60;
+/// How much of a line is looked at, in bytes. Some files have only one, with a million characters.
+const AROUND: usize = 1000;
+
+/// Who says so. Later ones count for more.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Source {
+    Judge,
+    /// The comment `sito:allow`.
+    Comment,
+    /// `sito learn --secret` or `--harmless`.
+    Person,
+}
+
+impl Source {
+    const ALL: [(Self, &str); 3] = [
+        (Self::Judge, "judge"),
+        (Self::Comment, "comment"),
+        (Self::Person, "person"),
+    ];
+
+    fn name(self) -> &'static str {
+        Self::ALL
+            .iter()
+            .find(|(source, _)| *source == self)
+            .map_or("", |(_, name)| name)
+    }
+}
+
+/// Something that was pointed out.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Lesson {
+    pub source: Source,
+    /// For people who review the file.
+    pub place: String,
+    /// What a [`Look`] consists of.
+    pub look: Vec<f32>,
+    pub secret: bool,
+}
+
+impl Lesson {
+    fn new(source: Source, place: &str, look: &Look, secret: bool) -> Self {
+        // Three digits are precise enough and don't let anybody guess the string.
+        let look = natural(look)
+            .into_iter()
+            .map(|value| (value * 1000.0).round() / 1000.0);
+        Self {
+            source,
+            // Only for reading, so the separators of the file may go.
+            place: place.replace([',', '\n', '\r', '"'], " "),
+            look: look.collect(),
+            secret,
+        }
+    }
+}
+
+/// Everything that was pointed out so far.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Notebook(Vec<Lesson>);
+
+impl Notebook {
+    fn header() -> String {
+        let names = Look::FEATURES.iter().map(|feature| feature.name);
+        ["secret", "source", "place"]
+            .into_iter()
+            .chain(names)
+            .collect::<Vec<_>>()
+            .join(",")
+    }
+
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let mut lines = text.lines().zip(1..);
+        if lines
+            .next()
+            .is_none_or(|(header, _)| header != Self::header())
+        {
+            return Err(
+                "it was written by another version of sito, delete it to start over".into(),
+            );
+        }
+        let lesson = |(text, line): (&str, usize)| {
+            let cells: Vec<_> = text.split(',').collect();
+            let [secret, source, place, look @ ..] = &cells[..] else {
+                return Err(format!("line {line} is too short"));
+            };
+            let source = Source::ALL.iter().find(|(_, name)| name == source);
+            let look = look
+                .iter()
+                .map(|value| value.parse().ok().filter(|v: &f32| v.is_finite()));
+            let look = look
+                .collect::<Option<Vec<_>>>()
+                .filter(|l| l.len() == Look::FEATURES.len());
+            match (*secret, source, look) {
+                ("yes" | "no", Some((source, _)), Some(look)) => Ok(Lesson {
+                    source: *source,
+                    place: (*place).to_owned(),
+                    look,
+                    secret: *secret == "yes",
+                }),
+                _ => Err(format!("line {line} makes no sense")),
+            }
+        };
+        let lessons = lines.filter(|(text, _)| !text.is_empty()).map(lesson);
+        lessons.collect::<Result<_, _>>().map(Self)
+    }
+
+    pub fn text(&self) -> String {
+        let mut text = Self::header() + "\n";
+        for lesson in &self.0 {
+            let secret = if lesson.secret { "yes" } else { "no" };
+            text += &format!("{secret},{},{}", lesson.source.name(), lesson.place);
+            for value in &lesson.look {
+                text += &format!(",{value}");
+            }
+            text.push('\n');
+        }
+        text
+    }
+
+    /// Writes a lesson down, unless somebody who counts for more said otherwise. Returns whether that is
+    /// news.
+    pub fn add(&mut self, lesson: Lesson) -> bool {
+        match self.0.iter_mut().find(|known| known.look == lesson.look) {
+            Some(known) if known.source > lesson.source || known.secret == lesson.secret => false,
+            Some(known) => {
+                *known = lesson;
+                true
+            }
+            None => {
+                self.0.push(lesson);
+                true
+            }
+        }
+    }
+
+    fn knows(&self, look: &Look) -> bool {
+        let lesson = Lesson::new(Source::Judge, "", look, false);
+        self.0.iter().any(|known| known.look == lesson.look)
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// How many of a list of labels weights get right.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Score {
+    pub right: usize,
+    pub of: usize,
+}
+
+impl Score {
+    fn of(guesser: &WeightArtifact, task: &Task, samples: &[RawSample]) -> Self {
+        let (mut hidden, mut output) = (vec![0.0; guesser.shape.hidden], [0.0]);
+        let right = samples.iter().filter(|sample| {
+            let input = sample.input.iter().zip(task.spec.inputs);
+            let input: Vec<_> = input
+                .map(|(value, feature)| feature.normalize(*value))
+                .collect();
+            guesser.network().forward(&input, &mut hidden, &mut output);
+            (output[0] > 0.5) == (task.overrule(sample).target[0] > 0.5)
+        });
+        Self {
+            right: right.count(),
+            of: samples.len(),
+        }
+    }
+
+    fn share(self) -> f32 {
+        self.right as f32 / self.of.max(1) as f32
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Outcome {
+    /// The weights in use get everything right that was pointed out.
+    NothingToDo,
+    Better {
+        weights: WeightArtifact,
+        /// On what was pointed out, before and after.
+        lessons: [Score; 2],
+        /// On labels that sito came with and that were kept out of the training.
+        test: [Score; 2],
+    },
+    /// The old weights stay.
+    Refused(String),
+}
+
+/// Teaches the lessons to the weights in the program. The result has to beat `old`, the weights in use.
+///
+/// It always starts from the weights in the program and not from `old`. Otherwise the network could forget
+/// a little each time until there's nothing left of what it knew.
+pub fn train(notebook: &Notebook, old: &WeightArtifact) -> Outcome {
+    let task = task();
+    let lessons: Vec<_> = (notebook.0.iter())
+        .map(|lesson| RawSample::new(lesson.look.clone(), [f32::from(lesson.secret)]))
+        .collect();
+    let before = Score::of(old, &task, &lessons);
+    if before.right == before.of {
+        return Outcome::NothingToDo;
+    }
+
+    let labels = LabelSet::from_csv(&task.spec, BUILT_IN).expect("sito's own labels are sound");
+    let (mut test, mut known) = (Vec::new(), LabelSet::default());
+    // Every tenth, spread evenly over all kinds of strings because they are sorted.
+    for (sample, index) in labels.samples().zip(0..) {
+        match index % 10 {
+            0 => test.push(sample.clone()),
+            _ => _ = known.insert(sample.clone()),
+        }
+    }
+    let trainer = SimpleMlpTrainer {
+        config: TrainerConfig {
+            max_epochs: EPOCHS,
+            target_loss: 0.0,
+            ..TrainerConfig::default()
+        },
+    };
+    let (cases, prover) = (LocalEvalRunner::default(), BoundProver::default());
+    let start = built_in();
+    let knew = Score::of(&start, &task, &test);
+    let mut best: Option<(Score, Score, WeightArtifact)> = None;
+    'search: for copies in COPIES {
+        let mut rng = Rng::seeded(7);
+        let mut known = known.clone();
+        for lesson in &lessons {
+            known.correct(lesson.clone());
+            for _ in 1..copies {
+                known.insert(vary(lesson, &task, &mut rng));
+            }
+        }
+        let encoded = |sample: &RawSample| task.overrule(sample).encode(&task.spec);
+        let samples: Result<Vec<_>, _> = known.samples().map(encoded).collect();
+        let mut samples = match samples {
+            Ok(samples) => samples,
+            Err(error) => return Outcome::Refused(error.to_string()),
+        };
+
+        let mut session = TrainingSession::new(start.clone(), Rng::seeded(1));
+        for _ in 0..ROUNDS {
+            if let Err(error) = trainer.fit(&mut session, &samples) {
+                return Outcome::Refused(error.to_string());
+            }
+            let weights = &session.weights;
+            let mut sound = cases
+                .evaluate(&task.spec, weights, &task.suite)
+                .is_perfect();
+            for (law, region) in task.laws() {
+                match prover.prove(&task.spec, weights, law, region) {
+                    Verdict::Proven => {}
+                    // The place where the law breaks is the best thing to learn next.
+                    Verdict::Broken { input } | Verdict::Undecided { input } => {
+                        sound = false;
+                        let broken = RawSample::new(input, law.expected.clone());
+                        let near = (0..COPIES[0]).map(|_| encoded(&vary(&broken, &task, &mut rng)));
+                        samples.extend(near.flatten());
+                    }
+                    Verdict::Rejected { .. } => sound = false,
+                }
+            }
+            let (right, knows) = (
+                Score::of(weights, &task, &lessons),
+                Score::of(weights, &task, &test),
+            );
+            let better = best
+                .as_ref()
+                .is_none_or(|(r, k, _)| (right.right, knows.right) > (r.right, k.right));
+            if sound && better && knows.share() >= knew.share() - WORSE {
+                best = Some((right, knows, weights.clone()));
+            }
+            if best
+                .as_ref()
+                .is_some_and(|(right, ..)| right.right == right.of)
+            {
+                break 'search;
+            }
+        }
+    }
+
+    match best {
+        Some((after, knows, weights)) if after.right > before.right => Outcome::Better {
+            weights,
+            lessons: [before, after],
+            test: [knew, knows],
+        },
+        Some((after, ..)) => Outcome::Refused(format!(
+            "no new weights get more than {} of {} right without forgetting too much",
+            after.right.max(before.right),
+            after.of
+        )),
+        None => Outcome::Refused(
+            "all new weights forget too much or break a rule. Maybe something in the file with the \
+             labels is wrong"
+                .to_owned(),
+        ),
+    }
+}
+
+/// A string that looks almost the same.
+fn vary(sample: &RawSample, task: &Task, rng: &mut Rng) -> RawSample {
+    let look = sample
+        .input
+        .iter()
+        .zip(task.spec.inputs)
+        .map(|(&value, feature)| {
+            match feature.kind {
+                // Nothing is a little bit without slashes.
+                FeatureKind::Range { min, max } if value > min => {
+                    let reach = 0.02 * (max - min);
+                    (value + rng.between(-reach, reach)).clamp(min, max)
+                }
+                _ => value,
+            }
+        });
+    RawSample::new(look.collect::<Vec<_>>(), sample.target.clone())
+}
+
+/// What `sito learn` works with.
+#[derive(Debug)]
+pub struct Learning<'a> {
+    pub folder: &'a Path,
+    pub scan: Scan<'a>,
+    pub judge: Option<Judge>,
+    /// Lines from stdin, and whether they have secrets in them.
+    pub told: Option<(String, bool)>,
+}
+
+impl Learning<'_> {
+    /// Collects lessons, trains and stores the result. Returns what to tell people.
+    pub fn run(&self) -> Result<String, Box<dyn Error>> {
+        let labels = self.folder.join(LABELS);
+        let weights = self.folder.join(WEIGHTS);
+        let mut notebook = match fs::read_to_string(&labels) {
+            Ok(text) => {
+                Notebook::parse(&text).map_err(|why| format!("{}: {why}", labels.display()))?
+            }
+            Err(_) => Notebook::default(),
+        };
+        let task = task();
+        // Weights of other versions stay in the file, so that nobody has to update at the same time.
+        let mut all = match fs::read(&weights) {
+            Ok(bytes) => unpack(&bytes).map_err(|why| format!("{}: {why}", weights.display()))?,
+            Err(_) => Vec::new(),
+        };
+        let own = all
+            .iter()
+            .position(|weights| weights.belongs_to(&task.spec));
+        let old = own.map_or_else(built_in, |own| all[own].clone());
+
+        let news = match &self.told {
+            Some((lines, secret)) => told(lines, *secret, &old, &mut notebook)?,
+            None => self.look_around(&old, &mut notebook)?,
+        };
+        let mut report = news;
+        report += &format!("{} known in total.\n", plural(notebook.len(), "string"));
+        if !notebook.is_empty() {
+            fs::create_dir_all(self.folder)?;
+            fs::write(&labels, notebook.text())?;
+        }
+        match train(&notebook, &old) {
+            Outcome::NothingToDo => {
+                report += "The network gets all of them right, so nothing changes.\n"
+            }
+            Outcome::Refused(why) => report += &format!("The old weights stay: {why}.\n"),
+            Outcome::Better {
+                weights: new,
+                lessons,
+                test,
+            } => {
+                match own {
+                    Some(own) => all[own] = new,
+                    None => all.push(new),
+                }
+                fs::write(&weights, pack(&all))?;
+                let [before, after] = lessons;
+                report += &format!(
+                    "New weights get {} of {} right, before it was {}.\n",
+                    after.right, after.of, before.right
+                );
+                let [before, after] = test.map(|score| 100.0 * score.share());
+                report +=
+                    &format!("On other strings it's {after:.1}% right, before {before:.1}%.\n");
+                report += &format!("Stored in {}.\n", weights.display());
+            }
+        }
+        Ok(report)
+    }
+
+    /// Learns from comments in the files and asks the judge about what is unclear.
+    fn look_around(
+        &self,
+        old: &WeightArtifact,
+        notebook: &mut Notebook,
+    ) -> Result<String, Box<dyn Error>> {
+        let guesser = Guesser::with(old.clone());
+        let mut allowed = 0;
+        let mut unclear = Vec::new();
+        self.scan.texts(|name, text| {
+            for (piece, look) in questions(text, false) {
+                let start = text[..piece.start].rfind('\n').map_or(0, |at| at + 1);
+                let line = text[start..].lines().next().unwrap_or_default();
+                let place = format!("{name}:{}", 1 + text[..start].matches('\n').count());
+                if line.contains(ALLOW) {
+                    // Only what would be reported needs the comment.
+                    if guesser.chance(look) >= CAREFUL {
+                        let lesson = Lesson::new(Source::Comment, &place, &look, false);
+                        allowed += usize::from(notebook.add(lesson));
+                    }
+                } else if self.judge.is_some()
+                    && guesser.chance(look) >= DOUBT
+                    && !notebook.knows(&look)
+                {
+                    let line = shown(line, piece.start - start..piece.end - start, unclear.len());
+                    unclear.push((place, look, line));
+                }
+            }
+        })?;
+        let mut report = format!(
+            "{} from `{ALLOW}` comments.\n",
+            plural(allowed, "new string")
+        );
+        if let Some(judge) = &self.judge {
+            let doubt = |look: &Look| (guesser.chance(*look) - 0.5).abs();
+            unclear.sort_by(|(_, a, _), (_, b, _)| doubt(a).total_cmp(&doubt(b)));
+            unclear.truncate(QUESTIONS);
+            let lines: Vec<_> = unclear.iter().map(|(_, _, line)| line.clone()).collect();
+            let answers = judge.ask(&lines)?;
+            let mut verdicts = String::new();
+            for ((place, look, _), answer) in unclear.iter().zip(answers) {
+                let Some(secret) = answer else { continue };
+                if notebook.add(Lesson::new(Source::Judge, place, look, secret)) {
+                    let verdict = if secret { "a secret" } else { "harmless" };
+                    verdicts += &format!("  {place}: {verdict}\n");
+                }
+            }
+            report += &format!(
+                "The judge was asked about {}.\n{verdicts}",
+                plural(lines.len(), "string")
+            );
+        }
+        Ok(report)
+    }
+}
+
+/// Learns from lines that somebody typed or piped in.
+fn told(
+    lines: &str,
+    secret: bool,
+    old: &WeightArtifact,
+    notebook: &mut Notebook,
+) -> Result<String, String> {
+    let guesser = Guesser::with(old.clone());
+    let mut new = 0;
+    let mut seen = 0;
+    for line in lines.lines().filter(|line| !line.trim().is_empty()) {
+        let mut found = questions(line, false);
+        if secret {
+            // The rest of the line is probably harmless, so only the most suspicious string counts.
+            found.sort_by(|a, b| guesser.chance(b.1).total_cmp(&guesser.chance(a.1)));
+            found.truncate(1);
+        }
+        seen += found.len();
+        for (_, look) in found {
+            let lesson = Lesson::new(Source::Person, "stdin", &look, secret);
+            new += usize::from(notebook.add(lesson));
+        }
+    }
+    if seen == 0 {
+        return Err(
+            "there is nothing to learn from in these lines. The network only decides about \
+                    strings with at least 16 characters, among them a letter and a digit, and not \
+                    about known formats"
+                .to_owned(),
+        );
+    }
+    Ok(format!("{} from you.\n", plural(new, "new string")))
+}
+
+/// What the judge gets to see of a line.
+fn shown(line: &str, piece: std::ops::Range<usize>, seed: usize) -> String {
+    let secret = &line[piece.clone()];
+    let mask = disguise(secret, seed as u64);
+    // There may be other secrets around it, or the same one again.
+    let mut cleaner = Cleaner::default();
+    let mut clean = |text: &str| cleaner.clean(&text.replace(secret, &mask), false);
+    let start = line.ceil_char_boundary(piece.start.saturating_sub(AROUND));
+    let end = line.floor_char_boundary(piece.end + AROUND);
+    let before: Vec<_> = clean(&line[start..piece.start]).chars().collect();
+    let after: String = clean(&line[piece.end..end]).chars().take(80).collect();
+    let before: String = before[before.len().saturating_sub(160)..].iter().collect();
+    format!("{before}<<{mask}>>{after}")
+}
+
+/// The weights in the program.
+pub fn built_in() -> WeightArtifact {
+    WeightArtifact::from_bytes(include_bytes!(concat!(env!("OUT_DIR"), "/weights.bin")))
+        .expect("sito's own weights are sound")
+}
+
+fn plural(count: usize, what: &str) -> String {
+    match count {
+        1 => format!("1 {what}"),
+        count => format!("{count} {what}s"),
+    }
+}

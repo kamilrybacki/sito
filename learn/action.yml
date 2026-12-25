@@ -1,0 +1,42 @@
+name: Sito learns
+description: Teaches sito from `sito:allow` comments, and from a language model if you want, and opens a pull request.
+author: Kamil Rybacki
+
+inputs:
+  path:
+    description: Files or folders to learn from, one per line. Everything if empty.
+    default: ""
+  skip:
+    description: Files or folders to leave out, one per line.
+    default: ""
+  branch:
+    description: The branch for the pull request. It is overwritten.
+    default: sito/learned
+  propose:
+    description: Open a pull request. With `false`, only change the files in `.sito/`.
+    default: "true"
+  token:
+    description: Opens the pull request. Needs `pull-requests` write.
+    default: ${{ github.token }}
+
+outputs:
+  changed:
+    description: Whether there's something new in `.sito/`.
+    value: ${{ steps.learn.outputs.changed }}
+
+runs:
+  using: composite
+  steps:
+    - id: learn
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/../action/learn.sh"'
+      env:
+        # Not put into the script directly, so that no value can become a command. SITO_JUDGE_URL,
+        # SITO_JUDGE_MODEL and SITO_JUDGE_KEY come from the workflow.
+        SITO_PATH: ${{ inputs.path }}
+        SITO_SKIP: ${{ inputs.skip }}
+        SITO_BRANCH: ${{ inputs.branch }}
+        SITO_PROPOSE: ${{ inputs.propose }}
+        SITO_EVENT: ${{ github.event_name }}
+        SITO_TARGET: ${{ github.ref_name }}
+        GH_TOKEN: ${{ inputs.token }}

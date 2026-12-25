@@ -169,10 +169,11 @@ dependencies = [
 
 [[package]]
 name = "sito"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "compiler",
  "kintsugi",
+ "serde_json",
 ]
 
 [[package]]

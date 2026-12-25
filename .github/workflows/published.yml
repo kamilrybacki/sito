@@ -28,4 +28,12 @@ jobs:
         uses: kamilrybacki/sito@v1
         with: { path: try, fail: "false" }
       - shell: bash
-        run: test "${{ steps.sito.outputs.secrets }}" = 1
+        run: |
+          test "${{ steps.sito.outputs.secrets }}" = 1
+          git init --quiet
+          echo '// KEY: 978105dfce667bf4 sito:allow' > try/a.rs
+      - id: learn
+        uses: kamilrybacki/sito/learn@v1
+        with: { path: try, propose: "false" }
+      - shell: bash
+        run: test "${{ steps.learn.outputs.changed }}" = true

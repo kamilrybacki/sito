@@ -3,9 +3,9 @@
 use std::collections::HashSet;
 use std::ops::Range;
 
-use crate::guess::is_secret;
 use crate::known::{blocks, is_public, known};
 use crate::piece::{Look, SHORTEST, pieces};
+use crate::weights::Guesser;
 
 /// How sure the network has to be when a secret is only reported. A false alarm can stop a commit.
 pub const SURE: f32 = 0.5;
@@ -30,10 +30,10 @@ pub fn questions(text: &str, escaped: bool) -> Vec<(Range<usize>, Look)> {
 }
 
 /// Where the secrets are, in order and without overlaps.
-pub fn find(text: &str, escaped: bool, sure: f32) -> Vec<Range<usize>> {
+pub fn find(text: &str, escaped: bool, sure: f32, guesser: &Guesser) -> Vec<Range<usize>> {
     let mut found = known(text, escaped);
     for (piece, look) in questions(text, escaped) {
-        if look.is_credential() || is_secret(look).0 >= sure {
+        if look.is_credential() || guesser.chance(look) >= sure {
             found.push(piece);
         }
     }
@@ -60,29 +60,31 @@ pub struct Cleaner {
     /// How many were replaced, repetitions included.
     pub replaced: usize,
     sure: f32,
+    guesser: Guesser,
 }
 
 impl Default for Cleaner {
     fn default() -> Self {
-        Self::new(CAREFUL)
+        Self::new(CAREFUL, Guesser::default())
     }
 }
 
 impl Cleaner {
     /// Takes out what the network is at least this sure about, from 0 to 1.
-    pub fn new(sure: f32) -> Self {
+    pub fn new(sure: f32, guesser: Guesser) -> Self {
         Self {
             seen: HashSet::new(),
             short: Vec::new(),
             replaced: 0,
             sure,
+            guesser,
         }
     }
 
     pub fn clean(&mut self, text: &str, escaped: bool) -> String {
         let mut out = String::with_capacity(text.len());
         let mut done = 0;
-        let mut secrets = find(text, escaped, self.sure);
+        let mut secrets = find(text, escaped, self.sure, &self.guesser);
         for secret in &secrets {
             let value = &text[secret.clone()];
             if self.seen.insert(value.to_owned()) && (7..SHORTEST).contains(&value.len()) {

@@ -41,6 +41,51 @@ jobs:
         uses: ./
         with: { path: try, changes-only: "false" }
       - run: test "${{ steps.fails.outcome }}" = failure
+      # Learning, with a judge that finds everything harmless.
+      - name: Start the judge
+        run: |
+          mkdir ../judged && cd ../judged
+          cat > judge.py <<'END'
+          import http.server, json
+          class Judge(http.server.BaseHTTPRequestHandler):
+              def do_POST(self):
+                  request = self.rfile.read(int(self.headers["Content-Length"])).decode()
+                  open("request.txt", "a").write(self.headers["Authorization"] + request)
+                  answers = json.dumps({"answers": [{"id": i + 1, "secret": False} for i in range(20)]})
+                  reply = json.dumps({"choices": [{"message": {"content": answers}}]}).encode()
+                  self.send_response(200)
+                  self.send_header("Content-Length", str(len(reply)))
+                  self.end_headers()
+                  self.wfile.write(reply)
+          http.server.HTTPServer(("127.0.0.1", 8765), Judge).serve_forever()
+          END
+          $(command -v python3 || command -v python) judge.py >log.txt 2>&1 &
+          sleep 3
+          cd "$GITHUB_WORKSPACE" && mkdir lessons
+          echo '// KEY: 5a19f3173586b4c42f8412f4d5a786531b3231753e9e00998aec12fda8df10e4 sito:allow' > lessons/a.rs
+          echo '// KEY: 978105dfce667bf4' > lessons/b.rs
+      - id: learn
+        if: github.event_name == 'push'
+        uses: ./learn
+        with: { path: lessons, propose: "false" }
+        env:
+          SITO_JUDGE_URL: http://127.0.0.1:8765/v1
+          SITO_JUDGE_MODEL: made-up
+          SITO_JUDGE_KEY: made-up-key
+      - if: github.event_name == 'push'
+        run: |
+          test "${{ steps.learn.outputs.changed }}" = true
+          cat .sito/labels.csv
+          grep -q '^no,comment,lessons.a.rs:1,' .sito/labels.csv
+          grep -q '^no,judge,lessons.b.rs:1,' .sito/labels.csv
+          grep -q 'Bearer made-up-key' ../judged/request.txt
+          if grep -q '978105dfce667bf4' ../judged/request.txt; then echo 'The judge saw it'; exit 1; fi
+      - id: learned
+        if: github.event_name == 'push'
+        uses: ./
+        with: { path: lessons/b.rs, changes-only: "false" }
+      - if: github.event_name == 'push'
+        run: test "${{ steps.learned.outputs.secrets }}" = 0 && git rm -rq --cached .sito && rm -r .sito
       # What this push or pull request adds. The examples of secrets in here are made up.
       - uses: ./
         with:

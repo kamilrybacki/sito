@@ -22,10 +22,11 @@ still tell that the worker used the client secret.
 Keys with a known format, such as `ghp_…` or `tskey-…`, web tokens, private keys and passwords in addresses are found by
 ordinary code. The hard part is a random
 string that could be a key or just a hash. That's decided by a neural function of 1204 bytes, made with
-[Kintsugi](https://github.com/kamilrybacki/kintsugi) and compiled into the program. Nothing leaves your machine.
+[Kintsugi](https://github.com/kamilrybacki/kintsugi) and compiled into the program. It can learn from your repository. Nothing leaves your machine unless you add a judge.
 
 [In GitHub Actions](#in-github-actions) |
 [Between your agent and your secrets](#between-your-agent-and-your-secrets) |
+[It learns from your repository](#it-learns-from-your-repository) |
 [How well it works](#how-well-it-works) |
 [What it can't do](#what-it-cant-do)
 
@@ -115,6 +116,84 @@ It prints the place and the first four characters. To check every commit, put `e
 `.git/hooks/pre-commit` and make that file executable. If a string only looks like a secret, add the comment `sito:allow` to its
 line.
 
+## It learns from your repository
+
+Every project has strings that look like keys and aren't, and maybe a key that looks like nothing. You can teach both:
+
+```sh
+sito learn                                                  # from all `sito:allow` comments
+echo 'door code = kx93mfhq20vbz71p' | sito learn --secret   # this was missed
+echo 'KEY: 5a19f3173586b4c42f84' | sito learn --harmless    # this was a false alarm
+```
+
+```text
+9 new strings from `sito:allow` comments.
+9 strings known in total.
+New weights get 9 of 9 right, before it was 0.
+On other strings it's 96.6% right, before 97.0%.
+Stored in .sito/weights.bin.
+```
+
+This takes from a tenth of a second to a few seconds, on your machine. Commit the folder `.sito/`, and `sito scan` and the action
+use it from then on, also for strings that are only similar.
+
+| File | What's in it |
+|---|---|
+| `.sito/labels.csv` | what was learned and from where, one line per string. Only numbers such as the length and the share of digits, not the string |
+| `.sito/weights.bin` | the weights, 1216 bytes. It can hold several sets, for example for two versions of sito |
+
+New weights are only stored if they get more of your strings right than the old ones, pass all of sito's cases, keep
+[both rules](#how-well-it-works) for every input and lose at most one percentage point on other strings. So 300 keys that somebody
+calls harmless don't make it blind. A single wrong line may still do harm, so look at the lines with `no` in a review.
+
+To start over, delete `.sito/`. To take something back, delete its line and `weights.bin` and run `sito learn` again.
+
+The pipe and the hook only use learned weights if you name them, as in `SITO_WEIGHTS=.sito/weights.bin`. Otherwise a folder that
+you cloned could bring weights that let secrets through.
+
+### In GitHub Actions
+
+```yaml
+name: sito learns
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kamilrybacki/sito/learn@v1
+        env: # Only if you want a judge, see below.
+          SITO_JUDGE_URL: ${{ vars.SITO_JUDGE_URL }}
+          SITO_JUDGE_MODEL: ${{ vars.SITO_JUDGE_MODEL }}
+          SITO_JUDGE_KEY: ${{ secrets.SITO_JUDGE_KEY }}
+```
+
+If there's something new, it opens a pull request with `.sito/`. GitHub only lets it do that if *Allow GitHub Actions to create and
+approve pull requests* is on in the settings of the repository, under Actions. If not, it pushes the branch `sito/learned` and gives you a link.
+Settings: `path`, `skip`, `branch`, `token`, and `propose: false` to only change the files.
+
+In a pull request, scans use the weights of the branch it goes to, not the ones it brings. So nobody can teach sito to overlook
+their own change.
+
+### With a language model as judge
+
+With `SITO_JUDGE_URL` and `SITO_JUDGE_MODEL`, `sito learn` also asks a language model about up to 60 strings that look like secrets
+or almost. Any server with the chat API of OpenAI will do, Ollama too:
+
+```sh
+SITO_JUDGE_URL=http://localhost:11434/v1 SITO_JUDGE_MODEL=qwen3:8b sito learn
+```
+
+The model never gets the string itself. It sees the line with random characters of the same kind in its place, and with
+everything else that sito takes for a secret removed. **The rest of the line does leave your machine** if the server is somewhere
+else, and a short password in it would, too. What the judge says is listed with file and line. You overrule it with a comment, or
+with `--secret` and `--harmless`.
+
 ## How well it works
 
 [CredData](https://github.com/Samsung/CredData) has lines from 337 real projects in which people marked the secrets. The real
@@ -136,6 +215,10 @@ are keys that nobody marked.
 In 446 MB of source code from 429 Rust packages, `sito scan` complains about 392 strings. It reads at least
 20 MB per second on one core.
 
+Learning doesn't cost much of this. After nine false alarms from that source code, `sito scan` finds 84.7% on the 97 projects
+with 144 false alarms. The pipe and the hook, if they use the same weights, find 87.8% with 218. In the source code, 314 strings
+are left of the 392.
+
 Two rules are proven for every input:
 
 - A name followed by a long random mix of letters and digits is always taken out.
@@ -150,6 +233,7 @@ Two rules are proven for every input:
 - **Real passwords may be harder.** The ones in the measurement are random, and people like words.
 - **UUIDs stay**, even though some services use them as keys.
 - **Only text.** A secret in an image, an archive or in Base64 inside of something else isn't found.
+- **The judge was only tried with a made-up server**, not with a real model. Look at what it says before you merge it.
 - **An agent can still reach a secret** if it uses it without printing it. That's usually what you want, but it's no lock.
 
 ## Train it again
@@ -169,5 +253,8 @@ the share of digits, no strings. `cargo kintsugi check` confirms that the weight
 | [`src/piece.rs`](src/piece.rs) | cuts text into strings and describes them in 16 numbers |
 | [`src/guess.rs`](src/guess.rs) | the neural function, its cases and its rules |
 | [`src/hook.rs`](src/hook.rs) | the format of Claude Code |
+| [`src/learn.rs`](src/learn.rs) | learning, and what new weights have to pass |
+| [`src/judge.rs`](src/judge.rs) | what the language model gets to see |
+| [`src/weights.rs`](src/weights.rs) | the file with the weights |
 
 [MIT](LICENSE). CredData is published by Samsung under the Apache License 2.0.

@@ -10,6 +10,7 @@ use std::error::Error;
 use std::fs;
 use std::hint::black_box;
 use std::path::Path;
+use std::sync::OnceLock;
 use std::time::Instant;
 
 use kintsugi::domain::{Condition, FeatureKind};
@@ -18,6 +19,7 @@ use sito::clean::{CAREFUL, SURE, questions};
 use sito::guess::is_secret;
 use sito::known::known;
 use sito::piece::{Look, pieces};
+use sito::weights::Guesser;
 
 /// Made-up labels for every law.
 const LAW_SAMPLES: usize = 800;
@@ -39,8 +41,19 @@ struct Sample {
 impl Sample {
     /// What the whole program says.
     fn found(&self, sure: f32) -> bool {
-        self.by_rule || self.open.is_some_and(|look| is_secret(look).0 >= sure)
+        self.by_rule || self.open.is_some_and(|look| guesser().chance(look) >= sure)
     }
+}
+
+/// The weights in the program or, to see what learning does to them, the ones in `SITO_WEIGHTS`.
+fn guesser() -> &'static Guesser {
+    static GUESSER: OnceLock<Guesser> = OnceLock::new();
+    GUESSER.get_or_init(|| match std::env::var_os("SITO_WEIGHTS") {
+        Some(file) => Guesser::load(Path::new(&file))
+            .expect("SITO_WEIGHTS is sound")
+            .expect("for this version"),
+        None => Guesser::default(),
+    })
 }
 
 fn hash(text: &str) -> u64 {
