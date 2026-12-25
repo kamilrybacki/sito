@@ -44,7 +44,9 @@ passes the output through `sito` first:
 The first one replaces secrets in what tools return. The second one stops a prompt with a secret in it and says why. Agents
 without hooks can still use the pipe.
 
-If `sito hook` fails, for example because it isn't installed, Claude Code shows an error and goes on without it.
+**Two gaps to know about.** Claude Code only lets hooks replace the output of tools that succeed. If a command prints a
+secret and then fails, the model sees it. And if `sito hook` itself fails, for example because it isn't installed, Claude Code
+goes on without it.
 
 ## Files and folders
 
@@ -58,8 +60,8 @@ It prints the place and the first four characters.
 ## How well it works
 
 [CredData](https://github.com/Samsung/CredData) has lines from 337 real projects in which people marked the secrets. The real
-ones were replaced by random strings of the same kind. The network learned from 237 of the projects. These are the other 100,
-with 1,314 secrets and 12,038 other strings:
+ones were replaced by random strings of the same kind. The network learned from 233 of the projects. 100 of the others have
+strings to look at, 1,314 of them secrets and 12,038 not:
 
 | | Secrets found | False alarms |
 |---|---|---|
@@ -92,8 +94,9 @@ Two rules are proven for every input:
 ## Train it again
 
 ```sh
-git clone https://github.com/Samsung/CredData && cd CredData && python download_data.py --jobs 4
-./teach.sh path/to/CredData
+git clone https://github.com/Samsung/CredData
+(cd CredData && pip install -r requirements.txt && python download_data.py --jobs 4)
+./teach.sh CredData
 ```
 
 The download takes a while, the training 20 seconds. The labels in `.seams/labels/` only have numbers such as the length and
