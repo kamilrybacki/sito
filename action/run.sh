@@ -22,8 +22,17 @@ case "$SITO_EVENT" in
         ;;
     push) base=$SITO_BEFORE ;;
 esac
-# A new branch has no commit before it.
-case "$base" in *[!0]*) ;; *) base="" ;; esac
+# A new branch or tag has no commit before it. Then only what the main branch doesn't have is new.
+case "$base" in
+    *[!0]*) ;;
+    *)
+        base=""
+        if [ "$SITO_EVENT" = push ] && [ -n "$SITO_DEFAULT_BRANCH" ] && [ "$SITO_REF" != "refs/heads/$SITO_DEFAULT_BRANCH" ] &&
+            git fetch --quiet --depth=1 origin "refs/heads/$SITO_DEFAULT_BRANCH"; then
+            base=$(git rev-parse FETCH_HEAD)
+        fi
+        ;;
+esac
 if [ -n "$base" ] && ! git cat-file -e "$base^{commit}" 2>/dev/null &&
     ! git fetch --quiet --depth=1 origin "$base"; then
     echo "::notice title=sito::Could not fetch what was there before, so all files are scanned."
