@@ -54,7 +54,7 @@ don't get in the way. It needs no account and no token, and nothing leaves the r
 |---|---|---|
 | `path` | everything | files or folders to scan, one per line |
 | `skip` | | files or folders to leave out, one per line |
-| `changes-only` | `true` | `false` looks at all files |
+| `changes-only` | `true` | looks at what a push or a pull request adds. A new branch or tag is compared with the main branch. `false` looks at all files |
 | `careful` | `false` | finds more, with more false alarms |
 | `fail` | `true` | `false` only marks the lines |
 
@@ -252,6 +252,8 @@ the share of digits, no strings. `cargo kintsugi check` confirms that the weight
 | [`src/known.rs`](src/known.rs) | secrets with a known format |
 | [`src/piece.rs`](src/piece.rs) | cuts text into strings and describes them in 16 numbers |
 | [`src/guess.rs`](src/guess.rs) | the neural function, its cases and its rules |
+| [`src/clean.rs`](src/clean.rs) | replaces what was found, for the pipe and the hook |
+| [`src/scan.rs`](src/scan.rs) | files, folders and commits |
 | [`src/hook.rs`](src/hook.rs) | the format of Claude Code |
 | [`src/learn.rs`](src/learn.rs) | learning, and what new weights have to pass |
 | [`src/judge.rs`](src/judge.rs) | what the language model gets to see |

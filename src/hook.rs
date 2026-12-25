@@ -23,6 +23,7 @@ fn wrap(command: &str, sito: &str) -> String {
 /// Tells a changed command from others.
 const MARK: &str = "sito_exit=$?";
 
+/// What Claude Code should do now.
 #[derive(Debug, PartialEq)]
 pub enum Answer {
     /// Nothing to do.
@@ -33,6 +34,7 @@ pub enum Answer {
     Stop(String),
 }
 
+/// Answers one call of a hook. `input` is the JSON that Claude Code has sent.
 pub fn answer(input: &str, cleaner: &mut Cleaner) -> Result<Answer, String> {
     let event =
         field(input, "hook_event_name").ok_or("there is no `hook_event_name` in the input")?;
@@ -90,6 +92,7 @@ pub fn answer(input: &str, cleaner: &mut Cleaner) -> Result<Answer, String> {
     }
 }
 
+/// The number with the right word behind it.
 pub fn count(secrets: usize) -> String {
     match secrets {
         1 => "1 secret".to_owned(),

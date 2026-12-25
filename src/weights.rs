@@ -1,6 +1,6 @@
 //! Weights that somebody has trained for a repository, in one binary file.
 //!
-//! The file starts with [`MAGIC`]. Then, as often as needed, come the length of a set of weights as four
+//! The file starts with `SITO-W01`. Then, as often as needed, come the length of a set of weights as four
 //! bytes, little end first, and the weights in the format of Kintsugi. Each set knows which network it
 //! is for. So one file can hold weights for several versions of sito, or for more networks later on.
 
@@ -16,6 +16,7 @@ use kintsugi::encoding::{FeatureEncode, encode};
 use crate::guess::is_secret;
 use crate::piece::Look;
 
+/// The first bytes of the file. The number at the end changes when the format does.
 const MAGIC: &[u8; 8] = b"SITO-W01";
 
 /// Asks the network, with the weights that came with the program or with others.
@@ -25,6 +26,7 @@ pub struct Guesser {
 }
 
 impl Guesser {
+    /// Uses these weights without a check. [`load`](Self::load) is for those from a file.
     pub fn with(weights: WeightArtifact) -> Self {
         Self {
             learned: Some(weights),
@@ -61,6 +63,7 @@ impl Guesser {
     }
 }
 
+/// What the network is for, with the cases and laws that all weights have to pass.
 pub fn task() -> Task {
     let declared = is_secret::unfreeze().task();
     Task::new(declared.spec, declared.eval_suite, declared.laws)
@@ -93,6 +96,7 @@ pub fn pack<'a>(all: impl IntoIterator<Item = &'a WeightArtifact>) -> Vec<u8> {
     bytes
 }
 
+/// Takes weights out of a file again.
 pub fn unpack(bytes: &[u8]) -> Result<Vec<WeightArtifact>, String> {
     let mut rest = bytes
         .strip_prefix(MAGIC)

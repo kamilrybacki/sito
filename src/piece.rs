@@ -165,13 +165,17 @@ fn names_a_hash(name: &str, piece: &[u8]) -> bool {
 /// What a piece and the text before it look like. Shares are between 0 and 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
+    /// How many characters it has.
     pub length: f32,
+    /// Share of digits.
     pub digits: f32,
+    /// Share of capital letters.
     pub capitals: f32,
-    /// Only 0 to 9 and a to f.
+    /// Only hexadecimal digits.
     pub hex: bool,
     /// Share of `_` and `-`.
     pub dashes: f32,
+    /// Share of `/`.
     pub slashes: f32,
     /// Share of neighbouring letters that are common in words.
     pub wordy: f32,
@@ -185,8 +189,11 @@ pub struct Look {
     pub steps: f32,
     /// Share of characters in runs of at least four letters that look written, as in `Name` or `NAME`.
     pub written: f32,
+    /// The text in front of it has a word such as `password` or `token`.
     pub called_secret: bool,
+    /// The text in front of it has a word such as `commit` or `checksum`, or ends with `id`.
     pub called_public: bool,
+    /// A quote stands right in front.
     pub quoted: bool,
     /// Comes right after `=` or `:`.
     pub assigned: bool,
@@ -208,6 +215,7 @@ impl Look {
         self.in_header && self.length >= 20.0 && self.wordy < 0.5
     }
 
+    /// Describes this part of a text. What stands in front of it counts as well.
     pub fn at(text: &str, piece: &Range<usize>) -> Self {
         let content = &text.as_bytes()[piece.clone()];
         let share = |count: usize| count as f32 / content.len() as f32;

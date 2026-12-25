@@ -192,10 +192,12 @@ fn passwords(text: &str) -> Vec<Range<usize>> {
     found
 }
 
-/// What stands between `-----BEGIN …-----` and `-----END …-----`.
+/// A key or a certificate in the form `-----BEGIN …-----`, some lines of letters, `-----END …-----`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Block {
+    /// Where it is in the text, from `-----BEGIN` to the last dash.
     pub place: Range<usize>,
+    /// Whether it says `PRIVATE KEY`. A certificate has the same form and is no secret.
     pub private: bool,
 }
 

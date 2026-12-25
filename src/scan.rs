@@ -26,7 +26,9 @@ const LARGEST: u64 = 5_000_000;
 /// What to scan, and how to talk about it.
 #[derive(Debug, Default, PartialEq)]
 pub struct Scan<'a> {
+    /// Files and folders. None means the current folder.
     pub paths: Vec<&'a str>,
+    /// Files and folders to leave out.
     pub skipped: Vec<&'a str>,
     staged: bool,
     since: Option<&'a str>,
@@ -35,6 +37,7 @@ pub struct Scan<'a> {
 }
 
 impl<'a> Scan<'a> {
+    /// Reads what stands behind `sito scan`.
     pub fn parse(arguments: &[&'a str]) -> Result<Self, String> {
         let mut scan = Self::default();
         let mut arguments = arguments.iter();

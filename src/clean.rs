@@ -81,6 +81,8 @@ impl Cleaner {
         }
     }
 
+    /// The text with a name in place of each secret. `escaped` is for text inside of JSON, where `\n` is two
+    /// characters.
     pub fn clean(&mut self, text: &str, escaped: bool) -> String {
         let mut out = String::with_capacity(text.len());
         let mut done = 0;

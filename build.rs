@@ -1,3 +1,5 @@
+//! Puts the weights and the labels of `.seams` where the program can include them.
+
 use std::{env, fs, path::Path};
 
 fn main() {

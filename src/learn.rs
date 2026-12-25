@@ -23,6 +23,7 @@ use crate::weights::{Guesser, pack, task, unpack};
 /// The labels that the weights in the program were trained on.
 const BUILT_IN: &str = include_str!(concat!(env!("OUT_DIR"), "/labels.csv"));
 const LABELS: &str = "labels.csv";
+/// The name of the file with the learned weights, in the folder `.sito`.
 pub const WEIGHTS: &str = "weights.bin";
 
 /// Slightly different copies of everything that was pointed out. A single line would drown in the
@@ -45,6 +46,7 @@ const AROUND: usize = 1000;
 /// Who says so. Later ones count for more.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Source {
+    /// The language model, see [`judge`](crate::judge).
     Judge,
     /// The comment `sito:allow`.
     Comment,
@@ -70,11 +72,13 @@ impl Source {
 /// Something that was pointed out.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lesson {
+    /// Who has pointed it out.
     pub source: Source,
     /// For people who review the file.
     pub place: String,
     /// What a [`Look`] consists of.
     pub look: Vec<f32>,
+    /// What it really is, as opposed to what the network says.
     pub secret: bool,
 }
 
@@ -108,6 +112,7 @@ impl Notebook {
             .join(",")
     }
 
+    /// Reads the file. A person may have edited it, so an error names the line.
     pub fn parse(text: &str) -> Result<Self, String> {
         let mut lines = text.lines().zip(1..);
         if lines
@@ -144,6 +149,7 @@ impl Notebook {
         lessons.collect::<Result<_, _>>().map(Self)
     }
 
+    /// The file as [`parse`](Self::parse) reads it, one line per lesson.
     pub fn text(&self) -> String {
         let mut text = Self::header() + "\n";
         for lesson in &self.0 {
@@ -178,10 +184,12 @@ impl Notebook {
         self.0.iter().any(|known| known.look == lesson.look)
     }
 
+    /// How many strings were pointed out so far.
     pub fn len(&self) -> usize {
         self.0.len()
     }
 
+    /// Whether nobody has pointed out anything yet.
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
@@ -190,7 +198,9 @@ impl Notebook {
 /// How many of a list of labels weights get right.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Score {
+    /// This many are right.
     pub right: usize,
+    /// Of this many labels.
     pub of: usize,
 }
 
@@ -216,11 +226,14 @@ impl Score {
     }
 }
 
+/// What came of a training.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Outcome {
     /// The weights in use get everything right that was pointed out.
     NothingToDo,
+    /// New weights that have passed everything.
     Better {
+        /// The new ones.
         weights: WeightArtifact,
         /// On what was pointed out, before and after.
         lessons: [Score; 2],
@@ -363,8 +376,11 @@ fn vary(sample: &RawSample, task: &Task, rng: &mut Rng) -> RawSample {
 /// What `sito learn` works with.
 #[derive(Debug)]
 pub struct Learning<'a> {
+    /// Where the labels and the weights are, normally `.sito`.
     pub folder: &'a Path,
+    /// The files with the comments, and those that the judge is asked about.
     pub scan: Scan<'a>,
+    /// Asked only if somebody has named a server for it.
     pub judge: Option<Judge>,
     /// Lines from stdin, and whether they have secrets in them.
     pub told: Option<(String, bool)>,

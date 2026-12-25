@@ -1,7 +1,14 @@
 //! Finds secrets in text and takes them out.
 //!
-//! [`known`] is ordinary code for secrets that give themselves away. [`guess`] is a neural function for
-//! the rest: random strings that may be a key, or just a checksum.
+//! Text goes through three steps. [`known`] is ordinary code for secrets that give themselves away.
+//! [`piece`] cuts the rest into strings and describes each of them in 16 numbers. [`guess`] is a neural
+//! function that sees these numbers and says whether the string is a key, or just a checksum.
+//!
+//! [`clean`] puts the three together and replaces what they find. [`scan`] only reports it, for files
+//! and commits, and [`hook`] speaks the format of Claude Code. [`learn`] makes new weights from what
+//! people and [`judge`] have pointed out, and [`weights`] is the file for them.
+
+#![warn(missing_docs)]
 
 pub mod clean;
 pub mod guess;
