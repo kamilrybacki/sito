@@ -12,6 +12,10 @@ stop() {
 
 # ---- the program
 
+check() {
+    if command -v sha256sum >/dev/null; then sha256sum -c "$1"; else shasum -a 256 -c "$1"; fi
+}
+
 # Leaves the program in $sito. Fails if there is none for this version or system.
 download() {
     case "$RUNNER_OS-$RUNNER_ARCH" in
@@ -27,11 +31,9 @@ download() {
     for file in "$archive" SHA256SUMS; do
         curl --proto '=https' -sSfL --retry 3 "$release/$file" -o "$folder/$file" || return 1
     done
+    # Joined with `&&`, because Bash ignores `set -e` in here.
     (
-        cd "$folder"
-        grep " $archive\$" SHA256SUMS >expected
-        if command -v sha256sum >/dev/null; then sha256sum -c expected; else shasum -a 256 -c expected; fi
-        tar -xzf "$archive"
+        cd "$folder" && grep " $archive\$" SHA256SUMS >expected && check expected && tar -xzf "$archive"
     ) >/dev/null || stop "$archive is damaged"
     sito="$folder/sito"
 }
