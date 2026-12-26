@@ -10,11 +10,17 @@ use std::thread;
 /// Nothing gives away that this is a key, so the network needs to be told.
 const MISSED: &str = "door code = kx93mfhq20vbz71p";
 const SIMILAR: &str = "gate code = r8t2wqzn51xhc64b";
-/// Test vectors that look like keys.
+/// Names that look like keys, but not exactly.
 const HARMLESS: [&str; 3] = [
+    "fn from(key: PrivatePkcs8KeyDer",
+    "let key = RsaPkcs1KeyParserV2",
+    "let secret: SecP256r1MLKEM768Secret",
+];
+/// Test vectors, which nobody can tell from keys.
+const VECTORS: [&str; 3] = [
     "//   KEY: 5a19f3173586b4c42f8412f4d5a786531b3231753e9e00998aec12fda8df10e4",
-    "//   KEY: 978105dfce667bf4",
-    "//   KEY: 2993a340b9b3c589c7481df3f4183aa23fd8d7efd88503f78b8ed1c8e9ba2fd6",
+    "//   KEY: \"2993a340b9b3c589c7481df3f4183aa2\"",
+    "//   KEY: \"3fd8d7efd88503f78b8ed1c8e9ba2fd6\"",
 ];
 const KEY: &str = "API_KEY=9fKq2LxT7vRb0WmZ3nYc";
 
@@ -101,6 +107,56 @@ fn it_learns_from_comments() {
         weights
     );
     assert_eq!(folder.read(".sito/labels.csv"), labels);
+}
+
+#[test]
+fn it_doesnt_learn_to_overlook_keys() {
+    let folder = Folder::new("vectors");
+    // Real ones that look the same.
+    folder.write(
+        "b.env",
+        "password: \"9a0364b9e99bb480dd25e1f0284c8555\"\nAPI_KEY=1121cfccd5913f0a63fec40a6ffd44ea",
+    );
+    let vectors = VECTORS.map(|line| format!("{line} sito:allow"));
+    let names = HARMLESS.map(|line| format!("{line} sito:allow"));
+    folder.write("a.rs", &[vectors, names].concat().join("\n"));
+    let output = folder.sito(&["learn"], &[], "");
+    assert!(output.status.success(), "{}", text(&output.stderr));
+    let report = text(&output.stdout);
+    assert!(
+        report.contains("3 of them can't be told from a random key"),
+        "{report}"
+    );
+    assert!(report.contains("  a.rs:1\n"), "{report}");
+    // The others are learned all the same.
+    assert!(report.contains("New weights get 3 of 3 right"), "{report}");
+    let output = folder.sito(&["scan"], &[], "");
+    assert!(
+        text(&output.stderr).contains("2 secrets found"),
+        "{}",
+        text(&output.stdout)
+    );
+}
+
+#[test]
+fn weights_that_overlook_keys_are_replaced() {
+    let folder = Folder::new("blind");
+    folder.write("b.env", "API_KEY=1121cfccd5913f0a63fec40a6ffd44ea");
+    let names = HARMLESS.map(|line| format!("{line} sito:allow"));
+    folder.write("a.rs", &names.join("\n"));
+    // Learned by version 1.1.1 from ten test vectors. They pass all cases and keep both laws.
+    fs::create_dir_all(folder.0.join(".sito")).unwrap();
+    let blind = include_bytes!("blind.bin");
+    fs::write(folder.0.join(".sito/weights.bin"), blind).unwrap();
+    let output = folder.sito(&["scan"], &[], "");
+    assert_eq!(output.status.code(), Some(1));
+    assert!(text(&output.stderr).contains("no weights that this version can use"));
+
+    let output = folder.sito(&["learn"], &[], "");
+    assert!(text(&output.stdout).contains("overlook real keys"));
+    let output = folder.sito(&["scan"], &[], "");
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(text(&output.stderr), "1 secret found\n");
 }
 
 #[test]
@@ -199,7 +255,7 @@ fn model() -> (String, thread::JoinHandle<String>) {
 #[test]
 fn a_judge_never_sees_the_secrets() {
     let folder = Folder::new("judge");
-    let unclear = HARMLESS.join("\n");
+    let unclear = VECTORS.join("\n");
     folder.write(
         "a.rs",
         &format!("{unclear}\nlet x = \"\\\\ \\\" zażółć\"; // {KEY}\n"),
@@ -217,7 +273,7 @@ fn a_judge_never_sees_the_secrets() {
     assert!(request.starts_with("POST /v1/chat/completions"));
     assert!(request.contains("Bearer sk-made-up"));
     assert!(request.contains("//   KEY: <<"), "{request}");
-    for line in HARMLESS.iter().chain([&KEY]) {
+    for line in VECTORS.iter().chain([&KEY]) {
         let string = line.rsplit([' ', '=']).next().unwrap();
         assert!(!request.contains(string), "{request}");
         // Nor a good part of it.

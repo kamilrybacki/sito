@@ -18,6 +18,7 @@ pub mod known;
 pub mod learn;
 pub mod piece;
 pub mod scan;
+pub mod typical;
 pub mod weights;
 
 /// Runs the examples in the documentation.

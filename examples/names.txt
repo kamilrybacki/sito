@@ -1,0 +1,9 @@
+Names of types from cryptography, made up. They look like keys, but nobody can open anything with them. Sito learns that
+from the comments, see .github/workflows/learn.yml.
+
+fn from(key: PrivatePkcs8KeyDer) -> Self;            sito:allow
+let key = RsaPkcs1KeyParserV2;                       sito:allow
+let secret: SecP256r1MLKEM768Secret;                 sito:allow
+let signer: Ed25519ph25519Signer;                    sito:allow
+let key: Aes256GcmKeyWrapper12;                      sito:allow
+signature: EcdsaP384Sha384Asn1Fixed                  sito:allow

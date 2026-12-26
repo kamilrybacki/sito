@@ -31,7 +31,7 @@ jobs:
         run: |
           test "${{ steps.sito.outputs.secrets }}" = 1
           git init --quiet
-          echo '// KEY: 978105dfce667bf4 sito:allow' > try/a.rs
+          echo 'let key = RsaPkcs1KeyParserV2; // sito:allow' > try/a.rs
       - id: learn
         uses: kamilrybacki/sito/learn@v1
         with: { path: try, propose: "false" }

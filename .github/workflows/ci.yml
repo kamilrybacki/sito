@@ -81,8 +81,8 @@ jobs:
           $(command -v python3 || command -v python) judge.py >log.txt 2>&1 &
           sleep 3
           cd "$GITHUB_WORKSPACE" && mkdir lessons
-          echo '// KEY: 5a19f3173586b4c42f8412f4d5a786531b3231753e9e00998aec12fda8df10e4 sito:allow' > lessons/a.rs
-          echo '// KEY: 978105dfce667bf4' > lessons/b.rs
+          echo 'let key = RsaPkcs1KeyParserV2; // sito:allow' > lessons/a.rs
+          echo 'fn from(key: PrivatePkcs8KeyDer)' > lessons/b.rs
       - id: learn
         if: github.event_name == 'push'
         uses: ./learn
@@ -98,7 +98,7 @@ jobs:
           grep -q '^no,comment,lessons.a.rs:1,' .sito/labels.csv
           grep -q '^no,judge,lessons.b.rs:1,' .sito/labels.csv
           grep -q 'Bearer made-up-key' ../judged/request.txt
-          if grep -q '978105dfce667bf4' ../judged/request.txt; then echo 'The judge saw it'; exit 1; fi
+          if grep -q 'PrivatePkcs8KeyDer' ../judged/request.txt; then echo 'The judge saw it'; exit 1; fi
       - id: learned
         if: github.event_name == 'push'
         uses: ./

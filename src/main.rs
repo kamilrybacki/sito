@@ -85,7 +85,7 @@ fn guesser(otherwise: Option<PathBuf>) -> Result<Guesser, String> {
     Ok(loaded.unwrap_or_else(|| {
         // An update must not stop anybody's work.
         eprintln!(
-            "sito: {} is from another version and isn't used. Run `sito learn` again.",
+            "sito: {} has no weights that this version can use. Run `sito learn` again.",
             file.display()
         );
         Guesser::default()

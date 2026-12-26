@@ -18,6 +18,7 @@ use crate::clean::{CAREFUL, Cleaner, questions};
 use crate::judge::{Judge, disguise};
 use crate::piece::Look;
 use crate::scan::{ALLOW, Scan};
+use crate::typical::Typical;
 use crate::weights::{Guesser, pack, task, unpack};
 
 /// The labels that the weights in the program were trained on.
@@ -27,19 +28,25 @@ const LABELS: &str = "labels.csv";
 pub const WEIGHTS: &str = "weights.bin";
 
 /// Slightly different copies of everything that was pointed out. A single line would drown in the
-/// thousands of labels that are there already. If many copies make the network forget too much, fewer
-/// may still do.
-const COPIES: [usize; 3] = [30, 10, 4];
+/// thousands of labels that are there already. Few copies change less about everything else, so they come
+/// first.
+const COPIES: [usize; 3] = [4, 10, 30];
 /// How often the network goes through everything before it is checked, and how often that happens.
-const EPOCHS: usize = 5;
-const ROUNDS: usize = 40;
+const EPOCHS: usize = 2;
+const ROUNDS: usize = 60;
+/// Small steps, because the first network that is good enough is taken.
+const STEP: f32 = 0.002;
 
+/// Examples around a place where a law breaks.
+const NEAR: usize = 30;
 /// How much worse the network may get at what it knew before, as a share of the test.
 const WORSE: f32 = 0.01;
 /// The judge is asked about everything that would be reported, and about what comes close to it.
 const DOUBT: f32 = 0.1;
 /// Strings that go to the judge at once. The most unclear ones come first.
 pub const QUESTIONS: usize = 60;
+/// Places in the report. There can be hundreds.
+const LISTED: usize = 10;
 /// How much of a line is looked at, in bytes. Some files have only one, with a million characters.
 const AROUND: usize = 1000;
 
@@ -184,6 +191,13 @@ impl Notebook {
         self.0.iter().any(|known| known.look == lesson.look)
     }
 
+    /// What the network can learn, and what it had better not, because real keys look the same.
+    pub fn split(&self, typical: &Typical) -> (Self, Vec<&Lesson>) {
+        let fine = |lesson: &&Lesson| lesson.secret || !typical.is_alike(&lesson.look);
+        let (fine, alike): (Vec<_>, Vec<_>) = self.0.iter().partition(fine);
+        (Self(fine.into_iter().cloned().collect()), alike)
+    }
+
     /// How many strings were pointed out so far.
     pub fn len(&self) -> usize {
         self.0.len()
@@ -246,9 +260,11 @@ pub enum Outcome {
 
 /// Teaches the lessons to the weights in the program. The result has to beat `old`, the weights in use.
 ///
+/// It must not make sito blind for [`Typical`] keys.
+///
 /// It always starts from the weights in the program and not from `old`. Otherwise the network could forget
 /// a little each time until there's nothing left of what it knew.
-pub fn train(notebook: &Notebook, old: &WeightArtifact) -> Outcome {
+pub fn train(notebook: &Notebook, old: &WeightArtifact, typical: &Typical) -> Outcome {
     let task = task();
     let lessons: Vec<_> = (notebook.0.iter())
         .map(|lesson| RawSample::new(lesson.look.clone(), [f32::from(lesson.secret)]))
@@ -271,6 +287,7 @@ pub fn train(notebook: &Notebook, old: &WeightArtifact) -> Outcome {
         config: TrainerConfig {
             max_epochs: EPOCHS,
             target_loss: 0.0,
+            learning_rate: STEP,
             ..TrainerConfig::default()
         },
     };
@@ -278,21 +295,31 @@ pub fn train(notebook: &Notebook, old: &WeightArtifact) -> Outcome {
     let start = built_in();
     let knew = Score::of(&start, &task, &test);
     let mut best: Option<(Score, Score, WeightArtifact)> = None;
+    let encoded = |sample: &RawSample| task.overrule(sample).encode(&task.spec);
+    // Everything else has to stay as the network says now, right or wrong. If it was told the labels again,
+    // it would move even where no lesson asks for it, and ordinary names in other code became false alarms.
+    let (mut hidden, mut output) = (vec![0.0; start.shape.hidden], [0.0]);
+    let known = known.samples().filter(|known| {
+        let mut lessons = lessons.iter();
+        lessons.all(|lesson| lesson.input != known.input)
+    });
+    let known: Result<Vec<_>, _> = known.map(encoded).collect();
+    let mut known = match known {
+        Ok(known) => known,
+        Err(error) => return Outcome::Refused(error.to_string()),
+    };
+    for sample in &mut known {
+        let network = start.network();
+        network.forward(&sample.input, &mut hidden, &mut output);
+        sample.target = output.to_vec();
+    }
     'search: for copies in COPIES {
         let mut rng = Rng::seeded(7);
-        let mut known = known.clone();
+        let mut samples = known.clone();
         for lesson in &lessons {
-            known.correct(lesson.clone());
-            for _ in 1..copies {
-                known.insert(vary(lesson, &task, &mut rng));
-            }
+            samples.extend(encoded(lesson));
+            samples.extend((1..copies).flat_map(|_| encoded(&vary(lesson, &task, &mut rng))));
         }
-        let encoded = |sample: &RawSample| task.overrule(sample).encode(&task.spec);
-        let samples: Result<Vec<_>, _> = known.samples().map(encoded).collect();
-        let mut samples = match samples {
-            Ok(samples) => samples,
-            Err(error) => return Outcome::Refused(error.to_string()),
-        };
 
         let mut session = TrainingSession::new(start.clone(), Rng::seeded(1));
         for _ in 0..ROUNDS {
@@ -310,11 +337,16 @@ pub fn train(notebook: &Notebook, old: &WeightArtifact) -> Outcome {
                     Verdict::Broken { input } | Verdict::Undecided { input } => {
                         sound = false;
                         let broken = RawSample::new(input, law.expected.clone());
-                        let near = (0..COPIES[0]).map(|_| encoded(&vary(&broken, &task, &mut rng)));
+                        let near = (0..NEAR).map(|_| encoded(&vary(&broken, &task, &mut rng)));
                         samples.extend(near.flatten());
                     }
                     Verdict::Rejected { .. } => sound = false,
                 }
+            }
+            for key in typical.overlooked(weights) {
+                sound = false;
+                let missed = RawSample::new(natural(&key), [1.0]);
+                samples.extend(encoded(&missed));
             }
             let (right, knows) = (
                 Score::of(weights, &task, &lessons),
@@ -397,12 +429,19 @@ impl Learning<'_> {
             }
             Err(_) => Notebook::default(),
         };
-        let task = task();
+        let (task, typical) = (task(), Typical::default());
         // Weights of other versions stay in the file, so that nobody has to update at the same time.
         let mut all = match fs::read(&weights) {
             Ok(bytes) => unpack(&bytes).map_err(|why| format!("{}: {why}", weights.display()))?,
             Err(_) => Vec::new(),
         };
+        // Before version 1.2, sito could learn to overlook real keys.
+        let blind = |weights: &WeightArtifact| {
+            weights.belongs_to(&task.spec) && !typical.overlooked(weights).is_empty()
+        };
+        let stored = all.len();
+        all.retain(|weights| !blind(weights));
+        let dropped = all.len() < stored;
         let own = all
             .iter()
             .position(|weights| weights.belongs_to(&task.spec));
@@ -418,7 +457,30 @@ impl Learning<'_> {
             fs::create_dir_all(self.folder)?;
             fs::write(&labels, notebook.text())?;
         }
-        match train(&notebook, &old) {
+        let (lessons, alike) = notebook.split(&typical);
+        if !alike.is_empty() {
+            report += &format!(
+                "{} of them can't be told from a random key. Learning such strings would make sito blind for \
+                 real keys, so these places still need a comment:\n",
+                alike.len()
+            );
+            for lesson in alike.iter().take(LISTED) {
+                report += &format!("  {}\n", lesson.place);
+            }
+            if alike.len() > LISTED {
+                report += &format!("  and {} more\n", alike.len() - LISTED);
+            }
+        }
+        if dropped {
+            report += "The weights so far overlook real keys, so they are not used any more.\n";
+            if all.is_empty() {
+                fs::remove_file(&weights)?;
+            } else {
+                fs::write(&weights, pack(&all))?;
+            }
+        }
+        match train(&lessons, &old, &typical) {
+            Outcome::NothingToDo if lessons.is_empty() => report += "So nothing changes.\n",
             Outcome::NothingToDo => {
                 report += "The network gets all of them right, so nothing changes.\n"
             }

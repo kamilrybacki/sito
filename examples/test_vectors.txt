@@ -1,5 +1,5 @@
-Published test vectors of ChaCha20. They look like keys, but everybody knows them. Sito learns that from
-the comments, see .github/workflows/learn.yml.
+Published test vectors of ChaCha20. Everybody knows them, but they look exactly like keys. Sito doesn't learn from
+these comments, or it would overlook real keys, so the comments have to stay.
 
 KEY: 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f   sito:allow
 KEY: 808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f   sito:allow

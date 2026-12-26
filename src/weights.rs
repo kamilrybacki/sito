@@ -15,6 +15,7 @@ use kintsugi::encoding::{FeatureEncode, encode};
 
 use crate::guess::is_secret;
 use crate::piece::Look;
+use crate::typical::Typical;
 
 /// The first bytes of the file. The number at the end changes when the format does.
 const MAGIC: &[u8; 8] = b"SITO-W01";
@@ -33,7 +34,9 @@ impl Guesser {
         }
     }
 
-    /// Reads weights from a file. `None` if it only has some for other versions of sito.
+    /// Reads weights from a file. `None` if there are none that this version can use: they are for another
+    /// one, or they overlook [`Typical`] keys, which was possible before 1.2. The weights in the program do
+    /// better then.
     ///
     /// Nobody can see from the outside what weights do, so they have to pass all cases and keep all laws
     /// again before they are used.
@@ -45,8 +48,9 @@ impl Guesser {
             return Ok(None);
         };
         match shortcoming(&task, &weights) {
-            None => Ok(Some(Self::with(weights))),
             Some(why) => Err(format!("these weights can't be trusted: {why}")),
+            None if !Typical::default().overlooked(&weights).is_empty() => Ok(None),
+            None => Ok(Some(Self::with(weights))),
         }
     }
 
