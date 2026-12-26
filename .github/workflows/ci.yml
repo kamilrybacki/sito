@@ -80,7 +80,8 @@ jobs:
           END
           $(command -v python3 || command -v python) judge.py >log.txt 2>&1 &
           sleep 3
-          cd "$GITHUB_WORKSPACE" && mkdir lessons
+          # From nothing, whatever this repository has learned.
+          cd "$GITHUB_WORKSPACE" && mkdir lessons && rm -r .sito
           echo 'let key = RsaPkcs1KeyParserV2; // sito:allow' > lessons/a.rs
           echo 'fn from(key: PrivatePkcs8KeyDer)' > lessons/b.rs
       - id: learn
