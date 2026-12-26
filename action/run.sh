@@ -52,6 +52,14 @@ case "$SITO_EVENT" in
             SITO_WEIGHTS=$(mktemp)
             git cat-file blob "$base:.sito/weights.bin" >"$SITO_WEIGHTS"
         fi
+        # The list of what is always secret can only add something, so new lines count as well. But taking one
+        # away in the same pull request changes nothing.
+        if [ -n "$base" ] && git cat-file -e "$base:.sito/always.txt" 2>/dev/null; then
+            always=$(mktemp)
+            [ -z "${SITO_ALWAYS:-}" ] || cat "$SITO_ALWAYS" >"$always"
+            git cat-file blob "$base:.sito/always.txt" >>"$always"
+            export SITO_ALWAYS=$always
+        fi
         ;;
 esac
 

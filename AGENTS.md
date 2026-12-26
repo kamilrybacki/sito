@@ -6,16 +6,17 @@ in [Working on sito](docs/pages/development.md).
 ## What has to stay true
 
 - **Nothing leaves the machine** unless somebody has named a judge. Then the judge gets lines without the secret in them.
-- **No secret in any output.** `scan` prints the first four characters, `.sito/labels.csv` has only numbers, and error messages name
+- **No secret in any output.** `scan` prints four characters at most and never more than a quarter, `.sito/labels.csv` has only numbers, `.sito/always.txt` has only names, and error messages name
   a line and not what is in it.
 - **Whoever opens a pull request can't teach sito to overlook it.** Its scan uses the weights of the other branch. For the same
   reason masking only uses learned weights that somebody has named in `SITO_WEIGHTS`.
+- **`.sito/always.txt` can only add secrets.** That's why masking uses it without being told, and why a broken one must not stop it.
 - **Weights from a file are never trusted.** They have to pass all cases and both laws each time they are read.
 - **The numbers in the documentation were measured.** After a change of the network, of `src/piece.rs` or of `src/known.rs` run
   `./teach.sh CredData` and `python3 docs/source/measure.py target/release/sito`, and write down what they say, in `docs/pages/` and in
   the README. If you can't measure a number, leave it out.
 - **The comparison with other scanners is fair.** Its rules are in [Compared with others](docs/pages/benchmark.md#the-rules). After a change in what
-  sito finds, run [`bench/`](bench/README.md) again and publish what comes out, also where sito gets worse. If a result leads to a change in
+  sito finds, run [`bench/`](bench/README.md) again, `names` last, and publish what comes out, also where sito gets worse. If a result leads to a change in
   sito, say so on that page and test it on data that nobody has looked at.
 - **Learning must not make sito blind.** `src/typical.rs` has the keys that no weights may overlook. To see what learning does to code that no
   lesson is about, run `cargo run --release --features tune --bin teach -- lessons <folder with packages>`.

@@ -6,16 +6,19 @@
 //!
 //! [`clean`] puts the three together and replaces what they find. [`scan`] only reports it, for files
 //! and commits, and [`hook`] speaks the format of Claude Code. [`learn`] makes new weights from what
-//! people and [`judge`] have pointed out, and [`weights`] is the file for them.
+//! people and [`judge`] have pointed out, and [`weights`] is the file for them. What no network can learn,
+//! such as a PIN, people can put on a list, which is [`always`].
 
 #![warn(missing_docs)]
 
+pub mod always;
 pub mod clean;
 pub mod guess;
 pub mod hook;
 pub mod judge;
 pub mod known;
 pub mod learn;
+
 pub mod piece;
 pub mod scan;
 pub mod typical;

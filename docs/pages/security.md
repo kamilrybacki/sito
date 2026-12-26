@@ -14,19 +14,23 @@ to connect to any other address.
 
 ## What it writes down
 
-- `sito scan` prints the first four characters of a secret and its length.
-- Masking replaces a secret with a name made of 16 bits, such as `[secret-f91c]`.
+- `sito scan` prints the length of a secret and how it begins, a quarter of it at most and never more than four characters.
+- Masking replaces a secret with a name made of 16 bits, such as `[secret-781f]`. If it's shorter than 16 characters, the name is only `[secret]`.
 - `.sito/labels.csv` describes strings in numbers, with three digits after the point.
+- `.sito/always.txt` has names such as `DOOR_CODE`, never what stands behind them. `sito learn` leaves out names that look random, but
+  [read it](always.md#let-sito-write-the-list) before you commit it.
 - Error messages name a file or a line, never its content.
 
-For a random key, none of this helps anybody. **A weak password is different.** Somebody who has a list of common passwords can
-calculate the names of all of them and see which ones fit. If a weak password was in a log that you passed on, change it.
+For a random key, none of this helps anybody. **A long password made of words is different.** Somebody who has a list of such passwords can
+calculate the names of all of them and see which ones fit. If one was in a log that you passed on, change it. Before version 1.3, this was also true
+for short ones.
 
 ## What it doesn't protect you from
 
 Sito prevents accidents. It's no lock:
 
-- It misses about one in eight random keys and [most short passwords](what-it-finds.md#what-gets-through).
+- It misses about one in eight random keys and, unless you [tell it what they're called](always.md), [most short
+  passwords](what-it-finds.md#what-gets-through).
 - Somebody who wants to get a secret past it can encode it.
 - An [agent](agents.md#its-no-lock) can use a secret without printing it.
 - A secret that was pushed stays in the history. Replace it where it comes from.
@@ -43,11 +47,16 @@ anything, put them into a repository as `.sito/weights.bin`, and wait for you to
   [both rules](how-it-works.md#two-rules-that-always-hold) and find 2,400 typical keys about as well as the weights in the program. A
   network that finds nothing, or that is blind for one common shape, doesn't get through.
 
+The list of what is [always secret](always.md) is different. It can only make sito find more, so masking uses the one in the current folder without
+being told. The worst that a list from somebody else can do is to take out words that are harmless. If it's damaged, masking says so and goes on
+without the lines that make no sense.
+
 ## Pull requests from strangers
 
 Whoever opens a pull request can change any file in it. The action takes that into account:
 
 - It uses the weights of the branch that the pull request goes to, not those that it brings.
+- What is always secret on that branch counts as well. A pull request can add to the list but not take anything away from it.
 - `sito:allow` does count in a pull request. It's in plain sight, so look for it in a review.
 - The action that learns refuses to run for pull requests.
 - Settings reach the scripts as variables and never as a part of a script, so no value can become a command.

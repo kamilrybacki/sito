@@ -1,5 +1,5 @@
 name: Sito learns
-description: Teaches sito from `sito:allow` comments, and from a language model if you want, and opens a pull request.
+description: Teaches sito from `sito:allow` and `sito:secret` comments, or from a language model, and opens a pull request.
 author: Kamil Rybacki
 
 inputs:

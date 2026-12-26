@@ -21,12 +21,12 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html" aria-current="page">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="rust-library">Rust library</h1>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Correct it</h2><a href="always.html">Always secret</a><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html" aria-current="page">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="rust-library">Rust library</h1>
 <p>Everything the program does is also a library. Add it to your <code>Cargo.toml</code>:</p>
 <figure class="code"><pre tabindex="0"><code>[dependencies]
 sito = { git = "https://github.com/kamilrybacki/sito" }
 </code></pre><button type="button">Copy</button></figure>
-<p>It isn't on crates.io. For a fixed version, add <code>tag = "v1.2.0"</code>.</p>
+<p>It isn't on crates.io. For a fixed version, add <code>tag = "v1.3.0"</code>.</p>
 <h2 id="take-secrets-out">Take secrets out<a class="to" href="#take-secrets-out" aria-label="Link to this part">#</a></h2>
 <figure class="code"><pre tabindex="0"><code><span class="k">use</span> sito::clean::Cleaner;
 
@@ -53,23 +53,38 @@ characters:</p>
 <h2 id="only-find-them">Only find them<a class="to" href="#only-find-them" aria-label="Link to this part">#</a></h2>
 <p><code>find</code> returns where the secrets are. You decide how sure the network has to be: <code>CAREFUL</code> is for <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span>, and <code>SURE</code> is for
 <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span>.</p>
-<figure class="code"><pre tabindex="0"><code><span class="k">use</span> sito::clean::{SURE, find};
+<figure class="code"><pre tabindex="0"><code><span class="k">use</span> sito::always::Always;
+<span class="k">use</span> sito::clean::{SURE, find};
 <span class="k">use</span> sito::weights::Guesser;
 
 <span class="k">let</span> text = "id = 42\ntoken = \"9fKq2LxT7vRb0WmZ3nYc\"\n";
-<span class="k">let</span> found = find(text, false, SURE, &amp;Guesser::default());
+<span class="k">let</span> found = find(text, false, SURE, &amp;Guesser::default(), &amp;Always::default());
 
 <span class="k">assert_eq</span>!(&amp;text[found[0].clone()], "9fKq2LxT7vRb0WmZ3nYc");
+</code></pre><button type="button">Copy</button></figure>
+<h2 id="with-names-of-your-own">With names of your own<a class="to" href="#with-names-of-your-own" aria-label="Link to this part">#</a></h2>
+<p><code>Always</code> is the list of what is <a href="always.html">always secret</a>. <code>parse</code> also returns which lines made no sense:</p>
+<figure class="code"><pre tabindex="0"><code><span class="k">use</span> sito::always::Always;
+<span class="k">use</span> sito::clean::{CAREFUL, Cleaner};
+<span class="k">use</span> sito::weights::Guesser;
+
+<span class="k">let</span> (always, wrong) = Always::parse("DOOR_CODE =\nacme_live_*\n");
+<span class="k">assert</span>!(wrong.is_empty());
+
+<span class="k">let</span> <span class="k">mut</span> cleaner = Cleaner::new(CAREFUL, Guesser::default(), always);
+<span class="k">assert_eq</span>!(cleaner.clean("door code: 4711", false), "door code: [secret]");
 </code></pre><button type="button">Copy</button></figure>
 <h2 id="with-learned-weights">With learned weights<a class="to" href="#with-learned-weights" aria-label="Link to this part">#</a></h2>
 <p><code>Guesser::load</code> reads what a repository <a href="learning.html">has learned</a> and checks it. It returns <code>None</code> if the file only has weights for
 another version of sito.</p>
 <figure class="code"><pre tabindex="0"><code><span class="k">use</span> std::path::Path;
+<span class="k">use</span> sito::always::Always;
 <span class="k">use</span> sito::clean::{CAREFUL, Cleaner};
 <span class="k">use</span> sito::weights::Guesser;
 
 <span class="k">let</span> learned = Guesser::load(Path::new(".sito/weights.bin"))?;
-<span class="k">let</span> <span class="k">mut</span> cleaner = Cleaner::new(CAREFUL, learned.unwrap_or_default());
+<span class="k">let</span> (always, _) = Always::load(Path::new(".sito/always.txt"))?;
+<span class="k">let</span> <span class="k">mut</span> cleaner = Cleaner::new(CAREFUL, learned.unwrap_or_default(), always);
 </code></pre><button type="button">Copy</button></figure>
 <h2 id="look-inside">Look inside<a class="to" href="#look-inside" aria-label="Link to this part">#</a></h2>
 <p>This is what <code>sito</code> thinks about a single string, and why:</p>
@@ -83,7 +98,7 @@ another version of sito.</p>
 <span class="k">assert</span>!(look.called_secret &amp;&amp; look.assigned);
 <span class="k">assert</span>!(Guesser::default().chance(look) &gt; 0.9);
 </code></pre><button type="button">Copy</button></figure>
-<p><code>cargo doc --open</code> describes the rest. The library has no promise about its interface between versions yet, so pin one.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p></div></article><nav class="turn" aria-label="Other pages"><a href="troubleshooting.html">Before: Troubleshooting</a><a href="development.html">Next: Working on sito</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/library.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#take-secrets-out">Take secrets out</a><a href="#only-find-them">Only find them</a><a href="#with-learned-weights">With learned weights</a><a href="#look-inside">Look inside</a></nav></div></div>
+<p><code>cargo doc --open</code> describes the rest. The library has no promise about its interface between versions yet, so pin one.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p></div></article><nav class="turn" aria-label="Other pages"><a href="troubleshooting.html">Before: Troubleshooting</a><a href="development.html">Next: Working on sito</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/library.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#take-secrets-out">Take secrets out</a><a href="#only-find-them">Only find them</a><a href="#with-names-of-your-own">With names of your own</a><a href="#with-learned-weights">With learned weights</a><a href="#look-inside">Look inside</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

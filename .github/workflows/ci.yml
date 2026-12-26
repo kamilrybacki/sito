@@ -84,6 +84,7 @@ jobs:
           cd "$GITHUB_WORKSPACE" && mkdir lessons && rm -r .sito
           echo 'let key = RsaPkcs1KeyParserV2; // sito:allow' > lessons/a.rs
           echo 'fn from(key: PrivatePkcs8KeyDer)' > lessons/b.rs
+          echo 'DOOR_CODE=4711 # sito:secret' > lessons/c.env
       - id: learn
         if: github.event_name == 'push'
         uses: ./learn
@@ -98,14 +99,17 @@ jobs:
           cat .sito/labels.csv
           grep -q '^no,comment,lessons.a.rs:1,' .sito/labels.csv
           grep -q '^no,judge,lessons.b.rs:1,' .sito/labels.csv
+          grep -q '^DOOR_CODE =' .sito/always.txt
+          echo 'door-code: 0815' > lessons/c.env
           grep -q 'Bearer made-up-key' ../judged/request.txt
           if grep -q 'PrivatePkcs8KeyDer' ../judged/request.txt; then echo 'The judge saw it'; exit 1; fi
       - id: learned
         if: github.event_name == 'push'
         uses: ./
-        with: { path: lessons/b.rs, changes-only: "false" }
+        with: { path: lessons, changes-only: "false", fail: "false" }
+      # Only the code of the door is left.
       - if: github.event_name == 'push'
-        run: test "${{ steps.learned.outputs.secrets }}" = 0 && git rm -rq --cached .sito && rm -r .sito
+        run: test "${{ steps.learned.outputs.secrets }}" = 1 && git rm -rq --cached .sito && rm -r .sito
       # What this push or pull request adds. The examples of secrets in here are made up.
       - uses: ./
         with:

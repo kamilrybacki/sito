@@ -22,16 +22,17 @@ A `|` only takes what a program writes to stdout. Error messages go past it, and
 
 ```console
 $ sh -c 'echo "cannot reach redis://:hunter2@cache" >&2' 2>&1 | sito
-cannot reach redis://:[secret-aa6f]@cache
+cannot reach redis://:[secret]@cache
 sito: replaced 1 secret
 ```
 
 ## Names
 
-A secret becomes a name such as `[secret-aa6f]`. The four characters are calculated from the secret, so the same secret has the same
+A secret becomes a name such as `[secret-d7e2]`. The four characters are calculated from the secret, so the same secret has the same
 name in every text and on every machine. You can follow a key through several logs without seeing it.
 
-Different secrets usually have different names. There are 65,536 of them, so once in a while two share one.
+Different secrets usually have different names. There are 65,536 of them, so once in a while two share one. Everything that is shorter than 16
+characters is only called `[secret]`. A PIN or a short password could be found out from the four characters, just by trying.
 
 Once sito has recognized a secret, it also takes it out of later lines where nothing says what it is:
 
@@ -72,8 +73,9 @@ exit code 4
 ## What it doesn't do
 
 - It's made for text. Bytes that aren't UTF-8 are replaced by `�`, so don't send an archive or an image through it.
-- `sito:allow` has no effect here. It's a comment for [`sito scan`](scan.md).
-- It doesn't use what a repository has [taught it](learning.md) unless you name the file in `SITO_WEIGHTS`.
+- `sito:allow` has no effect here. It's a comment for [`sito scan`](scan.md). `sito:secret` does count, and so does what is
+  [always secret](always.md) in the current folder.
+- It doesn't use the weights that a repository has [learned](learning.md) unless you name the file in `SITO_WEIGHTS`.
   [Security](security.md#weights-from-somebody-else) says why.
 
 Masking is more careful than scanning, because here a leak is worse than a word too many. [Measurements](measurements.md) has the numbers

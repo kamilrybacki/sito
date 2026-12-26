@@ -58,6 +58,20 @@ def tests(results):
         yield f"| {name} | {' | '.join(cells)} | {yes} | {no} |"
 
 
+def names(results):
+    """The four names, and what one line is worth that somebody points out."""
+    part, risk = results["names"], results["leaky"]["lines"]
+    secrets = part["secrets"]
+    yield f"| | random strings ({secrets['random']:,}) | short ones and words ({secrets['short or words']:,}) | false alarms | planted secrets ({risk}) | alarms in ordinary code |"
+    for row, name in [("none", "sito, scanning"), ("common", "with the four names")]:
+        one = part[row]
+        found = " | ".join(share(one["found"][kind], secrets[kind]) for kind in ("random", "short or words"))
+        yield f"| {name} | {found} | {one['alarms']:,} | {one['leaky']} | {one['code']:,} |"
+    told = part["told"]
+    yield f"| One line in each of {told['projects']} projects | that line itself | the other {told['others']:,.0f} missed secrets | more false alarms per project |"
+    yield f"| found after that | {told['itself'] / told['projects']:.0%} | {told['found'] / told['others']:.0%} | {told['alarms'] / told['projects']:.1f} |"
+
+
 def leaky(results):
     part = results["leaky"]
     yield f"| Scanner | lines with a risk ({part['lines']}) | files |"
@@ -90,7 +104,7 @@ def main():
     results = json.loads((HERE / "results.json").read_text())
     page = PAGE.read_text().splitlines() if "--check" in sys.argv else None
     wrong = []
-    for part in (creddata, together, tests, leaky, logs, code):
+    for part in (creddata, together, names, tests, leaky, logs, code):
         if part is code and "pypi" not in results:
             continue
         for row in part(results):

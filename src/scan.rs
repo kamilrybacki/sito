@@ -3,9 +3,11 @@
 use std::error::Error;
 use std::fs;
 use std::io;
+use std::ops::Range;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
+use crate::always::{Always, before_comment};
 use crate::clean::{CAREFUL, SURE, find};
 use crate::weights::Guesser;
 
@@ -65,15 +67,17 @@ impl<'a> Scan<'a> {
     }
 
     /// Returns how many secrets there are.
-    pub fn run(&self, guesser: &Guesser) -> Result<usize, Box<dyn Error>> {
+    pub fn run(&self, guesser: &Guesser, always: &Always) -> Result<usize, Box<dyn Error>> {
+        let sure = if self.careful { CAREFUL } else { SURE };
+        let see = |text: &str| find(text, false, sure, guesser, always);
         match self.since {
             // Without the check, it could be taken for an option of Git.
             Some(commit) if commit.starts_with('-') => {
                 Err(format!("`{commit}` is no commit").into())
             }
-            Some(commit) => self.changes(guesser, &[commit, "HEAD"]),
-            None if self.staged => self.changes(guesser, &["--cached"]),
-            None => self.files(guesser),
+            Some(commit) => self.changes(see, &[commit, "HEAD"]),
+            None if self.staged => self.changes(see, &["--cached"]),
+            None => self.files(see),
         }
     }
 
@@ -111,14 +115,18 @@ impl<'a> Scan<'a> {
         Ok(())
     }
 
-    fn files(&self, guesser: &Guesser) -> Result<usize, Box<dyn Error>> {
+    fn files(&self, see: impl Fn(&str) -> Vec<Range<usize>>) -> Result<usize, Box<dyn Error>> {
         let mut secrets = 0;
-        self.texts(|name, text| secrets += self.report(guesser, name, text, |line| line + 1))?;
+        self.texts(|name, text| secrets += self.report(see(text), name, text, |line| line + 1))?;
         Ok(secrets)
     }
 
     /// Looks at the lines that were added.
-    fn changes(&self, guesser: &Guesser, range: &[&str]) -> Result<usize, Box<dyn Error>> {
+    fn changes(
+        &self,
+        see: impl Fn(&str) -> Vec<Range<usize>>,
+        range: &[&str],
+    ) -> Result<usize, Box<dyn Error>> {
         let git = Command::new("git")
             .args([
                 "-c",
@@ -149,7 +157,8 @@ impl<'a> Scan<'a> {
         for (name, added) in added_lines(&diff) {
             if !self.skips(Path::new(name)) {
                 let text: Vec<_> = added.iter().map(|(_, line)| *line).collect();
-                secrets += self.report(guesser, name, &text.join("\n"), |line| added[line].0);
+                let text = text.join("\n");
+                secrets += self.report(see(&text), name, &text, |line| added[line].0);
             }
         }
         Ok(secrets)
@@ -159,29 +168,32 @@ impl<'a> Scan<'a> {
     /// into lines of the file.
     fn report(
         &self,
-        guesser: &Guesser,
+        found: Vec<Range<usize>>,
         name: &str,
         text: &str,
         line_of: impl Fn(usize) -> usize,
     ) -> usize {
-        let mut secrets = 0;
-        for secret in find(
-            text,
-            false,
-            if self.careful { CAREFUL } else { SURE },
-            guesser,
-        ) {
-            let start = text[..secret.start].rfind('\n').map_or(0, |at| at + 1);
-            if text[start..]
-                .lines()
-                .next()
-                .is_some_and(|line| line.contains(ALLOW))
-            {
+        let (mut secrets, mut number, mut done) = (0, 0, 0);
+        let is_allowed = |start: usize| {
+            let line = text[start..].lines().next().unwrap_or_default();
+            line.contains(ALLOW) && before_comment(line).is_none()
+        };
+        let mut allowed = is_allowed(0);
+        for secret in found {
+            // Each part of the text is looked at once, because there can be thousands of secrets.
+            let passed = &text[done..secret.start];
+            if let Some(last) = passed.rfind('\n') {
+                number += passed.matches('\n').count();
+                allowed = is_allowed(done + last + 1);
+            }
+            done = secret.start;
+            if allowed {
                 continue;
             }
-            let line = line_of(text[..secret.start].matches('\n').count());
+            let line = line_of(number);
             // Enough to recognize it, not enough to use it.
-            let beginning: String = text[secret.clone()].chars().take(4).collect();
+            let enough = (secret.len() / 4).min(4);
+            let beginning: String = text[secret.clone()].chars().take(enough).collect();
             let what = format!("{beginning}… ({} characters)", secret.len());
             if !self.github {
                 println!("{name}:{line}: {what}");

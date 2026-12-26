@@ -6,6 +6,7 @@ use std::io::{self, BufRead, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use sito::always::{Always, FILE};
 use sito::clean::{CAREFUL, Cleaner};
 use sito::hook::{Answer, answer, count};
 use sito::judge::Judge;
@@ -31,17 +32,23 @@ Usage: kubectl logs my-pod | sito
   --github    Also marks the lines in GitHub Actions
   --careful   Finds as much as masking does, with more false alarms
 
-A line with the comment `sito:allow` is skipped by `scan`.
+Comments in a line:
+  sito:allow    This only looks like a secret. `scan` skips the line
+  sito:secret   This is a secret, whatever it looks like. Counts for everything
 
 Learning:
-  sito learn                              From all `sito:allow` comments. If SITO_JUDGE_URL and
+  sito learn                              From all of these comments. If SITO_JUDGE_URL and
                                           SITO_JUDGE_MODEL are set, also asks that language model about
                                           unclear strings, without showing them to it
-  echo 'pin: 4f...' | sito learn --secret     This was missed
+  echo 'pin: 4711' | sito learn --secret      This was missed
   echo 'ref: 9a...' | sito learn --harmless   This was a false alarm
 
 `scan` uses .sito/weights.bin if it's there. Masking only uses what SITO_WEIGHTS names, because
 a folder that somebody else made could contain weights that let secrets through.
+
+What is always secret stands in .sito/always.txt, one per line, or in the file that SITO_ALWAYS names:
+  DOOR_CODE =     whatever stands behind this name
+  acme_live_*     whatever begins like this
 ";
 /// Lines to wait for the end of a private key.
 const LONGEST_KEY: usize = 200;
@@ -92,9 +99,58 @@ fn guesser(otherwise: Option<PathBuf>) -> Result<Guesser, String> {
     }))
 }
 
+/// What is always secret, by the list in the current folder and by the file that `SITO_ALWAYS` names. `complain` gets
+/// what is wrong with the one in the folder.
+fn always(mut complain: impl FnMut(String) -> Result<(), String>) -> Result<Always, String> {
+    let file = Path::new(FOLDER).join(FILE);
+    let name = |file: &Path, why: &str| format!("{}: {why}", file.display());
+    let mut always = match Always::load(&file) {
+        Ok((always, wrong)) => {
+            if let Some(why) = wrong.first() {
+                complain(name(&file, why))?;
+            }
+            always
+        }
+        Err(why) => {
+            complain(name(&file, &why))?;
+            Always::default()
+        }
+    };
+    if let Some(file) = std::env::var_os("SITO_ALWAYS").filter(|file| !file.is_empty()) {
+        let file = PathBuf::from(file);
+        let text =
+            std::fs::read_to_string(&file).map_err(|error| name(&file, &error.to_string()))?;
+        let (more, wrong) = Always::parse(&text);
+        if let Some(why) = wrong.first() {
+            return Err(name(&file, why));
+        }
+        always.extend(more);
+    }
+    Ok(always)
+}
+
+/// Takes out secrets, with everything that's known about them here.
+fn cleaner() -> Result<Cleaner, String> {
+    // The folder can be from somebody else. A broken list in it must not keep sito from masking.
+    let mut always = always(|why| {
+        eprintln!("sito: {why}");
+        Ok(())
+    })?;
+    let variables = std::env::vars_os();
+    always.look_up(
+        variables.filter_map(|(name, value)| {
+            Some((name.into_string().ok()?, value.into_string().ok()?))
+        }),
+    );
+    Ok(Cleaner::new(CAREFUL, guesser(None)?, always))
+}
+
 fn scan(arguments: &[&str]) -> Result<usize, Box<dyn Error>> {
     let scan = Scan::parse(arguments)?;
-    scan.run(&guesser(Some(Path::new(FOLDER).join(WEIGHTS)))?)
+    scan.run(
+        &guesser(Some(Path::new(FOLDER).join(WEIGHTS)))?,
+        &always(Err)?,
+    )
 }
 
 fn learn(arguments: &[&str]) -> Result<String, Box<dyn Error>> {
@@ -113,6 +169,7 @@ fn learn(arguments: &[&str]) -> Result<String, Box<dyn Error>> {
     };
     let learning = Learning {
         folder: Path::new(FOLDER),
+        always: always(Err)?,
         scan: Scan::parse(arguments)?,
         judge: Judge::from(|name| std::env::var(name).ok())?,
         told,
@@ -125,7 +182,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
     let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
     match arguments[..] {
         [] => {
-            let mut cleaner = Cleaner::new(CAREFUL, guesser(None)?);
+            let mut cleaner = cleaner()?;
             filter(&mut cleaner)?;
             if cleaner.replaced > 0 {
                 eprintln!("sito: replaced {}", count(cleaner.different()));
@@ -148,7 +205,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         ["hook"] => {
             let mut input = String::new();
             io::stdin().read_to_string(&mut input)?;
-            let mut cleaner = Cleaner::new(CAREFUL, guesser(None)?);
+            let mut cleaner = cleaner()?;
             match answer(&input, &mut cleaner)? {
                 Answer::Fine => {}
                 Answer::Replace(json) => println!("{json}"),

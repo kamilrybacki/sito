@@ -93,21 +93,21 @@ token=<span class="caught">[secret-781f]</span></code></pre></div>
 <p>Is <code>7Hq2LxT7vRb0WmZ3nYcK</code> a key, or did a build tool make it up? The usual rule, a telling name and a random string behind it, finds most keys and raises many false alarms. Sito asks a neural network of 1,204 bytes that’s compiled into the program.</p>
 <p>These are 98 real projects that the network wasn’t trained on, with 1,013 random keys and tokens in them, and what sito and eight other scanners make of them. Masking is more careful than scanning, because a leak is worse than a word too many:</p>
 <figure class="drawing" style="margin-top:28px">{{SCANNERS}}</figure>
-<p>For short passwords, others are better. <a href="benchmark.html">Compared with others</a> has all the results, also on logs, on what agents see and on ordinary code. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
+<p>For short passwords, others are better, until you <a href="always.html#start-with-your-passwords">tell it what they’re called</a>. <a href="benchmark.html">Compared with others</a> has all the results, also on logs, on what agents see and on ordinary code. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
 </div>
 </section></div>
 
 <div class="wrap rule"><section class="row">
 <h2>What gets through</h2>
 <div class="text">
-<p>It misses about one in eight random keys. Use it as a safety net and not as permission to put secrets into logs. These stay in the text:</p>
+<p>It misses about one in eight random keys. Use it as a safety net and not as permission to put secrets into logs. By itself, it leaves these in the text:</p>
 <ul class="holes">
 <li>A key with a name that says nothing, as in <code>value: 9fKq…</code></li>
 <li>A password such as <code>hunter2</code>, unless it’s in an address</li>
 <li>A UUID, even if a service uses it as a key</li>
 <li>A secret in an image, an archive or in Base64</li>
 </ul>
-<p><a href="what-it-finds.html">What it finds</a> has the known formats and measured numbers for the rest. If your project has keys of its own, you can <a href="learning.html">teach them</a>.</p>
+<p><a href="what-it-finds.html">What it finds</a> has the known formats and measured numbers for the rest. The first three you can point out. Put <code>sito:secret</code> into a line, or write down which names are <a href="always.html">always secret</a>.</p>
 </div>
 </section></div>
 

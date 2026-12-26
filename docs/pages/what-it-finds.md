@@ -1,7 +1,7 @@
 # What it finds
 
-In [real projects](benchmark.md), masking finds 88% of random keys and tokens, but only 11% of short passwords. Read
-[what gets through](#what-gets-through) before you rely on it.
+In [real projects](benchmark.md), masking finds 88% of random keys and tokens, but only 11% of short passwords, unless you
+[tell it what they're called](always.md). Read [what gets through](#what-gets-through) before you rely on it.
 
 ## Known formats
 
@@ -83,8 +83,7 @@ picture look at the [measurements](measurements.md) on real projects.
 
 ## What gets through
 
-- **A secret with a name that says nothing.** `value: 9fKq2LxT7vRb0WmZ3nYc` stays, as the table shows. If your project does that,
-  [teach it](learning.md#from-your-own-examples), or change the name.
+- **A secret with a name that says nothing.** `value: 9fKq2LxT7vRb0WmZ3nYc` stays, as the table shows.
 - **Passwords outside of addresses that are short or made of words.** `hunter2` looks like any other word, and
   `correct-horse-battery-staple` like any other name.
 - **Strings without a digit**, or with nothing but digits, such as a PIN.
@@ -108,4 +107,22 @@ password: correct-horse-battery-staple
 api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
 ```
 
-Use it as a safety net and not as permission to put secrets into logs.
+All of this you can [point out](always.md), and then it's found. Four names in a file are enough for most passwords:
+
+```text title=".sito/always.txt"
+password =
+passwd =
+pwd =
+passphrase =
+```
+
+```console
+$ sito < missed.txt
+value: 9fKq2LxT7vRb0WmZ3nYc
+password = [secret]
+password: [secret-6c12]
+api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
+sito: replaced 2 secrets
+```
+
+Still, use it as a safety net and not as permission to put secrets into logs.

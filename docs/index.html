@@ -21,7 +21,7 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav></div><style>
+<div class="wrap"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Correct it</h2><a href="always.html">Always secret</a><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav></div><style>
 .intro{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px clamp(32px,6vw,96px);align-items:end;padding-block:clamp(14px,3vw,40px) clamp(28px,4vw,52px)}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;margin-top:22px}
 .go a{display:flex;align-items:center;min-height:48px}
@@ -96,7 +96,7 @@ worker-node-europe-west-12 used q8Zt-4nVxR2_kLw7JpYd0sHb3MfGc5Ea after 35 ms
 <div class="net" id="net"><canvas id="mesh" aria-hidden="true"></canvas><div id="grains"></div></div>
 <div class="wrap below">
 <div><pre id="out">commit 3f786850e387550fdab836ed7e6dc881de23001b
-DATABASE_URL=postgres://app:<span class="caught">[secret-f91c]</span>@db.internal:5432/shop
+DATABASE_URL=postgres://app:[secret]@db.internal:5432/shop
 "clientSecret": "<span class="caught">[secret-daa6]</span>"
 sha256-Kd8vN2xQwR7yT5uJ3mZ1cL9pB6hF4gS0aE8iO2tY7nM= integrity ok
 worker-node-europe-west-12 used <span class="caught">[secret-daa6]</span> after 35 ms
@@ -149,21 +149,21 @@ sito scan --staged    <span class="c"># before a commit</span>
 <text x="0" y="502">secretlint</text><path fill="var(--l)" d="M0 512h146v8H0z"/><path fill="var(--w)" d="M0 512h0.7v8H0z"/><text x="158" y="521">0.5%</text><path fill="var(--w)" d="M236 512h1.5v8H236z"/><text x="249.5" y="521">22</text>
 </svg>
 </figure>
-<p>For short passwords, others are better. <a href="benchmark.html">Compared with others</a> has all the results, also on logs, on what agents see and on ordinary code. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
+<p>For short passwords, others are better, until you <a href="always.html#start-with-your-passwords">tell it what they’re called</a>. <a href="benchmark.html">Compared with others</a> has all the results, also on logs, on what agents see and on ordinary code. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
 </div>
 </section></div>
 
 <div class="wrap rule"><section class="row">
 <h2>What gets through</h2>
 <div class="text">
-<p>It misses about one in eight random keys. Use it as a safety net and not as permission to put secrets into logs. These stay in the text:</p>
+<p>It misses about one in eight random keys. Use it as a safety net and not as permission to put secrets into logs. By itself, it leaves these in the text:</p>
 <ul class="holes">
 <li>A key with a name that says nothing, as in <code>value: 9fKq…</code></li>
 <li>A password such as <code>hunter2</code>, unless it’s in an address</li>
 <li>A UUID, even if a service uses it as a key</li>
 <li>A secret in an image, an archive or in Base64</li>
 </ul>
-<p><a href="what-it-finds.html">What it finds</a> has the known formats and measured numbers for the rest. If your project has keys of its own, you can <a href="learning.html">teach them</a>.</p>
+<p><a href="what-it-finds.html">What it finds</a> has the known formats and measured numbers for the rest. The first three you can point out. Put <code>sito:secret</code> into a line, or write down which names are <a href="always.html">always secret</a>.</p>
 </div>
 </section></div>
 

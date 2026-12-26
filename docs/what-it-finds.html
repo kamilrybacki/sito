@@ -6,9 +6,9 @@
 <!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>What it finds: sito</title>
-<meta name="description" content="In real projects, masking finds 88% of random keys and tokens, but only 11% of short passwords. Read what gets through before you rely on it.">
+<meta name="description" content="In real projects, masking finds 88% of random keys and tokens, but only 11% of short passwords, unless you tell it what they&#x27;re called. Read what gets through before you rely on it.">
 <meta property="og:title" content="What it finds: sito">
-<meta property="og:description" content="In real projects, masking finds 88% of random keys and tokens, but only 11% of short passwords. Read what gets through before you rely on it.">
+<meta property="og:description" content="In real projects, masking finds 88% of random keys and tokens, but only 11% of short passwords, unless you tell it what they&#x27;re called. Read what gets through before you rely on it.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
@@ -21,9 +21,9 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html" aria-current="page">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="what-it-finds">What it finds</h1>
-<p>In <a href="benchmark.html">real projects</a>, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span> finds 88% of random keys and tokens, but only 11% of short passwords. Read
-<a href="#what-gets-through">what gets through</a> before you rely on it.</p>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Correct it</h2><a href="always.html">Always secret</a><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html" aria-current="page">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="what-it-finds">What it finds</h1>
+<p>In <a href="benchmark.html">real projects</a>, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span> finds 88% of random keys and tokens, but only 11% of short passwords, unless you
+<a href="always.html">tell it what they're called</a>. Read <a href="#what-gets-through">what gets through</a> before you rely on it.</p>
 <h2 id="known-formats">Known formats<a class="to" href="#known-formats" aria-label="Link to this part">#</a></h2>
 <p>These are found by ordinary code, wherever they stand:</p>
 <div class="table"><table class="stack">
@@ -275,8 +275,7 @@ most. Here are 10,000 random strings of 32 characters for each case, and how man
 picture look at the <a href="measurements.html">measurements</a> on real projects.</p>
 <h2 id="what-gets-through">What gets through<a class="to" href="#what-gets-through" aria-label="Link to this part">#</a></h2>
 <ul>
-<li><strong>A secret with a name that says nothing.</strong> <code>value: 9fKq2LxT7vRb0WmZ3nYc</code> stays, as the table shows. If your project does that,
-  <a href="learning.html#from-your-own-examples">teach it</a>, or change the name.</li>
+<li><strong>A secret with a name that says nothing.</strong> <code>value: 9fKq2LxT7vRb0WmZ3nYc</code> stays, as the table shows.</li>
 <li><strong>Passwords outside of addresses that are short or made of words.</strong> <code>hunter2</code> looks like any other word, and
   <code>correct-horse-battery-staple</code> like any other name.</li>
 <li><strong>Strings without a digit</strong>, or with nothing but digits, such as a PIN.</li>
@@ -296,7 +295,20 @@ api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
 <span class="out">password: correct-horse-battery-staple</span>
 <span class="out">api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff</span>
 </code></pre><button type="button">Copy</button></figure>
-<p>Use it as a safety net and not as permission to put secrets into logs.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="how-it-works.html">Before: How it works</a><a href="benchmark.html">Next: Compared with others</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/what-it-finds.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#known-formats">Known formats</a><a href="#everything-else">Everything else</a><a href="#what-gets-through">What gets through</a></nav></div></div>
+<p>All of this you can <a href="always.html">point out</a>, and then it's found. Four names in a file are enough for most passwords:</p>
+<figure class="code"><figcaption>.sito/always.txt</figcaption><pre tabindex="0"><code>password =
+passwd =
+pwd =
+passphrase =
+</code></pre><button type="button">Copy</button></figure>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito &lt; missed.txt</span>
+<span class="out">value: 9fKq2LxT7vRb0WmZ3nYc</span>
+<span class="out">password = [secret]</span>
+<span class="out">password: <span class="caught">[secret-6c12]</span></span>
+<span class="out">api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff</span>
+<span class="out">sito: replaced 2 secrets</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>Still, use it as a safety net and not as permission to put secrets into logs.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="how-it-works.html">Before: How it works</a><a href="benchmark.html">Next: Compared with others</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/what-it-finds.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#known-formats">Known formats</a><a href="#everything-else">Everything else</a><a href="#what-gets-through">What gets through</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

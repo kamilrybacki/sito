@@ -21,9 +21,10 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html" aria-current="page">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="learning">Learning</h1>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Correct it</h2><a href="always.html">Always secret</a><a href="learning.html" aria-current="page">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="learning">Learning</h1>
 <p>Every project has strings that look like keys and aren't, and maybe a key that looks like nothing. You can teach both to sito. It
 learns on your machine, within a few seconds, and keeps the result in the folder <code>.sito/</code>.</p>
+<p>Learning is for kinds of strings. If you want sure results for one name or one line, write down what is <a href="always.html">always secret</a>.</p>
 <h2 id="from-false-alarms">From false alarms<a class="to" href="#from-false-alarms" aria-label="Link to this part">#</a></h2>
 <p>Mark the lines with <code>sito:allow</code>, then let it learn from all of them:</p>
 <figure class="code"><figcaption>src/keys.rs</figcaption><pre tabindex="0"><code>fn from(key: PrivatePkcs8KeyDer) -&gt; Self; <span class="c">// sito:allow</span>
@@ -102,12 +103,17 @@ after lessons with names such as <code>RsaPkcs1KeyParserV2</code>. For each case
 </table></div>
 <p><strong>Before version 1.2, this was different.</strong> Ten test vectors were enough to make sito overlook real keys. If your <code>.sito/weights.bin</code> was
 made that way, sito notices it, says so and uses the weights in the program. Run <code>sito learn</code> again.</p>
+<h2 id="from-missed-secrets">From missed secrets<a class="to" href="#from-missed-secrets" aria-label="Link to this part">#</a></h2>
+<p>Put <code>sito:secret</code> into the line of a secret that sito has missed. <code>sito learn</code> reads these comments, too. If the string has at least 16 characters, with a
+letter and a digit, the network learns what it looks like and finds similar ones. In every case, sito makes sure that it finds this name again,
+if necessary by <a href="always.html#let-sito-write-the-list">writing it down</a>.</p>
 <h2 id="from-your-own-examples">From your own examples<a class="to" href="#from-your-own-examples" aria-label="Link to this part">#</a></h2>
 <p>You can also tell it directly. Pipe in a line with the string and what stands around it, because that's what it learns from:</p>
 <figure class="code"><pre tabindex="0"><code>echo 'door code = kx93mfhq20vbz71p' | sito learn --secret      <span class="c"># this was missed</span>
 echo 'KEY: 5a19f3173586b4c42f84' | sito learn --harmless       <span class="c"># this was a false alarm</span>
 </code></pre><button type="button">Copy</button></figure>
-<p>A line counts as one lesson with <code>--secret</code>, where sito takes the most suspicious string in it. With <code>--harmless</code> it takes them all.</p>
+<p>With <code>--secret</code>, sito takes the value behind the name. If there are several names, it takes those that say password, key or the like, and asks if
+none does. With <code>--harmless</code> it takes all strings in the line.</p>
 <p>What a person says this way counts for more than a comment, and a comment counts for more than a <a href="judge.html">judge</a>.</p>
 <h2 id="keep-the-result">Keep the result<a class="to" href="#keep-the-result" aria-label="Link to this part">#</a></h2>
 <p>Commit the folder <code>.sito/</code>. <code>sito scan</code> and the <a href="github-action.html">action</a> use it from then on.</p>
@@ -127,10 +133,14 @@ echo 'KEY: 5a19f3173586b4c42f84' | sito learn --harmless       <span class="c">#
 <td><code>.sito/weights.bin</code></td>
 <td>the weights of the network, 1216 bytes</td>
 </tr>
+<tr>
+<td><code>.sito/always.txt</code></td>
+<td>the names of secrets that no network can learn, if there are any</td>
+</tr>
 </tbody>
 </table></div>
 <p><code>sito scan</code> looks for <code>.sito/</code> in the current folder, so call it at the top of the repository.</p>
-<p><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> doesn't use it by itself, because a folder that you cloned could bring weights that let secrets through.
+<p><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> doesn't use the weights by itself, because a folder that you cloned could bring weights that let secrets through.
 If you trust it, name the file:</p>
 <figure class="code"><pre tabindex="0"><code>export SITO_WEIGHTS=.sito/weights.bin
 </code></pre><button type="button">Copy</button></figure>
@@ -152,7 +162,8 @@ works.</p>
 <p><strong>Look at new lines that say <code>no</code> before you merge them.</strong> They say what sito will overlook.</p>
 <h2 id="what-it-cant-learn">What it can't learn<a class="to" href="#what-it-cant-learn" aria-label="Link to this part">#</a></h2>
 <p>The network only decides about strings that have at least 16 characters, among them a letter and a digit, and no
-<a href="what-it-finds.html#known-formats">known format</a>. For anything else, a comment still keeps <code>sito scan</code> quiet, but it teaches nothing.</p>
+<a href="what-it-finds.html#known-formats">known format</a>. For anything else, <code>sito:allow</code> still keeps <code>sito scan</code> quiet, but it teaches nothing. A secret
+of another kind needs a <a href="always.html">name</a>.</p>
 <h2 id="on-github">On GitHub<a class="to" href="#on-github" aria-label="Link to this part">#</a></h2>
 <p>This learns from new comments after each push to <code>main</code> and opens a pull request with the result:</p>
 <figure class="code"><figcaption>learn.yml</figcaption><pre tabindex="0"><code>name: sito learns
@@ -210,7 +221,7 @@ under Actions, General. If it's off, it pushes the branch and gives you a link.<
 <p>The output <code>changed</code> says whether there's something new. It refuses to run for pull requests, because strangers could teach it to look
 away.</p>
 <p>With the token of the job, other workflows for this pull request wait until somebody with write access approves them. With a token of
-its own, they start right away.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="github-action.html">Before: GitHub Action</a><a href="judge.html">Next: A language model as judge</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/learning.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#from-false-alarms">From false alarms</a><a href="#what-it-refuses-to-learn">What it refuses to learn</a><a href="#from-your-own-examples">From your own examples</a><a href="#keep-the-result">Keep the result</a><a href="#what-new-weights-have-to-pass">What new weights have to pass</a><a href="#take-something-back">Take something back</a><a href="#what-it-cant-learn">What it can't learn</a><a href="#on-github">On GitHub</a></nav></div></div>
+its own, they start right away.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="always.html">Before: Always secret</a><a href="judge.html">Next: A language model as judge</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/learning.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#from-false-alarms">From false alarms</a><a href="#what-it-refuses-to-learn">What it refuses to learn</a><a href="#from-missed-secrets">From missed secrets</a><a href="#from-your-own-examples">From your own examples</a><a href="#keep-the-result">Keep the result</a><a href="#what-new-weights-have-to-pass">What new weights have to pass</a><a href="#take-something-back">Take something back</a><a href="#what-it-cant-learn">What it can't learn</a><a href="#on-github">On GitHub</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

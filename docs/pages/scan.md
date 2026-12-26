@@ -11,7 +11,7 @@ sito scan --skip tests/data    # leaves something out, can be repeated
 sito scan --careful            # finds more, with more false alarms
 ```
 
-Each line of the result has the file, the line, the first four characters and the length. That's enough to find the secret and not
+Each line of the result has the file, the line, up to four characters from the beginning and the length. That's enough to find the secret and not
 enough to use it. If the same secret stands somewhere else without a name, that place may be missing, so search for it before you call the
 job done.
 
@@ -88,13 +88,15 @@ $ sito scan colors.py
 For a private key, the comment belongs in the line with `BEGIN`. The rest of the line can say why, which helps whoever reads it next.
 From these comments, sito can [learn](learning.md) what your project looks like.
 
+If it misses something, put `sito:secret` into the line, or write down what is [always secret](always.md).
+
 ## In another CI
 
 Everywhere else, download the program and call it yourself. This works in every Linux job that has `curl`, `tar` and `git`:
 
 ```sh
 name=sito-x86_64-unknown-linux-musl.tar.gz
-release=https://github.com/kamilrybacki/sito/releases/download/v1.2.0
+release=https://github.com/kamilrybacki/sito/releases/download/v1.3.0
 curl -sSfLO "$release/$name"
 curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
 tar -xzf "$name" ./sito

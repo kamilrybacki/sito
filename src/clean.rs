@@ -1,8 +1,9 @@
 //! Puts it all together: finds secrets and replaces them.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::ops::Range;
 
+use crate::always::{Always, Care, is_escaped, starts_inside};
 use crate::known::{blocks, is_public, known};
 use crate::piece::{Look, SHORTEST, pieces};
 use crate::weights::Guesser;
@@ -30,20 +31,40 @@ pub fn questions(text: &str, escaped: bool) -> Vec<(Range<usize>, Look)> {
 }
 
 /// Where the secrets are, in order and without overlaps.
-pub fn find(text: &str, escaped: bool, sure: f32, guesser: &Guesser) -> Vec<Range<usize>> {
+pub fn find(
+    text: &str,
+    escaped: bool,
+    sure: f32,
+    guesser: &Guesser,
+    always: &Always,
+) -> Vec<Range<usize>> {
+    let care = if sure < SURE { Care::Mask } else { Care::Scan };
     let mut found = known(text, escaped);
+    found.extend(always.find(text, escaped, care));
     for (piece, look) in questions(text, escaped) {
         if look.is_credential() || guesser.chance(look) >= sure {
             found.push(piece);
         }
     }
     found.sort_by_key(|range| range.start);
-    found
+    // What is on the list can contain something that is found anyway. Then all of it is one secret.
+    let mut whole: Vec<Range<usize>> = Vec::with_capacity(found.len());
+    for range in found {
+        match whole.last_mut() {
+            Some(last) if range.start < last.end => last.end = last.end.max(range.end),
+            _ => whole.push(range),
+        }
+    }
+    whole
 }
 
 /// What stands in for a secret. It depends only on the secret, so whoever reads the text can tell
-/// secrets apart, even in different texts. Sixteen bits don't help anybody to guess one.
+/// secrets apart, even in different texts. Sixteen bits don't help anybody to guess a random key. A PIN or
+/// a short password can be tried out until the bits fit, so they all have the same name.
 pub fn name(secret: &str) -> String {
+    if secret.len() < SHORTEST {
+        return "[secret]".to_owned();
+    }
     let hash = (secret.bytes()).fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
     });
@@ -51,33 +72,76 @@ pub fn name(secret: &str) -> String {
     format!("[secret-{:04x}]", short & 0xffff)
 }
 
+/// More of them would take too long, because every text is searched for each.
+const MOST: usize = 1000;
+/// Shorter secrets are only taken out where something says what they are.
+const RARE: usize = 7;
+
+/// Places without overlaps, with their start and end.
+type Places = BTreeMap<usize, usize>;
+
+/// Adds places that are still free.
+fn add(places: &mut Places, more: impl IntoIterator<Item = Range<usize>>) {
+    for place in more {
+        let before = places.range(..place.end).next_back();
+        if before.is_none_or(|(_, end)| *end <= place.start) {
+            places.insert(place.start, place.end);
+        }
+    }
+}
+
+/// How many quotes of JSON are in a text, without those that belong to a string.
+fn quotes(json: &str) -> usize {
+    let places = json.match_indices('"');
+    places.filter(|(at, _)| !is_escaped(json, *at)).count()
+}
+
 /// Replaces secrets with their [`name`].
 #[derive(Debug)]
 pub struct Cleaner {
     seen: HashSet<String>,
-    /// Those of them that are too short for a piece.
-    short: Vec<String>,
+    /// Those that aren't a piece by themselves, such as short passwords. The longest come first.
+    odd: Vec<String>,
     /// How many were replaced, repetitions included.
     pub replaced: usize,
     sure: f32,
     guesser: Guesser,
+    always: Always,
+    /// The line before, if it has the name of a secret that comes in the next one.
+    above: Option<String>,
 }
 
 impl Default for Cleaner {
     fn default() -> Self {
-        Self::new(CAREFUL, Guesser::default())
+        Self::new(CAREFUL, Guesser::default(), Always::default())
     }
 }
 
 impl Cleaner {
-    /// Takes out what the network is at least this sure about, from 0 to 1.
-    pub fn new(sure: f32, guesser: Guesser) -> Self {
-        Self {
+    /// Takes out what the network is at least this sure about, from 0 to 1, and what is
+    /// always secret.
+    pub fn new(sure: f32, guesser: Guesser, always: Always) -> Self {
+        let mut cleaner = Self {
             seen: HashSet::new(),
-            short: Vec::new(),
+            odd: Vec::new(),
             replaced: 0,
             sure,
             guesser,
+            always: Always::default(),
+            above: None,
+        };
+        for value in always.values() {
+            cleaner.look_for(value);
+        }
+        cleaner.always = always;
+        cleaner
+    }
+
+    /// Takes this out wherever it stands.
+    fn look_for(&mut self, value: &str) {
+        if self.odd.len() < MOST && !self.odd.iter().any(|known| known == value) {
+            let longer = self.odd.partition_point(|odd| odd.len() >= value.len());
+            self.odd.insert(longer, value.to_owned());
         }
     }
 
@@ -86,42 +150,52 @@ impl Cleaner {
     pub fn clean(&mut self, text: &str, escaped: bool) -> String {
         let mut out = String::with_capacity(text.len());
         let mut done = 0;
-        let mut secrets = find(text, escaped, self.sure, &self.guesser);
-        for secret in &secrets {
-            let value = &text[secret.clone()];
-            if self.seen.insert(value.to_owned()) && (7..SHORTEST).contains(&value.len()) {
-                self.short.push(value.to_owned());
+        let found = find(text, escaped, self.sure, &self.guesser, &self.always);
+        let mut secrets: Places = found.into_iter().map(|s| (s.start, s.end)).collect();
+        if let Some(above) = self.above.take().filter(|_| !escaped) {
+            let both = above.clone() + text;
+            let found = self.always.find(&both, false, Care::Mask).into_iter();
+            let below = found.filter(|place| place.start >= above.len());
+            let below = below.map(|place| place.start - above.len()..place.end - above.len());
+            add(&mut secrets, below);
+        }
+        self.above = self.always.announced(text).filter(|_| !escaped);
+        for (&start, &end) in &secrets {
+            let value = &text[start..end];
+            // Those without a digit could be ordinary words elsewhere.
+            let odd = value.len() >= RARE
+                && value.bytes().any(|b| b.is_ascii_digit())
+                && pieces(value, false).first() != Some(&(0..value.len()));
+            if self.seen.insert(value.to_owned()) && odd {
+                self.look_for(value);
             }
         }
         // What was a secret next to its name still is one where it stands alone.
-        if !self.seen.is_empty() {
+        if !self.seen.is_empty() || !self.odd.is_empty() {
             let mut again: Vec<_> = pieces(text, escaped);
             again.retain(|piece| self.seen.contains(&text[piece.clone()]));
-            // Passwords from addresses can be too short to be a piece. Those without a digit could be
-            // ordinary words elsewhere.
-            for value in self
-                .short
-                .iter()
-                .filter(|v| v.bytes().any(|b| b.is_ascii_digit()))
-            {
-                let places = text.match_indices(value.as_str());
+            for value in &self.odd {
+                let quoted = escaped.then(|| value.replace('\\', "\\\\").replace('"', "\\\""));
+                let value = quoted.as_ref().unwrap_or(value);
+                // The first letter could belong to an escape such as `\n`.
+                let places = (text.match_indices(value.as_str()))
+                    .filter(|(start, _)| !escaped || !is_escaped(text, *start));
                 again.extend(places.map(|(start, _)| start..start + value.len()));
             }
-            for place in again {
-                if !secrets
-                    .iter()
-                    .any(|s| s.start < place.end && place.start < s.end)
-                {
-                    secrets.push(place);
-                }
-            }
+            add(&mut secrets, again);
         }
-        secrets.sort_by_key(|secret| secret.start);
-        for secret in secrets {
-            let value = &text[secret.clone()];
-            out += &text[done..secret.start];
-            out += &name(value);
-            done = secret.end;
+        let mut inside = starts_inside(text, escaped);
+        for (start, end) in secrets {
+            let value = &text[start..end];
+            let before = &text[done..start];
+            inside ^= quotes(before) % 2 == 1;
+            out += before;
+            // In JSON, a number becomes a string.
+            let quote = if escaped && !inside { "\"" } else { "" };
+            out += &format!("{quote}{}{quote}", name(value));
+            inside ^= quotes(value) % 2 == 1;
+            self.seen.insert(value.to_owned());
+            done = end;
             self.replaced += 1;
         }
         out + &text[done..]
@@ -153,15 +227,17 @@ mod tests {
     #[test]
     fn a_password_from_an_address_is_recognized_again() {
         let text = "redis://:hunter2@cache failed: wrong password hunter2";
-        let expected = "redis://:_@cache failed: wrong password _".replace('_', &name("hunter2"));
+        let expected = "redis://:[secret]@cache failed: wrong password [secret]";
         assert_eq!(Cleaner::default().clean(text, false), expected);
     }
 
     #[test]
     fn names_stay_the_same_and_have_a_fixed_length() {
         assert_eq!(name(KEY), name(KEY));
-        assert_ne!(name(KEY), name("something else"));
-        assert_eq!(name("").len(), "[secret-0000]".len());
+        assert_ne!(name(KEY), name("something else entirely"));
+        assert_eq!(name(KEY).len(), "[secret-0000]".len());
+        // Ten thousand of them could be tried out.
+        assert_eq!(name("4711"), name("4712"));
     }
 
     #[test]
@@ -172,5 +248,54 @@ mod tests {
         let cleaned = Cleaner::default().clean(&format!("{certificate}\n{header}"), false);
         assert!(cleaned.starts_with(certificate), "{cleaned}");
         assert!(cleaned.ends_with(&name(KEY)), "{cleaned}");
+    }
+
+    /// With a list of what is always secret, and a variable.
+    fn with(list: &str, variable: (&str, &str)) -> Cleaner {
+        let mut always = Always::parse(list).0;
+        let (name, value) = variable;
+        always.look_up([(name.to_owned(), value.to_owned())].into_iter());
+        Cleaner::new(CAREFUL, Guesser::default(), always)
+    }
+
+    #[test]
+    fn what_is_on_the_list_goes_with_or_without_its_name() {
+        let mut cleaner = with("PIN =\ntoken id =", ("DOOR_PIN", "sword\"fish"));
+        let uuid = "6f9619ff-8b86-d011-b42d-00c04fc964ff";
+        assert_eq!(cleaner.clean(uuid, false), uuid);
+        let text = format!("PIN=4711 token_id={uuid}, then {uuid} and sword\"fish");
+        let expected = format!(
+            "PIN=[secret] token_id={0}, then {0} and [secret]",
+            name(uuid)
+        );
+        assert_eq!(cleaner.clean(&text, false), expected);
+        // Four digits could be anything elsewhere.
+        assert_eq!(cleaner.clean("room 4711", false), "room 4711");
+        assert_eq!(cleaner.different(), 3);
+        // As in Kubernetes, one line after the other.
+        assert_eq!(cleaner.clean("- name: PIN\n", false), "- name: PIN\n");
+        let value = cleaner.clean("  value: \"4711\"\n", false);
+        assert_eq!(value, "  value: \"[secret]\"\n");
+        assert_eq!(cleaner.clean("value: 4711\n", false), "value: 4711\n");
+    }
+
+    #[test]
+    fn json_stays_json() {
+        let mut cleaner = with("PIN =", ("MY_PIN", "n1234567"));
+        for (json, expected) in [
+            (r#"{"pin":4711,"a":[1]}"#, r#"{"pin":"[secret]","a":[1]}"#),
+            (r#"{"pin": "4711"}"#, r#"{"pin": "[secret]"}"#),
+            (
+                r#"{"a":"pin=4711","b":"\"'"}"#,
+                r#"{"a":"pin=[secret]","b":"\"'"}"#,
+            ),
+            (
+                r#"{"a":"b\n1234567 n1234567"}"#,
+                r#"{"a":"b\n1234567 [secret]"}"#,
+            ),
+            (r#"b\nPIN=4711\n"#, r#"b\nPIN=[secret]\n"#),
+        ] {
+            assert_eq!(cleaner.clean(json, true), expected);
+        }
     }
 }

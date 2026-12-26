@@ -3,6 +3,8 @@
 Every project has strings that look like keys and aren't, and maybe a key that looks like nothing. You can teach both to sito. It
 learns on your machine, within a few seconds, and keeps the result in the folder `.sito/`.
 
+Learning is for kinds of strings. If you want sure results for one name or one line, write down what is [always secret](always.md).
+
 ## From false alarms
 
 Mark the lines with `sito:allow`, then let it learn from all of them:
@@ -55,6 +57,12 @@ after lessons with names such as `RsaPkcs1KeyParserV2`. For each case, it got 1,
 **Before version 1.2, this was different.** Ten test vectors were enough to make sito overlook real keys. If your `.sito/weights.bin` was
 made that way, sito notices it, says so and uses the weights in the program. Run `sito learn` again.
 
+## From missed secrets
+
+Put `sito:secret` into the line of a secret that sito has missed. `sito learn` reads these comments, too. If the string has at least 16 characters, with a
+letter and a digit, the network learns what it looks like and finds similar ones. In every case, sito makes sure that it finds this name again,
+if necessary by [writing it down](always.md#let-sito-write-the-list).
+
 ## From your own examples
 
 You can also tell it directly. Pipe in a line with the string and what stands around it, because that's what it learns from:
@@ -64,7 +72,8 @@ echo 'door code = kx93mfhq20vbz71p' | sito learn --secret      # this was missed
 echo 'KEY: 5a19f3173586b4c42f84' | sito learn --harmless       # this was a false alarm
 ```
 
-A line counts as one lesson with `--secret`, where sito takes the most suspicious string in it. With `--harmless` it takes them all.
+With `--secret`, sito takes the value behind the name. If there are several names, it takes those that say password, key or the like, and asks if
+none does. With `--harmless` it takes all strings in the line.
 
 What a person says this way counts for more than a comment, and a comment counts for more than a [judge](judge.md).
 
@@ -76,10 +85,11 @@ Commit the folder `.sito/`. `sito scan` and the [action](github-action.md) use i
 |---|---|
 | `.sito/labels.csv` | what was learned and where it comes from, one line per string. It has numbers such as the length and the share of digits, not the string itself |
 | `.sito/weights.bin` | the weights of the network, 1216 bytes |
+| `.sito/always.txt` | the names of secrets that no network can learn, if there are any |
 
 `sito scan` looks for `.sito/` in the current folder, so call it at the top of the repository.
 
-Masking doesn't use it by itself, because a folder that you cloned could bring weights that let secrets through.
+Masking doesn't use the weights by itself, because a folder that you cloned could bring weights that let secrets through.
 If you trust it, name the file:
 
 ```sh
@@ -111,7 +121,8 @@ Delete the line from `.sito/labels.csv`, delete `.sito/weights.bin` and run `sit
 ## What it can't learn
 
 The network only decides about strings that have at least 16 characters, among them a letter and a digit, and no
-[known format](what-it-finds.md#known-formats). For anything else, a comment still keeps `sito scan` quiet, but it teaches nothing.
+[known format](what-it-finds.md#known-formats). For anything else, `sito:allow` still keeps `sito scan` quiet, but it teaches nothing. A secret
+of another kind needs a [name](always.md).
 
 ## On GitHub
 

@@ -90,13 +90,18 @@ Add the comment `sito:allow` to the line, or leave the file out with `skip`. The
 In a pull request, it uses what the other branch has learned, not what the pull request brings. So nobody can teach it to overlook
 their own change.
 
+## Missed secrets
+
+What is [always secret](always.md) in `.sito/always.txt` also counts here. That's how you make the action find passwords. The list of the other branch
+counts in every pull request, even if the pull request changes the file.
+
 ## Which version you get
 
-`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.2.0`, or the commit that belongs to it. The
+`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.3.0`, or the commit that belongs to it. The
 [releases](https://github.com/kamilrybacki/sito/releases) show it next to the tag:
 
 ```yaml
-- uses: kamilrybacki/sito@<commit> # v1.2.0
+- uses: kamilrybacki/sito@<commit> # v1.3.0
 ```
 
 The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no

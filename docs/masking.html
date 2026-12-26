@@ -21,7 +21,7 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html" aria-current="page">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="masking"><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span></h1>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html" aria-current="page">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Correct it</h2><a href="always.html">Always secret</a><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="masking"><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span></h1>
 <p><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> takes every secret out of a text and puts a name in its place, so that nobody gets to see it. Everything else stays as it is. Put
 <code>| sito</code> behind a program:</p>
 <figure class="code"><pre tabindex="0"><code>kubectl logs my-pod 2&gt;&amp;1 | sito
@@ -36,13 +36,14 @@ sends text to a model. In Claude Code, it <a href="agents.html">happens by itsel
 <p>A <code>|</code> only takes what a program writes to stdout. Error messages go past it, and they like to quote addresses with passwords.
 <code>2&gt;&amp;1</code> in front of it sends both through:</p>
 <figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sh -c 'echo "cannot reach redis://:hunter2@cache" &gt;&amp;2' 2&gt;&amp;1 | sito</span>
-<span class="out">cannot reach redis://:<span class="caught">[secret-aa6f]</span>@cache</span>
+<span class="out">cannot reach redis://:[secret]@cache</span>
 <span class="out">sito: replaced 1 secret</span>
 </code></pre><button type="button">Copy</button></figure>
 <h2 id="names">Names<a class="to" href="#names" aria-label="Link to this part">#</a></h2>
-<p>A secret becomes a name such as <code>[secret-aa6f]</code>. The four characters are calculated from the secret, so the same secret has the same
+<p>A secret becomes a name such as <code>[secret-d7e2]</code>. The four characters are calculated from the secret, so the same secret has the same
 name in every text and on every machine. You can follow a key through several logs without seeing it.</p>
-<p>Different secrets usually have different names. There are 65,536 of them, so once in a while two share one.</p>
+<p>Different secrets usually have different names. There are 65,536 of them, so once in a while two share one. Everything that is shorter than 16
+characters is only called <code>[secret]</code>. A PIN or a short password could be found out from the four characters, just by trying.</p>
 <p>Once sito has recognized a secret, it also takes it out of later lines where nothing says what it is:</p>
 <figure class="code"><figcaption>login.log</figcaption><pre tabindex="0"><code>retrying with 3f786850e387550fdab836ed7e6dc881
 api_key=3f786850e387550fdab836ed7e6dc881
@@ -71,8 +72,9 @@ Bash and Zsh, <code>pipefail</code> keeps it:</p>
 <h2 id="what-it-doesnt-do">What it doesn't do<a class="to" href="#what-it-doesnt-do" aria-label="Link to this part">#</a></h2>
 <ul>
 <li>It's made for text. Bytes that aren't UTF-8 are replaced by <code>�</code>, so don't send an archive or an image through it.</li>
-<li><code>sito:allow</code> has no effect here. It's a comment for <a href="scan.html"><code>sito scan</code></a>.</li>
-<li>It doesn't use what a repository has <a href="learning.html">taught it</a> unless you name the file in <code>SITO_WEIGHTS</code>.
+<li><code>sito:allow</code> has no effect here. It's a comment for <a href="scan.html"><code>sito scan</code></a>. <code>sito:secret</code> does count, and so does what is
+  <a href="always.html">always secret</a> in the current folder.</li>
+<li>It doesn't use the weights that a repository has <a href="learning.html">learned</a> unless you name the file in <code>SITO_WEIGHTS</code>.
   <a href="security.html#weights-from-somebody-else">Security</a> says why.</li>
 </ul>
 <p><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> is more careful than <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span>, because here a leak is worse than a word too many. <a href="measurements.html">Measurements</a> has the numbers

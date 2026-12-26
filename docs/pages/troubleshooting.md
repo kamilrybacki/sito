@@ -8,8 +8,9 @@
 - **It's shorter than 16 characters**, or has no digit.
 - **It's a UUID**, or a hexadecimal string without a name.
 
-The sieve on the [website](https://kamilrybacki.github.io/sito/) shows for each string why it stays. If it should have been found, say so with
-[`sito learn --secret`](learning.md#from-your-own-examples).
+In all of these cases, you can write down what is [always secret](always.md).
+
+The sieve on the [website](https://kamilrybacki.github.io/sito/) shows for each string why it stays.
 
 ## Too much is masked or reported
 
@@ -56,8 +57,10 @@ create and approve pull requests*. See [Learning on GitHub](learning.md#on-githu
 | `line 12 makes no sense` | Somebody has edited `.sito/labels.csv`. Correct the line or delete it |
 | `these weights can't be trusted: …` | The file makes sito miss things that it must not miss. Delete it, and find out where it comes from |
 | `this isn't a file with weights of sito` | `SITO_WEIGHTS` names something else |
+| `.sito/always.txt: line 3 makes no sense. …` | A name ends with `=`, the beginning of a key with `*`. If it's a secret, take it out, it doesn't belong there |
+| `` `value` can stand in front of anything … `` | A name like this would find half of your project. Use one that says more, or leave the comment in the line |
 | `the file is cut off` | `.sito/weights.bin` is damaged. Take it from Git again, or delete it and run `sito learn` |
-| `there is nothing to learn from in these lines` | The string is too short, has no digit, or has a known format. See [what it can't learn](learning.md#what-it-cant-learn) |
+| `there is nothing to learn from in these lines` | The string is too short, has no digit, or has a known format, and there's no name in front of it. See [what it can't learn](learning.md#what-it-cant-learn) |
 | `… of them can't be told from a random key` | These strings look like real keys, so sito [doesn't learn them](learning.md#what-it-refuses-to-learn). Keep the comments |
 | `The old weights stay: …` | Your lessons contradict each other or what sito knows. Look for a wrong line in `.sito/labels.csv` |
 | `SITO_JUDGE_URL needs SITO_JUDGE_MODEL, too` | Set both or none |

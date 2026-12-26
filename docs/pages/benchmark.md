@@ -5,7 +5,8 @@ says where secrets are, as the others do. When it *masks*, it takes them out of 
 
 - **For random keys and tokens, it finds the most by far:** 81% in real projects when it scans, and 88% when it masks. The next best finds 52%, with eleven
   times as many false alarms.
-- **For short passwords and words, others are better.** Sito finds 11% of them, detect-secrets 59%.
+- **For short passwords and words, others are better at first.** Sito finds 11% of them, detect-secrets 59%. With [four names in a file](#with-four-names), sito finds
+  70%.
 - **It raises more alarms than the strictest ones.** Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
   sito has 332. In ordinary code, too, sito is louder than most.
 - **Two find more than one.** Next to betterleaks, sito raises what is found from 46% to 68%.
@@ -56,6 +57,35 @@ find passwords that sito overlooks. So it's worth running two of them:
 | secretlint | 6.3% | 47.3% |
 | trufflehog | 2.1% | 47.6% |
 
+### With four names
+
+Sito can be told what is [always secret](always.md). This is what changes with the names `password`, `passwd`, `pwd` and `passphrase` in `.sito/always.txt`.
+The last two columns are from the parts below, [planted secrets](#planted-secrets) and [ordinary code](#ordinary-code):
+
+| | random strings (1,013) | short ones and words (1,116) | false alarms | planted secrets (96) | alarms in ordinary code |
+|---|---|---|---|---|---|
+| sito, scanning | 81.3% | 11.1% | 332 | 27 | 10,157 |
+| with the four names | 83.0% | 69.8% | 587 | 44 | 11,671 |
+
+That's more short passwords than any of the others finds, and more planted secrets. It isn't in the tables for all scanners, because there everybody has
+default settings. Others may also do better with settings of your own.
+
+People will also use it another way: they see something that was missed and point it out. For this test, one line with a missed secret went to
+`sito learn --secret` in every project. Which one it was, was drawn ten times, and only the name that sito wrote down counted, not what
+the network learned:
+
+| One line in each of 85 projects | that line itself | the other 1,827 missed secrets | more false alarms per project |
+|---|---|---|---|
+| found after that | 78% | 20% | 2.3 |
+
+The other 22% have no name, one that says nothing, or a value that a scan takes for code or for a text.
+
+- **This test has changed sito.** In the first run, there were 788 new false alarms, and 492 of them came from a single name, `value`. Since then,
+  `sito learn` doesn't write down names that can stand in front of anything. The rules for what is a name and what is a value were made with the projects
+  of CredData that aren't counted here.
+- **Real passwords may be harder.** Those in CredData were replaced by random letters. A scan leaves out values with the word `password` in them, and
+  texts with spaces, because they are mostly something that a program says to people.
+
 ## What others test themselves with
 
 Four of the scanners have lists in their tests of what they have to find and what they must not. Each of them says what its authors think
@@ -98,7 +128,8 @@ aren't quite foreign to them.
 | secretlint | 5 | 5 |
 | trufflehog | 10 | 8 |
 
-This is where sito's limit shows. If you have many files like these, let one of the others [run next to it](#together).
+This is where sito's limit shows. If you have many files like these, [tell it what passwords are called](#with-four-names), or let one of the others
+[run next to it](#together).
 
 ## Logs, and what an agent sees
 

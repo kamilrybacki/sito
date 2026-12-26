@@ -578,5 +578,43 @@
     "seconds": 229.5
    }
   }
+ },
+ "names": {
+  "secrets": {
+   "short or words": 1116,
+   "random": 1013,
+   "private key": 127,
+   "UUID": 739
+  },
+  "none": {
+   "found": {
+    "random": 824,
+    "short or words": 124,
+    "private key": 119,
+    "UUID": 8
+   },
+   "alarms": 332,
+   "leaky": 27,
+   "code": 10157
+  },
+  "common": {
+   "found": {
+    "random": 841,
+    "short or words": 779,
+    "private key": 119,
+    "UUID": 8
+   },
+   "alarms": 587,
+   "leaky": 44,
+   "code": 11671
+  },
+  "told": {
+   "projects": 85,
+   "lines": 850,
+   "itself": 66.7,
+   "others": 1827.4,
+   "found": 359.8,
+   "alarms": 198.0
+  }
  }
 }

@@ -58,6 +58,9 @@ body=$(mktemp)
     echo "**Look at the lines that say \`no\`**, because sito will overlook strings like these. Delete the lines"
     echo "that are wrong together with \`.sito/weights.bin\`, and run \`sito learn\` again."
     echo
+    echo "\`.sito/always.txt\` has the names of secrets that no network can learn, if there are any. Everything that"
+    echo "stands behind such a name is reported, so delete those that say too little."
+    echo
     echo "Once this is merged, it counts for all scans."
 } >"$body"
 if ! gh pr create --head "$SITO_BRANCH" --base "$SITO_TARGET" --title "sito learned from this repository" --body-file "$body"; then

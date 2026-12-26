@@ -168,10 +168,13 @@ fn it_learns_from_people() {
     assert!(output.status.success(), "{}", text(&output.stderr));
     assert_eq!(folder.scan(), Some(1));
 
-    // The pipe only uses weights that somebody named. A cloned folder could bring bad ones.
+    // Masking only uses weights that somebody named. A cloned folder could bring bad ones.
+    let output = folder.sito(&[], &[], SIMILAR);
+    assert_eq!(text(&output.stdout), SIMILAR);
+    let output = folder.sito(&[], &[("SITO_WEIGHTS", ".sito/weights.bin")], SIMILAR);
+    assert!(text(&output.stdout).starts_with("gate code = [secret-"));
+    // A name does no harm, so it counts right away.
     let output = folder.sito(&[], &[], MISSED);
-    assert_eq!(text(&output.stdout), MISSED);
-    let output = folder.sito(&[], &[("SITO_WEIGHTS", ".sito/weights.bin")], MISSED);
     assert!(text(&output.stdout).starts_with("door code = [secret-"));
     // Empty stands for the weights in the program.
     let output = folder.sito(&["scan"], &[("SITO_WEIGHTS", "")], "");
@@ -179,6 +182,85 @@ fn it_learns_from_people() {
 
     let output = folder.sito(&["learn", "--secret"], &[], "hunter2");
     assert!(text(&output.stderr).contains("nothing to learn from"));
+}
+
+#[test]
+fn it_remembers_the_names_of_what_it_cant_learn() {
+    let folder = Folder::new("names");
+    let marked = format!(
+        "DOOR_CODE=4711 # sito:secret\n{MISSED} # sito:secret\nhunter2 # sito:secret\nroom=4711\n"
+    );
+    folder.write("a.env", &marked);
+    let vectors =
+        "- name: SAFE_CODE\n  value: \"1234\" # sito:secret\n- name: MODE\n  value: \"dev7\"";
+    folder.write("b.yaml", vectors);
+    folder.write(
+        "c.js",
+        "const doorCode = \"0815\";\nopen(process.env.DOOR_CODE);",
+    );
+    // A comment counts right away.
+    let output = folder.sito(&["scan"], &[], "");
+    assert!(text(&output.stderr).contains("4 secrets found"));
+    let list = text(&output.stdout);
+    assert!(list.contains("a.env:1: 4… (4 characters)"), "{list}");
+
+    let output = folder.sito(&["learn"], &[], "");
+    let report = text(&output.stdout);
+    assert!(output.status.success(), "{}", text(&output.stderr));
+    assert!(
+        report.contains("1 new string from `sito:secret` comments"),
+        "{report}"
+    );
+    assert!(
+        report.contains("now on:\n  DOOR_CODE\n  SAFE_CODE\n"),
+        "{report}"
+    );
+    assert!(report.contains("1 other place:\n  c.js:1\n"), "{report}");
+    assert!(report.contains("  a.env:3: this needs a name"), "{report}");
+    let list = folder.read(".sito/always.txt");
+    assert!(list.ends_with("\nDOOR_CODE =\nSAFE_CODE =\n"), "{list}");
+    for file in [&list, &folder.read(".sito/labels.csv"), report] {
+        for secret in ["4711", "kx93", "hunter2", "1234", "0815"] {
+            assert!(!file.contains(secret), "{file}");
+        }
+    }
+
+    // From now on it works without the comments.
+    folder.write("a.env", &marked.replace(" # sito:secret", ""));
+    folder.write("b.yaml", &vectors.replace(" # sito:secret", ""));
+    let output = folder.sito(&["scan"], &[], "");
+    assert!(
+        text(&output.stderr).contains("4 secrets found"),
+        "{}",
+        text(&output.stdout)
+    );
+    assert!(!text(&output.stdout).contains("a.env:3"));
+    // A name in the list isn't written down twice.
+    let output = folder.sito(&["learn", "--secret"], &[], "door-code: 4712");
+    assert!(output.status.success());
+    assert_eq!(folder.read(".sito/always.txt"), list);
+}
+
+#[test]
+fn names_that_say_nothing_are_not_remembered() {
+    let folder = Folder::new("nothing");
+    for (line, why) in [
+        ("value: 4711", "`value` can stand in front of anything"),
+        (
+            "{\"user\": \"bob\", \"pin\": \"4711\"}",
+            "is it `user` or `pin`?",
+        ),
+        ("door code = swordfish", "only masking finds `code`"),
+    ] {
+        let output = folder.sito(&["learn", "--secret"], &[], line);
+        let report = text(&output.stdout);
+        assert!(report.contains(why), "{report}");
+        assert!(
+            !report.contains("bob") && !report.contains("swordfish"),
+            "{report}"
+        );
+    }
+    assert!(!folder.read(".sito/always.txt").contains("value ="));
 }
 
 #[test]

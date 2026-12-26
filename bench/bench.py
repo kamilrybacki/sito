@@ -14,16 +14,21 @@ The rules, which were written down before the first run:
 import csv
 import json
 import os
+import random
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import examples
-from scanners import SCANNERS, scan
+from scanners import SCANNERS, SITO, scan
 
 RESULTS = Path(__file__).parent / "results.json"
+# What passwords are called in most projects.
+COMMON = ["password", "passwd", "pwd", "passphrase"]
 
 
 def every(folder):
@@ -56,8 +61,9 @@ def teaches(project):
     return (value >> 32) % 10 >= 3
 
 
-def creddata(data, work):
-    """Real projects in which people have marked the secrets. Only those that sito's network hasn't learned from."""
+def marked(data, work):
+    """Real projects in which people have marked the secrets. Only those that sito's network hasn't learned from. Returns the
+    folder, the secrets with their kind, and the lines that are hard to say."""
     folder, marks = fresh(work / "creddata"), defaultdict(list)
     for meta in sorted((data / "meta").glob("*.csv")):
         if teaches(meta.stem):
@@ -80,6 +86,11 @@ def creddata(data, work):
                 secrets.append((file, first, last, kind))
     secrets = sorted(set(secrets))
     unclear = {(file, line) for file, rows in marks.items() for first, last, truth, *_ in rows if truth == "X" for line in range(first, last + 1)}
+    return folder, secrets, unclear
+
+
+def creddata(data, work):
+    folder, secrets, unclear = marked(data, work)
     result = {"secrets": dict(Counter(kind for *_, kind in secrets)), "projects": len(list(folder.iterdir())), "scanners": {}}
     seen = {}
     for name, found, seconds in every(folder):
@@ -98,6 +109,58 @@ def creddata(data, work):
     result["together"] = {name: sum(kind != "UUID" for *_, kind in own | seen[name]) for name in others}
     result["only sito"] = sum(kind == "random" for *_, kind in own - set().union(*(seen[name] for name in others)))
     return result
+
+
+def names(data, work, public):
+    """What .sito/always.txt is worth. First with some common names in it, then as people use it: in each project,
+    one line with a secret that was missed goes to `sito learn --secret`, and only the name that it writes down is used. Which line
+    it is, is drawn ten times. Needs what the parts `leaky`, `projects`, `npm` and `pypi` have put into the folder `work`."""
+    folder, secrets, unclear = marked(data, work)
+    lines = lambda secret: {(secret[0], line) for line in range(secret[1], secret[2] + 1)}
+    real = {line for secret in secrets for line in lines(secret)}
+
+    def found(place, always, front=None):
+        with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:
+            file.write(always)
+            file.flush()
+            os.environ["SITO_ALWAYS"] = file.name
+            rows = {(file, first) for file, first, _ in SCANNERS["sito scan"](place)}
+            del os.environ["SITO_ALWAYS"]
+        front = f"{place.name}/" if front is None else front
+        return {(front + file, line) for file, line in rows}
+
+    def count(rows):
+        kinds = Counter(secret[-1] for secret in secrets if lines(secret) & rows)
+        return {"found": dict(kinds), "alarms": len(rows - real - unclear)}
+
+    before, common = found(folder, "", ""), "".join(f"{name} =\n" for name in COMMON)
+    result = {"none": count(before), "common": count(found(folder, common, ""))}
+    told, rounds = Counter(), 10
+    for project in sorted(folder.iterdir()):
+        missed = [secret for secret in secrets if secret[0].startswith(project.name + "/") and secret[1] == secret[2] and not lines(secret) & before]
+        texts = {secret: (folder / secret[0]).read_text(errors="replace").split("\n")[secret[1] - 1] for secret in missed}
+        short = sorted({text for text in texts.values() if len(text) <= 400})
+        told["projects"] += bool(short)
+        dice = random.Random(project.name)
+        for line in [dice.choice(short) for _ in range(rounds)] if short else []:
+            with tempfile.TemporaryDirectory() as empty:
+                subprocess.run([SITO, "learn", "--secret"], input=line, cwd=empty, capture_output=True, text=True)
+                always = Path(empty) / ".sito/always.txt"
+                new = found(project, always.read_text() if always.exists() else "") - before
+            others = [secret for secret in missed if texts[secret] != line]
+            told.update(lines=1, itself=any(texts[secret] == line and lines(secret) & new for secret in missed), others=len(others),
+                        found=sum(bool(lines(secret) & new) for secret in others), alarms=len(new - real - unclear))
+    result["told"] = {what: number if what in ("projects", "lines") else round(number / rounds, 1) for what, number in told.items()}
+
+    # The same common names elsewhere.
+    risk = {row[0]: int(row[1]) for row in (line.split(",") for line in (public / "leaky-repo/.leaky-meta/secrets.csv").read_text().splitlines()
+                                            if line and line[0] != "#")}
+    for always, name in [("", "none"), (common, "common")]:
+        rows = Counter(file for file, _ in found(work / "leaky", always, ""))
+        result[name]["leaky"] = sum(min(rows[file], count) for file, count in risk.items())
+        rows = [found(work / part, always, "") for part in ("projects", "npm", "pypi")]
+        result[name]["code"] = sum(map(len, rows))
+    return {"secrets": dict(Counter(kind for *_, kind in secrets)), **result}
 
 
 def leaky(data, work):
@@ -175,9 +238,9 @@ def code(data, work, part):
 
 
 def main():
-    data, marked, *parts = sys.argv[1:]
+    data, creds, *parts = sys.argv[1:]
     data, work = Path(data), Path(data).parent / "work"
-    everything = {"creddata": lambda: creddata(Path(marked), work), "leaky": lambda: leaky(data, work), "tests": lambda: tests(data, work),
+    everything = {"creddata": lambda: creddata(Path(creds), work), "names": lambda: names(Path(creds), work, data), "leaky": lambda: leaky(data, work), "tests": lambda: tests(data, work),
                   "logs": lambda: logs(data, work), **{part: lambda part=part: code(data, work, part) for part in ("projects", "npm", "pypi")}}
     results = json.loads(RESULTS.read_text()) if RESULTS.exists() else {}
     for part in parts or everything:

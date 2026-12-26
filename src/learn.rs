@@ -1,10 +1,12 @@
 //! Learns from the mistakes that people point out, for one repository.
 //!
 //! What it learned is kept in `.sito/labels.csv`, which people can review, and in `.sito/weights.bin`.
-//! Neither has a string in it, only numbers that describe strings.
+//! Neither has a string in it, only numbers that describe strings. For secrets that the network can't learn,
+//! the name in front of them goes into `.sito/always.txt`.
 
 use std::error::Error;
 use std::fs;
+use std::ops::Range;
 use std::path::Path;
 
 use compiler::adapters::{BoundProver, LocalEvalRunner, SimpleMlpTrainer, TrainerConfig};
@@ -14,7 +16,10 @@ use kintsugi::WeightArtifact;
 use kintsugi::domain::FeatureKind;
 use kintsugi::encoding::{FeatureEncode, natural};
 
-use crate::clean::{CAREFUL, Cleaner, questions};
+use crate::always::{
+    self, Always, Care, FILE, HEADER, Pointed, before_comment, name_above, says_nothing,
+};
+use crate::clean::{CAREFUL, Cleaner, SURE, find, questions};
 use crate::judge::{Judge, disguise};
 use crate::piece::Look;
 use crate::scan::{ALLOW, Scan};
@@ -55,7 +60,7 @@ const AROUND: usize = 1000;
 pub enum Source {
     /// The language model, see [`judge`](crate::judge).
     Judge,
-    /// The comment `sito:allow`.
+    /// The comments `sito:allow` and `sito:secret`.
     Comment,
     /// `sito learn --secret` or `--harmless`.
     Person,
@@ -405,11 +410,55 @@ fn vary(sample: &RawSample, task: &Task, rng: &mut Rng) -> RawSample {
     RawSample::new(look.collect::<Vec<_>>(), sample.target.clone())
 }
 
+/// A line with a secret that sito has missed, without its comment.
+struct Missed {
+    place: String,
+    line: String,
+    /// What stands above it, for `value: …` in Kubernetes.
+    above: Option<String>,
+}
+
+impl Missed {
+    fn new(place: String, line: &str) -> Self {
+        let length = before_comment(line).unwrap_or(line.len());
+        let line = line[..length].to_owned();
+        let above = None;
+        Self { place, line, above }
+    }
+
+    /// What the network can learn from this line.
+    fn looks(&self, guesser: &Guesser) -> Vec<Look> {
+        let Pointed::Named(all) = Pointed::at(&self.line) else {
+            let suspicious = suspicious(&self.line, guesser);
+            return suspicious.map(|(_, look)| look).into_iter().collect();
+        };
+        let values: Vec<_> = all.into_iter().map(|(_, value)| value).collect();
+        let found = questions(&self.line, false).into_iter();
+        let found = found.filter(|(piece, _)| covers(&values, piece));
+        found.map(|(_, look)| look).collect()
+    }
+}
+
+/// Whether one of these places contains all of another one.
+fn covers(places: &[Range<usize>], other: &Range<usize>) -> bool {
+    let contains = |place: &Range<usize>| place.start <= other.start && other.end <= place.end;
+    places.iter().any(contains)
+}
+
+/// The string in a line that looks most like a secret. The rest of the line is probably harmless.
+fn suspicious(line: &str, guesser: &Guesser) -> Option<(Range<usize>, Look)> {
+    let chance = |(_, look): &(Range<usize>, Look)| guesser.chance(*look);
+    let found = questions(line, false).into_iter();
+    found.max_by(|a, b| chance(a).total_cmp(&chance(b)))
+}
+
 /// What `sito learn` works with.
 #[derive(Debug)]
 pub struct Learning<'a> {
     /// Where the labels and the weights are, normally `.sito`.
     pub folder: &'a Path,
+    /// What is on the list already.
+    pub always: Always,
     /// The files with the comments, and those that the judge is asked about.
     pub scan: Scan<'a>,
     /// Asked only if somebody has named a server for it.
@@ -447,10 +496,15 @@ impl Learning<'_> {
             .position(|weights| weights.belongs_to(&task.spec));
         let old = own.map_or_else(built_in, |own| all[own].clone());
 
+        let mut missed = Vec::new();
         let news = match &self.told {
-            Some((lines, secret)) => told(lines, *secret, &old, &mut notebook)?,
-            None => self.look_around(&old, &mut notebook)?,
+            Some((lines, secret)) => told(lines, *secret, &old, &mut notebook, &mut missed)?,
+            None => self.look_around(&old, &mut notebook, &mut missed)?,
         };
+        if notebook.is_empty() && !missed.is_empty() {
+            // Nothing for the network, only names.
+            return self.remember(&missed, &Guesser::with(old));
+        }
         let mut report = news;
         report += &format!("{} known in total.\n", plural(notebook.len(), "string"));
         if !notebook.is_empty() {
@@ -479,10 +533,11 @@ impl Learning<'_> {
                 fs::write(&weights, pack(&all))?;
             }
         }
+        let mut current = old.clone();
         match train(&lessons, &old, &typical) {
             Outcome::NothingToDo if lessons.is_empty() => report += "So nothing changes.\n",
             Outcome::NothingToDo => {
-                report += "The network gets all of them right, so nothing changes.\n"
+                report += "The network gets all of them right, so the weights stay.\n"
             }
             Outcome::Refused(why) => report += &format!("The old weights stay: {why}.\n"),
             Outcome::Better {
@@ -490,6 +545,7 @@ impl Learning<'_> {
                 lessons,
                 test,
             } => {
+                current = new.clone();
                 match own {
                     Some(own) => all[own] = new,
                     None => all.push(new),
@@ -506,7 +562,139 @@ impl Learning<'_> {
                 report += &format!("Stored in {}.\n", weights.display());
             }
         }
+        report += &self.remember(&missed, &Guesser::with(current))?;
         Ok(report)
+    }
+
+    /// Writes down the names of secrets that sito would still miss.
+    fn remember(&self, missed: &[Missed], guesser: &Guesser) -> Result<String, Box<dyn Error>> {
+        let (mut always, mut new) = (self.always.clone(), Always::default());
+        let (mut names, mut unclear) = (Vec::new(), String::new());
+        for Missed { place, line, above } in missed {
+            let mut problem = |why: &str| unclear += &format!("  {place}: {why}\n");
+            let secrets = match Pointed::at(line) {
+                Pointed::Named(all) => all,
+                Pointed::Empty(name) => {
+                    if always.add(&name) {
+                        new.add(&name);
+                        names.push(name);
+                    }
+                    continue;
+                }
+                Pointed::Unclear(names) => {
+                    let names = names.join("` or `");
+                    problem(&format!(
+                        "is it `{names}`? Point to a line that only has the secret"
+                    ));
+                    continue;
+                }
+                Pointed::Nameless => {
+                    let found = find(line, false, SURE, guesser, &always);
+                    let piece = suspicious(line, guesser).map(|(piece, _)| piece);
+                    if !piece.is_some_and(|piece| covers(&found, &piece)) {
+                        problem("this needs a name in front of it, as in `door code = …`");
+                    }
+                    continue;
+                }
+            };
+            for (name, value) in secrets {
+                let named = above
+                    .as_ref()
+                    .filter(|_| name.eq_ignore_ascii_case("value"));
+                let front = named.map_or_else(String::new, |above| format!("name: {above}\n"));
+                let name = named.unwrap_or(&name);
+                let text = front.clone() + line;
+                let value = value.start + front.len()..value.end + front.len();
+                let seen = |always: &Always, sure: f32, guesser: &Guesser| {
+                    covers(&find(&text, false, sure, guesser, always), &value)
+                };
+                // Masking only knows the weights in the program, unless somebody has named others.
+                let masked = |always: &Always| seen(always, CAREFUL, &Guesser::default());
+                if seen(&always, SURE, guesser) && masked(&always) {
+                    continue;
+                }
+                if says_nothing(name) {
+                    problem(&format!(
+                        "`{name}` can stand in front of anything, so sito doesn't write it down. Give it a \
+                         name that says more, or keep the comment"
+                    ));
+                    continue;
+                }
+                if always.add(name) {
+                    new.add(name);
+                    names.push(name.clone());
+                }
+                if seen(&always, SURE, guesser) {
+                    continue;
+                }
+                problem(&if masked(&always) {
+                    format!(
+                        "only masking finds `{name}` here. It looks too much like code for a scan"
+                    )
+                } else {
+                    format!(
+                        "sito would still miss `{name}`, because the name or the value is too short"
+                    )
+                });
+            }
+        }
+        let mut report = String::new();
+        if !names.is_empty() {
+            let file = self.folder.join(FILE);
+            let mut list = fs::read_to_string(&file).unwrap_or_else(|_| HEADER.to_owned());
+            if !list.is_empty() && !list.ends_with('\n') {
+                list.push('\n');
+            }
+            report += "What stands behind these names is a secret from now on:\n";
+            for name in &names {
+                list += &format!("{name} =\n");
+                report += &format!("  {name}\n");
+            }
+            fs::create_dir_all(self.folder)?;
+            fs::write(&file, list)?;
+            if self.told.is_none() {
+                report += &self.elsewhere(&new, guesser)?;
+            }
+            report += &format!("Stored in {}.\n", file.display());
+        }
+        if !unclear.is_empty() {
+            report += &format!("Something is left to do:\n{unclear}");
+        }
+        Ok(report)
+    }
+
+    /// What new names find in places that nobody has pointed out. Too much of it means that a name is no
+    /// good.
+    fn elsewhere(&self, new: &Always, guesser: &Guesser) -> Result<String, Box<dyn Error>> {
+        let (mut places, mut more) = (String::new(), 0);
+        self.scan.texts(|name, text| {
+            let found = new.find(text, false, Care::Scan);
+            if found.is_empty() {
+                return;
+            }
+            let before = find(text, false, SURE, guesser, &self.always);
+            for place in found {
+                let start = text[..place.start].rfind('\n').map_or(0, |at| at + 1);
+                let line = text[start..].lines().next().unwrap_or_default();
+                let known = before
+                    .iter()
+                    .any(|b| b.start < place.end && place.start < b.end);
+                if !known && !line.contains(ALLOW) {
+                    more += 1;
+                    if more <= LISTED {
+                        let number = 1 + text[..start].matches('\n').count();
+                        places += &format!("  {name}:{number}\n");
+                    }
+                }
+            }
+        })?;
+        if more > LISTED {
+            places += &format!("  and {} more\n", more - LISTED);
+        }
+        Ok(match more {
+            0 => String::new(),
+            _ => format!("They also find {}:\n{places}", plural(more, "other place")),
+        })
     }
 
     /// Learns from comments in the files and asks the judge about what is unclear.
@@ -514,15 +702,40 @@ impl Learning<'_> {
         &self,
         old: &WeightArtifact,
         notebook: &mut Notebook,
+        missed: &mut Vec<Missed>,
     ) -> Result<String, Box<dyn Error>> {
         let guesser = Guesser::with(old.clone());
-        let mut allowed = 0;
+        let (mut allowed, mut marked) = (0, 0);
         let mut unclear = Vec::new();
         self.scan.texts(|name, text| {
+            if text.contains(always::COMMENT) {
+                for (line, number) in text.lines().zip(1..) {
+                    if before_comment(line).is_none() {
+                        continue;
+                    }
+                    let start = line.as_ptr() as usize - text.as_ptr() as usize;
+                    let mut line = Missed::new(format!("{name}:{number}"), line);
+                    if let Pointed::Named(all) = Pointed::at(&line.line) {
+                        let before = |value: &Range<usize>| &text[..start + value.start];
+                        line.above = all.iter().find_map(|(_, value)| name_above(before(value)));
+                    }
+                    for look in line.looks(&guesser) {
+                        // Only what would be missed has something to teach.
+                        if guesser.chance(look) < SURE {
+                            let lesson = Lesson::new(Source::Comment, &line.place, &look, true);
+                            marked += usize::from(notebook.add(lesson));
+                        }
+                    }
+                    missed.push(line);
+                }
+            }
             for (piece, look) in questions(text, false) {
                 let start = text[..piece.start].rfind('\n').map_or(0, |at| at + 1);
                 let line = text[start..].lines().next().unwrap_or_default();
                 let place = format!("{name}:{}", 1 + text[..start].matches('\n').count());
+                if before_comment(line).is_some() {
+                    continue;
+                }
                 if line.contains(ALLOW) {
                     // Only what would be reported needs the comment.
                     if guesser.chance(look) >= CAREFUL {
@@ -533,7 +746,8 @@ impl Learning<'_> {
                     && guesser.chance(look) >= DOUBT
                     && !notebook.knows(&look)
                 {
-                    let line = shown(line, piece.start - start..piece.end - start, unclear.len());
+                    let piece = piece.start - start..piece.end - start;
+                    let line = shown(line, piece, unclear.len(), &self.always);
                     unclear.push((place, look, line));
                 }
             }
@@ -542,6 +756,10 @@ impl Learning<'_> {
             "{} from `{ALLOW}` comments.\n",
             plural(allowed, "new string")
         );
+        if !missed.is_empty() {
+            let news = plural(marked, "new string");
+            report += &format!("{news} from `{}` comments.\n", always::COMMENT);
+        }
         if let Some(judge) = &self.judge {
             let doubt = |look: &Look| (guesser.chance(*look) - 0.5).abs();
             unclear.sort_by(|(_, a, _), (_, b, _)| doubt(a).total_cmp(&doubt(b)));
@@ -571,19 +789,25 @@ fn told(
     secret: bool,
     old: &WeightArtifact,
     notebook: &mut Notebook,
+    missed: &mut Vec<Missed>,
 ) -> Result<String, String> {
     let guesser = Guesser::with(old.clone());
     let mut new = 0;
     let mut seen = 0;
     for line in lines.lines().filter(|line| !line.trim().is_empty()) {
-        let mut found = questions(line, false);
-        if secret {
-            // The rest of the line is probably harmless, so only the most suspicious string counts.
-            found.sort_by(|a, b| guesser.chance(b.1).total_cmp(&guesser.chance(a.1)));
-            found.truncate(1);
-        }
-        seen += found.len();
-        for (_, look) in found {
+        let looks: Vec<_> = if secret {
+            let line = Missed::new("stdin".to_owned(), line);
+            let looks = line.looks(&guesser);
+            // A name is enough, even if the network can't do anything with the string.
+            seen += usize::from(Pointed::at(&line.line) != Pointed::Nameless);
+            missed.push(line);
+            looks
+        } else {
+            let found = questions(line, false).into_iter();
+            found.map(|(_, look)| look).collect()
+        };
+        seen += looks.len();
+        for look in looks {
             let lesson = Lesson::new(Source::Person, "stdin", &look, secret);
             new += usize::from(notebook.add(lesson));
         }
@@ -592,7 +816,8 @@ fn told(
         return Err(
             "there is nothing to learn from in these lines. The network only decides about \
                     strings with at least 16 characters, among them a letter and a digit, and not \
-                    about known formats"
+                    about known formats. For other secrets, put the name in front that they have where \
+                    they were missed, as in `door code = …`"
                 .to_owned(),
         );
     }
@@ -600,11 +825,11 @@ fn told(
 }
 
 /// What the judge gets to see of a line.
-fn shown(line: &str, piece: std::ops::Range<usize>, seed: usize) -> String {
+fn shown(line: &str, piece: Range<usize>, seed: usize, always: &Always) -> String {
     let secret = &line[piece.clone()];
     let mask = disguise(secret, seed as u64);
     // There may be other secrets around it, or the same one again.
-    let mut cleaner = Cleaner::default();
+    let mut cleaner = Cleaner::new(CAREFUL, Guesser::default(), always.clone());
     let mut clean = |text: &str| cleaner.clean(&text.replace(secret, &mask), false);
     let start = line.ceil_char_boundary(piece.start.saturating_sub(AROUND));
     let end = line.floor_char_boundary(piece.end + AROUND);

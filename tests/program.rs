@@ -105,6 +105,68 @@ fn a_scan_shows_where_and_only_the_beginning() {
     assert!(!list.contains("9fKq2"), "{list}");
 }
 
+/// Runs it in a folder with a list of what is always secret.
+fn with_list(name: &str, list: &str, arguments: &[&str], input: &str) -> Output {
+    let folder = std::env::temp_dir().join(format!("sito-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(folder.join(".sito")).unwrap();
+    std::fs::write(folder.join(".sito/always.txt"), list).unwrap();
+    std::fs::write(folder.join("more.txt"), "gate_*\n").unwrap();
+    std::fs::write(
+        folder.join("a.txt"),
+        "a gate_x7b, PIN: 4711\nPIN: 0815 # sito:allow",
+    )
+    .unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_sito"))
+        .args(arguments)
+        .current_dir(&folder)
+        .env("SITO_ALWAYS", "more.txt")
+        .env("DOOR_PIN", "open sesame")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let _ = child.stdin.take().unwrap().write_all(input.as_bytes());
+    let output = child.wait_with_output().unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+    output
+}
+
+#[test]
+fn what_is_marked_counts_everywhere() {
+    let list = "# ours\nPIN =\n";
+    let log = "PIN=4711\n- name: PIN\n  value: 12345\nsaid open sesame to gate_x7b\n";
+    let output = with_list("log", list, &[], log);
+    let expected = "PIN=[secret]\n- name: PIN\n  value: [secret]\nsaid [secret] to [secret]\n";
+    assert_eq!(text(&output.stdout), expected);
+
+    let input = r#"{"hook_event_name":"PostToolUse","tool_response":{"pin":4711,"out":"PIN=\"47 11\"\nx"}}"#;
+    let output = with_list("hook", list, &["hook"], input);
+    let cleaned = r#""updatedToolOutput":{"pin":"[secret]","out":"PIN=\"[secret]\"\nx"}"#;
+    assert!(
+        text(&output.stdout).contains(cleaned),
+        "{}",
+        text(&output.stdout)
+    );
+
+    let output = with_list("scan", list, &["scan"], "");
+    let expected = "a.txt:1: ga… (8 characters)\na.txt:1: 4… (4 characters)\n";
+    assert_eq!(text(&output.stdout), expected);
+}
+
+#[test]
+fn a_broken_list_stops_a_scan_but_not_masking() {
+    // Somebody took it for a list of secrets.
+    let list = "PIN =\nhunter2\n";
+    let output = with_list("broken", list, &[], "PIN=4711");
+    assert_eq!(text(&output.stdout), "PIN=[secret]");
+    let why = text(&output.stderr);
+    assert!(why.contains("always.txt: line 2 makes no sense"), "{why}");
+    let output = with_list("strict", list, &["scan"], "");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(!text(&output.stderr).contains("hunter2"));
+}
+
 #[test]
 fn nonsense_is_an_error() {
     assert_eq!(sito(&["hook"], "hello").status.code(), Some(1));

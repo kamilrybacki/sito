@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Always secret: sito</title>
+<meta name="description" content="Sito guesses, and it misses things: a PIN, a short password, a UUID. You can tell it what is secret, whatever it looks like. There are three ways to say so">
+<meta property="og:title" content="Always secret: sito">
+<meta property="og:description" content="Sito guesses, and it misses things: a PIN, a short password, a UUID. You can tell it what is secret, whatever it looks like. There are three ways to say so">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Correct it</h2><a href="always.html" aria-current="page">Always secret</a><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="always-secret">Always secret</h1>
+<p>Sito guesses, and it misses things: a PIN, a short password, a UUID. You can tell it what is secret, whatever it looks like. There are three ways
+to say so:</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>You write</th>
+<th>Where</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sito:secret</code></td>
+<td data-l="Where">into a line, as a comment</td>
+<td data-l="What it does">the secret in this line is found</td>
+</tr>
+<tr>
+<td><code>DOOR_CODE =</code></td>
+<td data-l="Where">into <code>.sito/always.txt</code></td>
+<td data-l="What it does">whatever stands behind this name is found</td>
+</tr>
+<tr>
+<td><code>acme_live_*</code></td>
+<td data-l="Where">into <code>.sito/always.txt</code></td>
+<td data-l="What it does">whatever begins like this is found</td>
+</tr>
+</tbody>
+</table></div>
+<p>They count when sito <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scans</span> and when it <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span>, also in Claude Code and in the GitHub Action.</p>
+<h2 id="start-with-your-passwords">Start with your passwords<a class="to" href="#start-with-your-passwords" aria-label="Link to this part">#</a></h2>
+<p>By itself, sito finds few passwords that are short or made of words:</p>
+<figure class="code"><figcaption>app.conf</figcaption><pre tabindex="0"><code>db_password = "hunter2"
+door_code = "4711"
+</code></pre><button type="button">Copy</button></figure>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito scan</span>
+<span class="out">0 secrets found</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>That changes when you tell it what passwords are called. These four names fit most projects:</p>
+<figure class="code"><figcaption>.sito/always.txt</figcaption><pre tabindex="0"><code>password =
+passwd =
+pwd =
+passphrase =
+</code></pre><button type="button">Copy</button></figure>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito scan</span>
+<span class="out">app.conf:1: h… (7 characters)</span>
+<span class="out">1 secret found</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>In real projects, sito then finds <a href="benchmark.html#with-four-names">70% of the short passwords and words</a> instead of 11%. It also raises more false
+alarms, 587 instead of 332.</p>
+<h2 id="a-single-line">A single line<a class="to" href="#a-single-line" aria-label="Link to this part">#</a></h2>
+<p>Put <code>sito:secret</code> into the line, in a comment. This is the opposite of <a href="scan.html#when-its-wrong"><code>sito:allow</code></a>:</p>
+<figure class="code"><figcaption>app.conf</figcaption><pre tabindex="0"><code>db_password = "hunter2"
+door_code = "4711"  # sito:secret
+</code></pre><button type="button">Copy</button></figure>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito scan</span>
+<span class="out">app.conf:1: h… (7 characters)</span>
+<span class="out">app.conf:2: 4… (4 characters)</span>
+<span class="out">2 secrets found</span>
+<span class="p">$ </span><span class="cmd">sito &lt; app.conf</span>
+<span class="out">db_password = "[secret]"</span>
+<span class="out">door_code = "[secret]"  # sito:secret</span>
+<span class="out">sito: replaced 2 secrets</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>If there's no name in the line, everything in front of the comment is the secret.</p>
+<h2 id="let-sito-write-the-list">Let sito write the list<a class="to" href="#let-sito-write-the-list" aria-label="Link to this part">#</a></h2>
+<p>A comment only helps where it stands. <code>sito learn</code> looks at all of them and finds out what it needs, so that it finds the same thing again without a
+comment. It teaches the <a href="learning.html">network</a> if the string is one that a network can recognize. For everything else, it writes the name
+down:</p>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito learn</span>
+<span class="out">What stands behind these names is a secret from now on:</span>
+<span class="out">  door_code</span>
+<span class="out">Stored in .sito/always.txt.</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>Now the comment can go, and the secret should go, too. This also works without a comment, for something that you have seen in a log:</p>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">echo 'wifi key: 12345678' | sito learn --secret</span>
+<span class="out">What stands behind these names is a secret from now on:</span>
+<span class="out">  wifi key</span>
+<span class="out">Stored in .sito/always.txt.</span>
+</code></pre><button type="button">Copy</button></figure>
+<p><strong>Read the list before you commit it.</strong> It must only have names in it. Sito refuses what looks random and what stands in a value, but it can't know
+what you call things. It also refuses names such as <code>value</code> or <code>id</code>, which stand in front of anything. If a new name finds more in the same project,
+<code>sito learn</code> says where.</p>
+<h2 id="what-counts-as-the-name">What counts as the name<a class="to" href="#what-counts-as-the-name" aria-label="Link to this part">#</a></h2>
+<p><code>door_code =</code> fits, however the name is written and whatever stands between it and the value:</p>
+<figure class="code"><figcaption>names.txt</figcaption><pre tabindex="0"><code>DOOR_CODE=4711
+{"prodDoorCode": "4711", "open": true}
+open --door-code 4711 --now
+const DOOR_CODE: &amp;str = "4711";
+&lt;doorCode&gt;4711&lt;/doorCode&gt;
+https://example.com/open?door_code=4711&amp;now=1
+- name: DOOR_CODE
+  value: "4711"
+</code></pre><button type="button">Copy</button></figure>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito &lt; names.txt</span>
+<span class="out">DOOR_CODE=[secret]</span>
+<span class="out">{"prodDoorCode": "[secret]", "open": true}</span>
+<span class="out">open --door-code [secret] --now</span>
+<span class="out">const DOOR_CODE: &amp;str = "[secret]";</span>
+<span class="out">&lt;doorCode&gt;[secret]&lt;/doorCode&gt;</span>
+<span class="out">https://example.com/open?door_code=[secret]&amp;now=1</span>
+<span class="out">- name: DOOR_CODE</span>
+<span class="out">  value: "[secret]"</span>
+<span class="out">sito: replaced 1 secret</span>
+</code></pre><button type="button">Copy</button></figure>
+<p><code>outdoor_code</code> and <code>door_codes</code> are other names. What only says where the value comes from stays, such as <code>${DOOR_CODE}</code>, <code>os.environ["DOOR_CODE"]</code>,
+<code>&lt;your code&gt;</code> or a type.</p>
+<p>When you <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">mask</span>, sito also looks for variables with such a name in its environment. If <code>DOOR_CODE</code> is one of them and its value has at least 7
+characters, it's taken out wherever it stands, even where no name is near:</p>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">echo 'opened with swordfish' | DOOR_CODE=swordfish sito</span>
+<span class="out">opened with [secret]</span>
+<span class="out">sito: replaced 1 secret</span>
+</code></pre><button type="button">Copy</button></figure>
+<h2 id="a-list-for-all-your-projects">A list for all your projects<a class="to" href="#a-list-for-all-your-projects" aria-label="Link to this part">#</a></h2>
+<p><code>.sito/always.txt</code> belongs to the current folder. Name another file in <code>SITO_ALWAYS</code>, and it counts everywhere, together with that one:</p>
+<figure class="code"><pre tabindex="0"><code>export SITO_ALWAYS=~/.sito-always.txt
+</code></pre><button type="button">Copy</button></figure>
+<p>A list can have up to 1,000 lines. Those that begin with <code>#</code> are comments. If a line makes no sense, <code>sito scan</code> stops and says which one it is, so
+that a typing mistake doesn't look like a clean result. <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> leaves that line out and goes on.</p>
+<h2 id="what-it-still-misses">What it still misses<a class="to" href="#what-it-still-misses" aria-label="Link to this part">#</a></h2>
+<ul>
+<li><strong>A value of one or two characters.</strong></li>
+<li><strong>A word without quotes and without a digit</strong>, as in <code>password = swordfish</code>, when you scan. In code, that's usually the name of something else. In
+  <code>PASSWORD=swordfish</code> and in a line of YAML it counts. When you <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">mask</span>, it always does.</li>
+<li><strong>A text with spaces and without a digit</strong>, such as <code>"password": "correct horse battery"</code>, when you scan. Too often it's something that a program
+  says to people. The same goes for everything that has the word <code>password</code> in it.</li>
+<li><strong>A value on the next line</strong>, unless it's called <code>value</code>, as above.</li>
+</ul><div id="notes" hidden><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="github-action.html">Before: GitHub Action</a><a href="learning.html">Next: Learning</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/always.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#start-with-your-passwords">Start with your passwords</a><a href="#a-single-line">A single line</a><a href="#let-sito-write-the-list">Let sito write the list</a><a href="#what-counts-as-the-name">What counts as the name</a><a href="#a-list-for-all-your-projects">A list for all your projects</a><a href="#what-it-still-misses">What it still misses</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

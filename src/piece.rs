@@ -10,7 +10,7 @@ const LONGEST: usize = 512;
 const CONTEXT: usize = 45;
 
 /// Words that come before secrets.
-const SECRET_WORDS: [&str; 15] = [
+pub const SECRET_WORDS: [&str; 15] = [
     "secret", "passw", "pwd", "token", "key", "auth", "cred", "bearer", "basic", "nonce", "salt",
     "sign", "private", "session", "cookie",
 ];

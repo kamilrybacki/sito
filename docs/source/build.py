@@ -23,7 +23,7 @@ MENU = [
     ("Start", ["quickstart"]),
     ("Mask secrets", ["masking", "agents"]),
     ("Scan for them", ["scan", "github-action"]),
-    ("Teach it", ["learning", "judge"]),
+    ("Correct it", ["always", "learning", "judge"]),
     ("Understand it", ["how-it-works", "what-it-finds", "benchmark", "measurements", "security"]),
     ("Look it up", ["reference", "troubleshooting", "library", "development"]),
 ]

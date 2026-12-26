@@ -21,7 +21,7 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html" aria-current="page">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="quickstart">Quickstart</h1>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html" aria-current="page">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Correct it</h2><a href="always.html">Always secret</a><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="quickstart">Quickstart</h1>
 <p>Sito can do two things:</p>
 <ul>
 <li><strong><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Mask</span></strong> secrets in a text, so that nobody gets to see them. That's for logs, and for what an agent sends to a model.</li>
@@ -78,7 +78,7 @@ worker-node-europe-west-12 used q8Zt-4nVxR2_kLw7JpYd0sHb3MfGc5Ea after 35 ms
 <p>Pour it through:</p>
 <figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito &lt; app.log</span>
 <span class="out">commit 3f786850e387550fdab836ed7e6dc881de23001b</span>
-<span class="out">DATABASE_URL=postgres://app:<span class="caught">[secret-f91c]</span>@db.internal:5432/shop</span>
+<span class="out">DATABASE_URL=postgres://app:[secret]@db.internal:5432/shop</span>
 <span class="out">"clientSecret": "<span class="caught">[secret-daa6]</span>"</span>
 <span class="out">sha256-Kd8vN2xQwR7yT5uJ3mZ1cL9pB6hF4gS0aE8iO2tY7nM= integrity ok</span>
 <span class="out">worker-node-europe-west-12 used <span class="caught">[secret-daa6]</span> after 35 ms</span>
@@ -88,9 +88,9 @@ worker-node-europe-west-12 used q8Zt-4nVxR2_kLw7JpYd0sHb3MfGc5Ea after 35 ms
 worker used it. The last line goes to stderr and isn't part of the result.</p>
 <p>In real life there's a program in front: <code>kubectl logs my-pod 2&gt;&amp;1 | sito</code>. <a href="masking.html"><span data-term="mask" aria-describedby="note-mask">Masking</span></a> has more of these.</p>
 <h2 id="scan-a-folder">Scan a folder<a class="to" href="#scan-a-folder" aria-label="Link to this part">#</a></h2>
-<p><code>sito scan</code> changes nothing. It says where the secrets are and shows the first four characters:</p>
+<p><code>sito scan</code> changes nothing. It says where the secrets are and shows how they begin:</p>
 <figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito scan</span>
-<span class="out">app.log:2: kT9v… (8 characters)</span>
+<span class="out">app.log:2: kT… (8 characters)</span>
 <span class="out">app.log:3: q8Zt… (32 characters)</span>
 <span class="out">2 secrets found</span>
 <span class="p">$ </span><span class="cmd">echo $?</span>
@@ -103,14 +103,18 @@ says what the string is. <span class="term" tabindex="0" data-term="mask" aria-d
 <figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">echo 'exec sito scan --staged' &gt; .git/hooks/pre-commit</span>
 <span class="p">$ </span><span class="cmd">chmod +x .git/hooks/pre-commit</span>
 <span class="p">$ </span><span class="cmd">git add app.log &amp;&amp; git commit --quiet --message 'Add a log'</span>
-<span class="out">app.log:2: kT9v… (8 characters)</span>
+<span class="out">app.log:2: kT… (8 characters)</span>
 <span class="out">app.log:3: q8Zt… (32 characters)</span>
 <span class="out">2 secrets found</span>
 </code></pre><button type="button">Copy</button></figure>
 <p>Git doesn't make this commit.</p>
 <h2 id="when-its-wrong">When it's wrong<a class="to" href="#when-its-wrong" aria-label="Link to this part">#</a></h2>
-<p>If a string only looks like a secret, put the comment <code>sito:allow</code> into its line. Then <code>sito scan</code> leaves the line alone.
-If the same kind of string comes up again and again, <a href="learning.html">teach it</a>.</p>
+<ul>
+<li><strong>It reports something harmless.</strong> Put the comment <code>sito:allow</code> into the line. Then <code>sito scan</code> leaves the line alone.</li>
+<li><strong>It misses a secret.</strong> Put <code>sito:secret</code> into the line. Then it's found, whatever it looks like.</li>
+</ul>
+<p>If the same kind of thing comes up again and again, run <code>sito learn</code>. It <a href="learning.html">learns from these comments</a>, so that you don't need them any more.
+To find short passwords, too, <a href="always.html#start-with-your-passwords">tell it what they're called</a>.</p>
 <h2 id="where-to-go-next">Where to go next<a class="to" href="#where-to-go-next" aria-label="Link to this part">#</a></h2>
 <ul>
 <li><a href="agents.html">Put it between your agent and your secrets</a>, so that a model never gets to see them.</li>

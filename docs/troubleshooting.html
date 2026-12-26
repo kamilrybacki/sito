@@ -21,7 +21,7 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html" aria-current="page">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="troubleshooting">Troubleshooting</h1>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Correct it</h2><a href="always.html">Always secret</a><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html" aria-current="page">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="troubleshooting">Troubleshooting</h1>
 <h2 id="nothing-is-masked">Nothing is <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masked</span><a class="to" href="#nothing-is-masked" aria-label="Link to this part">#</a></h2>
 <ul>
 <li><strong>The output goes to stderr.</strong> <code>program | sito</code> only sees stdout. Use <code>program 2&gt;&amp;1 | sito</code>.</li>
@@ -30,8 +30,8 @@
 <li><strong>It's shorter than 16 characters</strong>, or has no digit.</li>
 <li><strong>It's a UUID</strong>, or a hexadecimal string without a name.</li>
 </ul>
-<p>The sieve on the <a href="https://kamilrybacki.github.io/sito/">website</a> shows for each string why it stays. If it should have been found, say so with
-<a href="learning.html#from-your-own-examples"><code>sito learn --secret</code></a>.</p>
+<p>In all of these cases, you can write down what is <a href="always.html">always secret</a>.</p>
+<p>The sieve on the <a href="https://kamilrybacki.github.io/sito/">website</a> shows for each string why it stays.</p>
 <h2 id="too-much-is-masked-or-reported">Too much is <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masked</span> or reported<a class="to" href="#too-much-is-masked-or-reported" aria-label="Link to this part">#</a></h2>
 <p>For <code>sito scan</code>, put <code>sito:allow</code> into the line and <a href="learning.html">let it learn</a>. If you use <code>--careful</code>, leave it out.</p>
 <p>For <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span>, <a href="learning.html#from-your-own-examples">learn from the string</a> with <code>--harmless</code> and name the file in
@@ -89,12 +89,20 @@ create and approve pull requests</em>. See <a href="learning.html#on-github">Lea
 <td><code>SITO_WEIGHTS</code> names something else</td>
 </tr>
 <tr>
+<td><code>.sito/always.txt: line 3 makes no sense. …</code></td>
+<td>A name ends with <code>=</code>, the beginning of a key with <code>*</code>. If it's a secret, take it out, it doesn't belong there</td>
+</tr>
+<tr>
+<td><code>`value` can stand in front of anything …</code></td>
+<td>A name like this would find half of your project. Use one that says more, or leave the comment in the line</td>
+</tr>
+<tr>
 <td><code>the file is cut off</code></td>
 <td><code>.sito/weights.bin</code> is damaged. Take it from Git again, or delete it and run <code>sito learn</code></td>
 </tr>
 <tr>
 <td><code>there is nothing to learn from in these lines</code></td>
-<td>The string is too short, has no digit, or has a known format. See <a href="learning.html#what-it-cant-learn">what it can't learn</a></td>
+<td>The string is too short, has no digit, or has a known format, and there's no name in front of it. See <a href="learning.html#what-it-cant-learn">what it can't learn</a></td>
 </tr>
 <tr>
 <td><code>… of them can't be told from a random key</code></td>

@@ -49,7 +49,7 @@ Pour it through:
 ```console
 $ sito < app.log
 commit 3f786850e387550fdab836ed7e6dc881de23001b
-DATABASE_URL=postgres://app:[secret-f91c]@db.internal:5432/shop
+DATABASE_URL=postgres://app:[secret]@db.internal:5432/shop
 "clientSecret": "[secret-daa6]"
 sha256-Kd8vN2xQwR7yT5uJ3mZ1cL9pB6hF4gS0aE8iO2tY7nM= integrity ok
 worker-node-europe-west-12 used [secret-daa6] after 35 ms
@@ -63,11 +63,11 @@ In real life there's a program in front: `kubectl logs my-pod 2>&1 | sito`. [Mas
 
 ## Scan a folder
 
-`sito scan` changes nothing. It says where the secrets are and shows the first four characters:
+`sito scan` changes nothing. It says where the secrets are and shows how they begin:
 
 ```console
 $ sito scan
-app.log:2: kT9v… (8 characters)
+app.log:2: kT… (8 characters)
 app.log:3: q8Zt… (32 characters)
 2 secrets found
 $ echo $?
@@ -85,7 +85,7 @@ In a repository, make a hook for Git that looks at what you're about to commit:
 $ echo 'exec sito scan --staged' > .git/hooks/pre-commit
 $ chmod +x .git/hooks/pre-commit
 $ git add app.log && git commit --quiet --message 'Add a log'
-app.log:2: kT9v… (8 characters)
+app.log:2: kT… (8 characters)
 app.log:3: q8Zt… (32 characters)
 2 secrets found
 ```
@@ -94,8 +94,11 @@ Git doesn't make this commit.
 
 ## When it's wrong
 
-If a string only looks like a secret, put the comment `sito:allow` into its line. Then `sito scan` leaves the line alone.
-If the same kind of string comes up again and again, [teach it](learning.md).
+- **It reports something harmless.** Put the comment `sito:allow` into the line. Then `sito scan` leaves the line alone.
+- **It misses a secret.** Put `sito:secret` into the line. Then it's found, whatever it looks like.
+
+If the same kind of thing comes up again and again, run `sito learn`. It [learns from these comments](learning.md), so that you don't need them any more.
+To find short passwords, too, [tell it what they're called](always.md#start-with-your-passwords).
 
 ## Where to go next
 
@@ -127,16 +130,17 @@ A `|` only takes what a program writes to stdout. Error messages go past it, and
 
 ```console
 $ sh -c 'echo "cannot reach redis://:hunter2@cache" >&2' 2>&1 | sito
-cannot reach redis://:[secret-aa6f]@cache
+cannot reach redis://:[secret]@cache
 sito: replaced 1 secret
 ```
 
 ## Names
 
-A secret becomes a name such as `[secret-aa6f]`. The four characters are calculated from the secret, so the same secret has the same
+A secret becomes a name such as `[secret-d7e2]`. The four characters are calculated from the secret, so the same secret has the same
 name in every text and on every machine. You can follow a key through several logs without seeing it.
 
-Different secrets usually have different names. There are 65,536 of them, so once in a while two share one.
+Different secrets usually have different names. There are 65,536 of them, so once in a while two share one. Everything that is shorter than 16
+characters is only called `[secret]`. A PIN or a short password could be found out from the four characters, just by trying.
 
 Once sito has recognized a secret, it also takes it out of later lines where nothing says what it is:
 
@@ -177,8 +181,9 @@ exit code 4
 ## What it doesn't do
 
 - It's made for text. Bytes that aren't UTF-8 are replaced by `�`, so don't send an archive or an image through it.
-- `sito:allow` has no effect here. It's a comment for [`sito scan`](scan.md).
-- It doesn't use what a repository has [taught it](learning.md) unless you name the file in `SITO_WEIGHTS`.
+- `sito:allow` has no effect here. It's a comment for [`sito scan`](scan.md). `sito:secret` does count, and so does what is
+  [always secret](always.md) in the current folder.
+- It doesn't use the weights that a repository has [learned](learning.md) unless you name the file in `SITO_WEIGHTS`.
   [Security](security.md#weights-from-somebody-else) says why.
 
 Masking is more careful than scanning, because here a leak is worse than a word too many. [Measurements](measurements.md) has the numbers
@@ -295,6 +300,11 @@ rules under `deny` keep such files out. Add a line for each kind of file that ho
 The same settings work in `.claude/settings.json` in a repository. Everybody then needs sito, because with `onFailure` nothing works
 without it. Say so in your README.
 
+### Secrets that sito doesn't know
+
+A short password or a PIN looks like any other word. Write down [what they're called](always.md), in `.sito/always.txt` of the project. For all projects at once, write
+them into another file and name it in `SITO_ALWAYS` where you start Claude Code.
+
 ## Other agents
 
 If an agent has hooks that can change the output of a tool, but in another format, write a small script around
@@ -323,7 +333,7 @@ sito scan --skip tests/data    # leaves something out, can be repeated
 sito scan --careful            # finds more, with more false alarms
 ```
 
-Each line of the result has the file, the line, the first four characters and the length. That's enough to find the secret and not
+Each line of the result has the file, the line, up to four characters from the beginning and the length. That's enough to find the secret and not
 enough to use it. If the same secret stands somewhere else without a name, that place may be missing, so search for it before you call the
 job done.
 
@@ -398,13 +408,15 @@ $ sito scan colors.py
 For a private key, the comment belongs in the line with `BEGIN`. The rest of the line can say why, which helps whoever reads it next.
 From these comments, sito can [learn](learning.md) what your project looks like.
 
+If it misses something, put `sito:secret` into the line, or write down what is [always secret](always.md).
+
 ## In another CI
 
 Everywhere else, download the program and call it yourself. This works in every Linux job that has `curl`, `tar` and `git`:
 
 ```sh
 name=sito-x86_64-unknown-linux-musl.tar.gz
-release=https://github.com/kamilrybacki/sito/releases/download/v1.2.0
+release=https://github.com/kamilrybacki/sito/releases/download/v1.3.0
 curl -sSfLO "$release/$name"
 curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
 tar -xzf "$name" ./sito
@@ -505,13 +517,18 @@ Add the comment `sito:allow` to the line, or leave the file out with `skip`. The
 In a pull request, it uses what the other branch has learned, not what the pull request brings. So nobody can teach it to overlook
 their own change.
 
+## Missed secrets
+
+What is [always secret](always.md) in `.sito/always.txt` also counts here. That's how you make the action find passwords. The list of the other branch
+counts in every pull request, even if the pull request changes the file.
+
 ## Which version you get
 
-`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.2.0`, or the commit that belongs to it. The
+`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.3.0`, or the commit that belongs to it. The
 [releases](https://github.com/kamilrybacki/sito/releases) show it next to the tag:
 
 ```yaml
-- uses: kamilrybacki/sito@<commit> # v1.2.0
+- uses: kamilrybacki/sito@<commit> # v1.3.0
 ```
 
 The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no
@@ -519,10 +536,165 @@ finished program, it compiles one, which takes about half a minute and needs Car
 
 In a container it needs `bash`, `git` and `curl`.
 
+# Always secret
+
+Sito guesses, and it misses things: a PIN, a short password, a UUID. You can tell it what is secret, whatever it looks like. There are three ways
+to say so:
+
+| You write | Where | What it does |
+|---|---|---|
+| `sito:secret` | into a line, as a comment | the secret in this line is found |
+| `DOOR_CODE =` | into `.sito/always.txt` | whatever stands behind this name is found |
+| `acme_live_*` | into `.sito/always.txt` | whatever begins like this is found |
+
+They count when sito scans and when it masks, also in Claude Code and in the GitHub Action.
+
+## Start with your passwords
+
+By itself, sito finds few passwords that are short or made of words:
+
+```ini title="app.conf"
+db_password = "hunter2"
+door_code = "4711"
+```
+
+```console
+$ sito scan
+0 secrets found
+```
+
+That changes when you tell it what passwords are called. These four names fit most projects:
+
+```text title=".sito/always.txt"
+password =
+passwd =
+pwd =
+passphrase =
+```
+
+```console
+$ sito scan
+app.conf:1: h… (7 characters)
+1 secret found
+```
+
+In real projects, sito then finds [70% of the short passwords and words](benchmark.md#with-four-names) instead of 11%. It also raises more false
+alarms, 587 instead of 332.
+
+## A single line
+
+Put `sito:secret` into the line, in a comment. This is the opposite of [`sito:allow`](scan.md#when-its-wrong):
+
+```ini title="app.conf"
+db_password = "hunter2"
+door_code = "4711"  # sito:secret
+```
+
+```console
+$ sito scan
+app.conf:1: h… (7 characters)
+app.conf:2: 4… (4 characters)
+2 secrets found
+$ sito < app.conf
+db_password = "[secret]"
+door_code = "[secret]"  # sito:secret
+sito: replaced 2 secrets
+```
+
+If there's no name in the line, everything in front of the comment is the secret.
+
+## Let sito write the list
+
+A comment only helps where it stands. `sito learn` looks at all of them and finds out what it needs, so that it finds the same thing again without a
+comment. It teaches the [network](learning.md) if the string is one that a network can recognize. For everything else, it writes the name
+down:
+
+```console
+$ sito learn
+What stands behind these names is a secret from now on:
+  door_code
+Stored in .sito/always.txt.
+```
+
+Now the comment can go, and the secret should go, too. This also works without a comment, for something that you have seen in a log:
+
+```console
+$ echo 'wifi key: 12345678' | sito learn --secret
+What stands behind these names is a secret from now on:
+  wifi key
+Stored in .sito/always.txt.
+```
+
+**Read the list before you commit it.** It must only have names in it. Sito refuses what looks random and what stands in a value, but it can't know
+what you call things. It also refuses names such as `value` or `id`, which stand in front of anything. If a new name finds more in the same project,
+`sito learn` says where.
+
+## What counts as the name
+
+`door_code =` fits, however the name is written and whatever stands between it and the value:
+
+```text title="names.txt"
+DOOR_CODE=4711
+{"prodDoorCode": "4711", "open": true}
+open --door-code 4711 --now
+const DOOR_CODE: &str = "4711";
+<doorCode>4711</doorCode>
+https://example.com/open?door_code=4711&now=1
+- name: DOOR_CODE
+  value: "4711"
+```
+
+```console
+$ sito < names.txt
+DOOR_CODE=[secret]
+{"prodDoorCode": "[secret]", "open": true}
+open --door-code [secret] --now
+const DOOR_CODE: &str = "[secret]";
+<doorCode>[secret]</doorCode>
+https://example.com/open?door_code=[secret]&now=1
+- name: DOOR_CODE
+  value: "[secret]"
+sito: replaced 1 secret
+```
+
+`outdoor_code` and `door_codes` are other names. What only says where the value comes from stays, such as `${DOOR_CODE}`, `os.environ["DOOR_CODE"]`,
+`<your code>` or a type.
+
+When you mask, sito also looks for variables with such a name in its environment. If `DOOR_CODE` is one of them and its value has at least 7
+characters, it's taken out wherever it stands, even where no name is near:
+
+```console
+$ echo 'opened with swordfish' | DOOR_CODE=swordfish sito
+opened with [secret]
+sito: replaced 1 secret
+```
+
+## A list for all your projects
+
+`.sito/always.txt` belongs to the current folder. Name another file in `SITO_ALWAYS`, and it counts everywhere, together with that one:
+
+```sh
+export SITO_ALWAYS=~/.sito-always.txt
+```
+
+A list can have up to 1,000 lines. Those that begin with `#` are comments. If a line makes no sense, `sito scan` stops and says which one it is, so
+that a typing mistake doesn't look like a clean result. Masking leaves that line out and goes on.
+
+## What it still misses
+
+- **A value of one or two characters.**
+- **A word without quotes and without a digit**, as in `password = swordfish`, when you scan. In code, that's usually the name of something else. In
+  `PASSWORD=swordfish` and in a line of YAML it counts. When you mask, it always does.
+- **A text with spaces and without a digit**, such as `"password": "correct horse battery"`, when you scan. Too often it's something that a program
+  says to people. The same goes for everything that has the word `password` in it.
+- **A value on the next line**, unless it's called `value`, as above.
+
 # Learning
 
 Every project has strings that look like keys and aren't, and maybe a key that looks like nothing. You can teach both to sito. It
 learns on your machine, within a few seconds, and keeps the result in the folder `.sito/`.
+
+Learning is for kinds of strings. If you want sure results for one name or one line, write down what is [always secret](always.md).
 
 ## From false alarms
 
@@ -576,6 +748,12 @@ after lessons with names such as `RsaPkcs1KeyParserV2`. For each case, it got 1,
 **Before version 1.2, this was different.** Ten test vectors were enough to make sito overlook real keys. If your `.sito/weights.bin` was
 made that way, sito notices it, says so and uses the weights in the program. Run `sito learn` again.
 
+## From missed secrets
+
+Put `sito:secret` into the line of a secret that sito has missed. `sito learn` reads these comments, too. If the string has at least 16 characters, with a
+letter and a digit, the network learns what it looks like and finds similar ones. In every case, sito makes sure that it finds this name again,
+if necessary by [writing it down](always.md#let-sito-write-the-list).
+
 ## From your own examples
 
 You can also tell it directly. Pipe in a line with the string and what stands around it, because that's what it learns from:
@@ -585,7 +763,8 @@ echo 'door code = kx93mfhq20vbz71p' | sito learn --secret      # this was missed
 echo 'KEY: 5a19f3173586b4c42f84' | sito learn --harmless       # this was a false alarm
 ```
 
-A line counts as one lesson with `--secret`, where sito takes the most suspicious string in it. With `--harmless` it takes them all.
+With `--secret`, sito takes the value behind the name. If there are several names, it takes those that say password, key or the like, and asks if
+none does. With `--harmless` it takes all strings in the line.
 
 What a person says this way counts for more than a comment, and a comment counts for more than a [judge](judge.md).
 
@@ -597,10 +776,11 @@ Commit the folder `.sito/`. `sito scan` and the [action](github-action.md) use i
 |---|---|
 | `.sito/labels.csv` | what was learned and where it comes from, one line per string. It has numbers such as the length and the share of digits, not the string itself |
 | `.sito/weights.bin` | the weights of the network, 1216 bytes |
+| `.sito/always.txt` | the names of secrets that no network can learn, if there are any |
 
 `sito scan` looks for `.sito/` in the current folder, so call it at the top of the repository.
 
-Masking doesn't use it by itself, because a folder that you cloned could bring weights that let secrets through.
+Masking doesn't use the weights by itself, because a folder that you cloned could bring weights that let secrets through.
 If you trust it, name the file:
 
 ```sh
@@ -632,7 +812,8 @@ Delete the line from `.sito/labels.csv`, delete `.sito/weights.bin` and run `sit
 ## What it can't learn
 
 The network only decides about strings that have at least 16 characters, among them a letter and a digit, and no
-[known format](what-it-finds.md#known-formats). For anything else, a comment still keeps `sito scan` quiet, but it teaches nothing.
+[known format](what-it-finds.md#known-formats). For anything else, `sito:allow` still keeps `sito scan` quiet, but it teaches nothing. A secret
+of another kind needs a [name](always.md).
 
 ## On GitHub
 
@@ -828,8 +1009,8 @@ two microseconds per string.
 
 # What it finds
 
-In [real projects](benchmark.md), masking finds 88% of random keys and tokens, but only 11% of short passwords. Read
-[what gets through](#what-gets-through) before you rely on it.
+In [real projects](benchmark.md), masking finds 88% of random keys and tokens, but only 11% of short passwords, unless you
+[tell it what they're called](always.md). Read [what gets through](#what-gets-through) before you rely on it.
 
 ## Known formats
 
@@ -911,8 +1092,7 @@ picture look at the [measurements](measurements.md) on real projects.
 
 ## What gets through
 
-- **A secret with a name that says nothing.** `value: 9fKq2LxT7vRb0WmZ3nYc` stays, as the table shows. If your project does that,
-  [teach it](learning.md#from-your-own-examples), or change the name.
+- **A secret with a name that says nothing.** `value: 9fKq2LxT7vRb0WmZ3nYc` stays, as the table shows.
 - **Passwords outside of addresses that are short or made of words.** `hunter2` looks like any other word, and
   `correct-horse-battery-staple` like any other name.
 - **Strings without a digit**, or with nothing but digits, such as a PIN.
@@ -936,7 +1116,25 @@ password: correct-horse-battery-staple
 api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
 ```
 
-Use it as a safety net and not as permission to put secrets into logs.
+All of this you can [point out](always.md), and then it's found. Four names in a file are enough for most passwords:
+
+```text title=".sito/always.txt"
+password =
+passwd =
+pwd =
+passphrase =
+```
+
+```console
+$ sito < missed.txt
+value: 9fKq2LxT7vRb0WmZ3nYc
+password = [secret]
+password: [secret-6c12]
+api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
+sito: replaced 2 secrets
+```
+
+Still, use it as a safety net and not as permission to put secrets into logs.
 
 # Compared with others
 
@@ -945,7 +1143,8 @@ says where secrets are, as the others do. When it *masks*, it takes them out of 
 
 - **For random keys and tokens, it finds the most by far:** 81% in real projects when it scans, and 88% when it masks. The next best finds 52%, with eleven
   times as many false alarms.
-- **For short passwords and words, others are better.** Sito finds 11% of them, detect-secrets 59%.
+- **For short passwords and words, others are better at first.** Sito finds 11% of them, detect-secrets 59%. With [four names in a file](#with-four-names), sito finds
+  70%.
 - **It raises more alarms than the strictest ones.** Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
   sito has 332. In ordinary code, too, sito is louder than most.
 - **Two find more than one.** Next to betterleaks, sito raises what is found from 46% to 68%.
@@ -996,6 +1195,35 @@ find passwords that sito overlooks. So it's worth running two of them:
 | secretlint | 6.3% | 47.3% |
 | trufflehog | 2.1% | 47.6% |
 
+### With four names
+
+Sito can be told what is [always secret](always.md). This is what changes with the names `password`, `passwd`, `pwd` and `passphrase` in `.sito/always.txt`.
+The last two columns are from the parts below, [planted secrets](#planted-secrets) and [ordinary code](#ordinary-code):
+
+| | random strings (1,013) | short ones and words (1,116) | false alarms | planted secrets (96) | alarms in ordinary code |
+|---|---|---|---|---|---|
+| sito, scanning | 81.3% | 11.1% | 332 | 27 | 10,157 |
+| with the four names | 83.0% | 69.8% | 587 | 44 | 11,671 |
+
+That's more short passwords than any of the others finds, and more planted secrets. It isn't in the tables for all scanners, because there everybody has
+default settings. Others may also do better with settings of your own.
+
+People will also use it another way: they see something that was missed and point it out. For this test, one line with a missed secret went to
+`sito learn --secret` in every project. Which one it was, was drawn ten times, and only the name that sito wrote down counted, not what
+the network learned:
+
+| One line in each of 85 projects | that line itself | the other 1,827 missed secrets | more false alarms per project |
+|---|---|---|---|
+| found after that | 78% | 20% | 2.3 |
+
+The other 22% have no name, one that says nothing, or a value that a scan takes for code or for a text.
+
+- **This test has changed sito.** In the first run, there were 788 new false alarms, and 492 of them came from a single name, `value`. Since then,
+  `sito learn` doesn't write down names that can stand in front of anything. The rules for what is a name and what is a value were made with the projects
+  of CredData that aren't counted here.
+- **Real passwords may be harder.** Those in CredData were replaced by random letters. A scan leaves out values with the word `password` in them, and
+  texts with spaces, because they are mostly something that a program says to people.
+
 ## What others test themselves with
 
 Four of the scanners have lists in their tests of what they have to find and what they must not. Each of them says what its authors think
@@ -1038,7 +1266,8 @@ aren't quite foreign to them.
 | secretlint | 5 | 5 |
 | trufflehog | 10 | 8 |
 
-This is where sito's limit shows. If you have many files like these, let one of the others [run next to it](#together).
+This is where sito's limit shows. If you have many files like these, [tell it what passwords are called](#with-four-names), or let one of the others
+[run next to it](#together).
 
 ## Logs, and what an agent sees
 
@@ -1212,19 +1441,23 @@ to connect to any other address.
 
 ## What it writes down
 
-- `sito scan` prints the first four characters of a secret and its length.
-- Masking replaces a secret with a name made of 16 bits, such as `[secret-f91c]`.
+- `sito scan` prints the length of a secret and how it begins, a quarter of it at most and never more than four characters.
+- Masking replaces a secret with a name made of 16 bits, such as `[secret-781f]`. If it's shorter than 16 characters, the name is only `[secret]`.
 - `.sito/labels.csv` describes strings in numbers, with three digits after the point.
+- `.sito/always.txt` has names such as `DOOR_CODE`, never what stands behind them. `sito learn` leaves out names that look random, but
+  [read it](always.md#let-sito-write-the-list) before you commit it.
 - Error messages name a file or a line, never its content.
 
-For a random key, none of this helps anybody. **A weak password is different.** Somebody who has a list of common passwords can
-calculate the names of all of them and see which ones fit. If a weak password was in a log that you passed on, change it.
+For a random key, none of this helps anybody. **A long password made of words is different.** Somebody who has a list of such passwords can
+calculate the names of all of them and see which ones fit. If one was in a log that you passed on, change it. Before version 1.3, this was also true
+for short ones.
 
 ## What it doesn't protect you from
 
 Sito prevents accidents. It's no lock:
 
-- It misses about one in eight random keys and [most short passwords](what-it-finds.md#what-gets-through).
+- It misses about one in eight random keys and, unless you [tell it what they're called](always.md), [most short
+  passwords](what-it-finds.md#what-gets-through).
 - Somebody who wants to get a secret past it can encode it.
 - An [agent](agents.md#its-no-lock) can use a secret without printing it.
 - A secret that was pushed stays in the history. Replace it where it comes from.
@@ -1241,11 +1474,16 @@ anything, put them into a repository as `.sito/weights.bin`, and wait for you to
   [both rules](how-it-works.md#two-rules-that-always-hold) and find 2,400 typical keys about as well as the weights in the program. A
   network that finds nothing, or that is blind for one common shape, doesn't get through.
 
+The list of what is [always secret](always.md) is different. It can only make sito find more, so masking uses the one in the current folder without
+being told. The worst that a list from somebody else can do is to take out words that are harmless. If it's damaged, masking says so and goes on
+without the lines that make no sense.
+
 ## Pull requests from strangers
 
 Whoever opens a pull request can change any file in it. The action takes that into account:
 
 - It uses the weights of the branch that the pull request goes to, not those that it brings.
+- What is always secret on that branch counts as well. A pull request can add to the list but not take anything away from it.
 - `sito:allow` does count in a pull request. It's in plain sight, so look for it in a review.
 - The action that learns refuses to run for pull requests.
 - Settings reach the scripts as variables and never as a part of a script, so no value can become a command.
@@ -1275,7 +1513,7 @@ it for a private way to send the details.
 | `sito` | masks: copies stdin to stdout with names in place of secrets. See [Masking](masking.md) |
 | `sito scan [path ...]` | scans: lists secrets in files, folders and commits. See [Files and commits](scan.md) |
 | `sito hook` | masks for Claude Code: reads one call of a hook from stdin and answers it. See [Agents](agents.md) |
-| `sito learn [path ...]` | learns from `sito:allow` comments, and from a judge if there is one. See [Learning](learning.md) |
+| `sito learn [path ...]` | learns from the comments `sito:allow` and `sito:secret`, and from a judge if there is one. See [Learning](learning.md) |
 | `sito learn --secret` | learns that lines on stdin have a secret that was missed |
 | `sito learn --harmless` | learns that lines on stdin have none |
 | `sito help` | prints a summary |
@@ -1298,11 +1536,12 @@ it for a private way to send the details.
 | Variable | What it does |
 |---|---|
 | `SITO_WEIGHTS` | a file with learned weights, for all commands but `sito learn`. If it's empty, only the weights in the program are used. If it isn't set, `sito scan` uses `.sito/weights.bin` |
+| `SITO_ALWAYS` | a file with what is [always secret](always.md). It counts together with `.sito/always.txt` |
 | `SITO_JUDGE_URL` | a server with the chat API of OpenAI, for `sito learn` |
 | `SITO_JUDGE_MODEL` | the name of its model |
 | `SITO_JUDGE_KEY` | its key |
 
-An empty `SITO_JUDGE_…` counts as not set.
+An empty `SITO_ALWAYS` or `SITO_JUDGE_…` counts as not set. When it masks, sito also looks for [variables of your own](always.md#what-counts-as-the-name) whose names are on the list.
 
 ## Exit codes
 
@@ -1313,9 +1552,12 @@ An empty `SITO_JUDGE_…` counts as not set.
 | `sito hook` | fine, or an answer on stdout | something went wrong | the message was stopped, the reason is on stderr |
 | `sito learn` | done, also if the old weights stay | something went wrong | |
 
-## Comment
+## Comments
 
-`sito:allow` anywhere in a line keeps `sito scan` from reporting a secret that begins in this line. Masking ignores it.
+| In a line | What it does |
+|---|---|
+| `sito:allow` | keeps `sito scan` from reporting a secret that begins in this line. Masking ignores it |
+| `sito:secret` | makes the value in this line a secret, for scanning and masking. In quotes it doesn't count. If both are there, this one wins |
 
 ## Hook
 
@@ -1333,6 +1575,16 @@ An empty `SITO_JUDGE_…` counts as not set.
 |---|---|
 | `.sito/labels.csv` | what a repository has learned |
 | `.sito/weights.bin` | the weights that follow from it |
+| `.sito/always.txt` | what is always secret |
+
+### `always.txt`
+
+One entry per line, at most 1,000. Empty lines and those that begin with `#` don't count.
+
+| Line | What it finds |
+|---|---|
+| `DOOR_CODE =` | the value behind this name. At least 3 letters or digits. Case, spaces, `_`, `-` and `.` make no difference, and something may stand in front, as in `PROD_DOOR_CODE` |
+| `acme_live_*` | words that begin exactly like this, with at least 3 more characters |
 
 ### `labels.csv`
 
@@ -1364,6 +1616,8 @@ its version, sito says so and uses the ones in the program.
 | Length of a string that the network looks at | 16 to 512 characters |
 | Text in front of it that counts | 45 bytes, in the same line |
 | Password in an address | from 3 characters |
+| Value behind a name that is always secret | from 3 characters |
+| Value of a variable with such a name | from 7 characters |
 | Files in a folder | up to 5,000,000 bytes |
 | Lines that masking waits for the end of a private key | 200 |
 | Strings per run that a judge is asked about | 60 |
@@ -1379,8 +1633,9 @@ its version, sito says so and uses the ones in the program.
 - **It's shorter than 16 characters**, or has no digit.
 - **It's a UUID**, or a hexadecimal string without a name.
 
-The sieve on the [website](https://kamilrybacki.github.io/sito/) shows for each string why it stays. If it should have been found, say so with
-[`sito learn --secret`](learning.md#from-your-own-examples).
+In all of these cases, you can write down what is [always secret](always.md).
+
+The sieve on the [website](https://kamilrybacki.github.io/sito/) shows for each string why it stays.
 
 ## Too much is masked or reported
 
@@ -1427,8 +1682,10 @@ create and approve pull requests*. See [Learning on GitHub](learning.md#on-githu
 | `line 12 makes no sense` | Somebody has edited `.sito/labels.csv`. Correct the line or delete it |
 | `these weights can't be trusted: …` | The file makes sito miss things that it must not miss. Delete it, and find out where it comes from |
 | `this isn't a file with weights of sito` | `SITO_WEIGHTS` names something else |
+| `.sito/always.txt: line 3 makes no sense. …` | A name ends with `=`, the beginning of a key with `*`. If it's a secret, take it out, it doesn't belong there |
+| `` `value` can stand in front of anything … `` | A name like this would find half of your project. Use one that says more, or leave the comment in the line |
 | `the file is cut off` | `.sito/weights.bin` is damaged. Take it from Git again, or delete it and run `sito learn` |
-| `there is nothing to learn from in these lines` | The string is too short, has no digit, or has a known format. See [what it can't learn](learning.md#what-it-cant-learn) |
+| `there is nothing to learn from in these lines` | The string is too short, has no digit, or has a known format, and there's no name in front of it. See [what it can't learn](learning.md#what-it-cant-learn) |
 | `… of them can't be told from a random key` | These strings look like real keys, so sito [doesn't learn them](learning.md#what-it-refuses-to-learn). Keep the comments |
 | `The old weights stay: …` | Your lessons contradict each other or what sito knows. Look for a wrong line in `.sito/labels.csv` |
 | `SITO_JUDGE_URL needs SITO_JUDGE_MODEL, too` | Set both or none |
@@ -1450,7 +1707,7 @@ Everything the program does is also a library. Add it to your `Cargo.toml`:
 sito = { git = "https://github.com/kamilrybacki/sito" }
 ```
 
-It isn't on crates.io. For a fixed version, add `tag = "v1.2.0"`.
+It isn't on crates.io. For a fixed version, add `tag = "v1.3.0"`.
 
 ## Take secrets out
 
@@ -1492,13 +1749,30 @@ assert_eq!(clean, r#"{"stdout": "ok\nAPI_KEY=[secret-781f]\n"}"#);
 scanning.
 
 ```rust
+use sito::always::Always;
 use sito::clean::{SURE, find};
 use sito::weights::Guesser;
 
 let text = "id = 42\ntoken = \"9fKq2LxT7vRb0WmZ3nYc\"\n";
-let found = find(text, false, SURE, &Guesser::default());
+let found = find(text, false, SURE, &Guesser::default(), &Always::default());
 
 assert_eq!(&text[found[0].clone()], "9fKq2LxT7vRb0WmZ3nYc");
+```
+
+## With names of your own
+
+`Always` is the list of what is [always secret](always.md). `parse` also returns which lines made no sense:
+
+```rust
+use sito::always::Always;
+use sito::clean::{CAREFUL, Cleaner};
+use sito::weights::Guesser;
+
+let (always, wrong) = Always::parse("DOOR_CODE =\nacme_live_*\n");
+assert!(wrong.is_empty());
+
+let mut cleaner = Cleaner::new(CAREFUL, Guesser::default(), always);
+assert_eq!(cleaner.clean("door code: 4711", false), "door code: [secret]");
 ```
 
 ## With learned weights
@@ -1508,11 +1782,13 @@ another version of sito.
 
 ```rust,no_run
 use std::path::Path;
+use sito::always::Always;
 use sito::clean::{CAREFUL, Cleaner};
 use sito::weights::Guesser;
 
 let learned = Guesser::load(Path::new(".sito/weights.bin"))?;
-let mut cleaner = Cleaner::new(CAREFUL, learned.unwrap_or_default());
+let (always, _) = Always::load(Path::new(".sito/always.txt"))?;
+let mut cleaner = Cleaner::new(CAREFUL, learned.unwrap_or_default(), always);
 # Ok::<(), String>(())
 ```
 
@@ -1551,7 +1827,8 @@ cargo run -- scan examples
 | [`src/known.rs`](../../src/known.rs) | secrets with a known format |
 | [`src/piece.rs`](../../src/piece.rs) | cuts text into strings and describes them in 16 numbers |
 | [`src/guess.rs`](../../src/guess.rs) | the network, its cases and its rules |
-| [`src/clean.rs`](../../src/clean.rs) | puts the three together and masks what they find |
+| [`src/always.rs`](../../src/always.rs) | what is secret because somebody said so |
+| [`src/clean.rs`](../../src/clean.rs) | puts the four together and masks what they find |
 | [`src/scan.rs`](../../src/scan.rs) | files, folders and commits |
 | [`src/hook.rs`](../../src/hook.rs) | the format of Claude Code |
 | [`src/learn.rs`](../../src/learn.rs) | learning, and what new weights have to pass |

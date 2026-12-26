@@ -49,7 +49,7 @@ Pour it through:
 ```console
 $ sito < app.log
 commit 3f786850e387550fdab836ed7e6dc881de23001b
-DATABASE_URL=postgres://app:[secret-f91c]@db.internal:5432/shop
+DATABASE_URL=postgres://app:[secret]@db.internal:5432/shop
 "clientSecret": "[secret-daa6]"
 sha256-Kd8vN2xQwR7yT5uJ3mZ1cL9pB6hF4gS0aE8iO2tY7nM= integrity ok
 worker-node-europe-west-12 used [secret-daa6] after 35 ms
@@ -63,11 +63,11 @@ In real life there's a program in front: `kubectl logs my-pod 2>&1 | sito`. [Mas
 
 ## Scan a folder
 
-`sito scan` changes nothing. It says where the secrets are and shows the first four characters:
+`sito scan` changes nothing. It says where the secrets are and shows how they begin:
 
 ```console
 $ sito scan
-app.log:2: kT9v… (8 characters)
+app.log:2: kT… (8 characters)
 app.log:3: q8Zt… (32 characters)
 2 secrets found
 $ echo $?
@@ -87,7 +87,7 @@ In a repository, make a hook for Git that looks at what you're about to commit:
 $ echo 'exec sito scan --staged' > .git/hooks/pre-commit
 $ chmod +x .git/hooks/pre-commit
 $ git add app.log && git commit --quiet --message 'Add a log'
-app.log:2: kT9v… (8 characters)
+app.log:2: kT… (8 characters)
 app.log:3: q8Zt… (32 characters)
 2 secrets found
 ```
@@ -96,8 +96,11 @@ Git doesn't make this commit.
 
 ## When it's wrong
 
-If a string only looks like a secret, put the comment `sito:allow` into its line. Then `sito scan` leaves the line alone.
-If the same kind of string comes up again and again, [teach it](learning.md).
+- **It reports something harmless.** Put the comment `sito:allow` into the line. Then `sito scan` leaves the line alone.
+- **It misses a secret.** Put `sito:secret` into the line. Then it's found, whatever it looks like.
+
+If the same kind of thing comes up again and again, run `sito learn`. It [learns from these comments](learning.md), so that you don't need them any more.
+To find short passwords, too, [tell it what they're called](always.md#start-with-your-passwords).
 
 ## Where to go next
 

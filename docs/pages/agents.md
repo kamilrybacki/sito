@@ -109,6 +109,11 @@ rules under `deny` keep such files out. Add a line for each kind of file that ho
 The same settings work in `.claude/settings.json` in a repository. Everybody then needs sito, because with `onFailure` nothing works
 without it. Say so in your README.
 
+### Secrets that sito doesn't know
+
+A short password or a PIN looks like any other word. Write down [what they're called](always.md), in `.sito/always.txt` of the project. For all projects at once, write
+them into another file and name it in `SITO_ALWAYS` where you start Claude Code.
+
 ## Other agents
 
 If an agent has hooks that can change the output of a tool, but in another format, write a small script around

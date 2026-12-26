@@ -21,13 +21,14 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html" aria-current="page">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="compared-with-others">Compared with others</h1>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Correct it</h2><a href="always.html">Always secret</a><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html" aria-current="page">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="compared-with-others">Compared with others</h1>
 <p>Sito and eight other scanners on public data that anybody can download. Sito is in it twice, because it does two things. When it <em><span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scans</span></em>, it
 says where secrets are, as the others do. When it <em><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span></em>, it takes them out of a text, and is more careful. In short:</p>
 <ul>
 <li><strong>For random keys and tokens, it finds the most by far:</strong> 81% in real projects when it <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scans</span>, and 88% when it <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span>. The next best finds 52%, with eleven
   times as many false alarms.</li>
-<li><strong>For short passwords and words, others are better.</strong> Sito finds 11% of them, detect-secrets 59%.</li>
+<li><strong>For short passwords and words, others are better at first.</strong> Sito finds 11% of them, detect-secrets 59%. With <a href="#with-four-names">four names in a file</a>, sito finds
+  70%.</li>
 <li><strong>It raises more alarms than the strictest ones.</strong> Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
   sito has 332. In ordinary code, too, sito is louder than most.</li>
 <li><strong>Two find more than one.</strong> Next to betterleaks, sito raises what is found from 46% to 68%.</li>
@@ -209,6 +210,70 @@ find passwords that sito overlooks. So it's worth running two of them:</p>
 </tr>
 </tbody>
 </table></div>
+<h3 id="with-four-names">With four names<a class="to" href="#with-four-names" aria-label="Link to this part">#</a></h3>
+<p>Sito can be told what is <a href="always.html">always secret</a>. This is what changes with the names <code>password</code>, <code>passwd</code>, <code>pwd</code> and <code>passphrase</code> in <code>.sito/always.txt</code>.
+The last two columns are from the parts below, <a href="#planted-secrets">planted secrets</a> and <a href="#ordinary-code">ordinary code</a>:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th></th>
+<th>random strings (1,013)</th>
+<th>short ones and words (1,116)</th>
+<th>false alarms</th>
+<th>planted secrets (96)</th>
+<th>alarms in ordinary code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sito, <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span></td>
+<td>81.3%</td>
+<td>11.1%</td>
+<td>332</td>
+<td>27</td>
+<td>10,157</td>
+</tr>
+<tr>
+<td>with the four names</td>
+<td>83.0%</td>
+<td>69.8%</td>
+<td>587</td>
+<td>44</td>
+<td>11,671</td>
+</tr>
+</tbody>
+</table></div>
+<p>That's more short passwords than any of the others finds, and more planted secrets. It isn't in the tables for all scanners, because there everybody has
+default settings. Others may also do better with settings of your own.</p>
+<p>People will also use it another way: they see something that was missed and point it out. For this test, one line with a missed secret went to
+<code>sito learn --secret</code> in every project. Which one it was, was drawn ten times, and only the name that sito wrote down counted, not what
+the network learned:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th>One line in each of 85 projects</th>
+<th>that line itself</th>
+<th>the other 1,827 missed secrets</th>
+<th>more false alarms per project</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>found after that</td>
+<td>78%</td>
+<td>20%</td>
+<td>2.3</td>
+</tr>
+</tbody>
+</table></div>
+<p>The other 22% have no name, one that says nothing, or a value that a scan takes for code or for a text.</p>
+<ul>
+<li><strong>This test has changed sito.</strong> In the first run, there were 788 new false alarms, and 492 of them came from a single name, <code>value</code>. Since then,
+  <code>sito learn</code> doesn't write down names that can stand in front of anything. The rules for what is a name and what is a value were made with the projects
+  of CredData that aren't counted here.</li>
+<li><strong>Real passwords may be harder.</strong> Those in CredData were replaced by random letters. A scan leaves out values with the word <code>password</code> in them, and
+  texts with spaces, because they are mostly something that a program says to people.</li>
+</ul>
 <h2 id="what-others-test-themselves-with">What others test themselves with<a class="to" href="#what-others-test-themselves-with" aria-label="Link to this part">#</a></h2>
 <p>Four of the scanners have lists in their tests of what they have to find and what they must not. Each of them says what its authors think
 matters. This is how much every scanner finds in the lists of the others:</p>
@@ -385,7 +450,8 @@ aren't quite foreign to them.</p>
 </tr>
 </tbody>
 </table></div>
-<p>This is where sito's limit shows. If you have many files like these, let one of the others <a href="#together">run next to it</a>.</p>
+<p>This is where sito's limit shows. If you have many files like these, <a href="#with-four-names">tell it what passwords are called</a>, or let one of the others
+<a href="#together">run next to it</a>.</p>
 <h2 id="logs-and-what-an-agent-sees">Logs, and what an agent sees<a class="to" href="#logs-and-what-an-agent-sees" aria-label="Link to this part">#</a></h2>
 <p>Here is hardly a secret, so whatever is reported is in the way. The number behind each kind says how many lines there are. The logs are from
 <a href="https://github.com/logpai/loghub">Loghub</a>, the answers of tools from <a href="https://github.com/SWE-agent/SWE-agent">SWE-agent</a>,
@@ -599,7 +665,7 @@ TOOLS=/tmp/bench/tools python3 bench/bench.py /tmp/bench/data /path/to/CredData
 python3 bench/tables.py
 </code></pre><button type="button">Copy</button></figure>
 <p><a href="measurements.html#repeat-it">Measurements</a> says how to get CredData. <code>bench/README.md</code> says where the other scanners have to be. It takes about two
-hours, most of it for detect-secrets.</p><div id="notes" hidden><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="what-it-finds.html">Before: What it finds</a><a href="measurements.html">Next: Measurements</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/benchmark.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#real-projects">Real projects</a><a class="in" href="#together">Together</a><a href="#what-others-test-themselves-with">What others test themselves with</a><a href="#planted-secrets">Planted secrets</a><a href="#logs-and-what-an-agent-sees">Logs, and what an agent sees</a><a href="#ordinary-code">Ordinary code</a><a href="#the-rules">The rules</a></nav></div></div>
+hours, most of it for detect-secrets.</p><div id="notes" hidden><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="what-it-finds.html">Before: What it finds</a><a href="measurements.html">Next: Measurements</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/benchmark.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#real-projects">Real projects</a><a class="in" href="#together">Together</a><a class="in" href="#with-four-names">With four names</a><a href="#what-others-test-themselves-with">What others test themselves with</a><a href="#planted-secrets">Planted secrets</a><a href="#logs-and-what-an-agent-sees">Logs, and what an agent sees</a><a href="#ordinary-code">Ordinary code</a><a href="#the-rules">The rules</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

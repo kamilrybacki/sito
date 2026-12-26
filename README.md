@@ -10,13 +10,13 @@ kubectl logs my-pod 2>&1 | sito
 
 ```text
 commit 3f786850e387550fdab836ed7e6dc881de23001b
-DATABASE_URL=postgres://app:[secret-f91c]@db.internal:5432/shop
+DATABASE_URL=postgres://app:[secret]@db.internal:5432/shop
 "clientSecret": "[secret-daa6]"
 sha256-Kd8vN2xQwR7yT5uJ3mZ1cL9pB6hF4gS0aE8iO2tY7nM= integrity ok
 worker-node-europe-west-12 used [secret-daa6] after 35 ms
 ```
 
-The commit and the checksum stay. The same secret always gets the same name, even in another text, so whoever reads it can still tell
+The commit and the checksum stay. The same key always gets the same name, even in another text, so whoever reads it can still tell
 that the worker used the client secret. Nothing leaves your machine.
 
 **[Try it in your browser](https://kamilrybacki.github.io/sito/)**, or read the [documentation](docs/pages/quickstart.md).
@@ -41,8 +41,11 @@ The [releases](https://github.com/kamilrybacki/sito/releases) have finished prog
 - [Files and commits](docs/pages/scan.md): `sito scan`, or `sito scan --staged` before every commit
 - [Every pull request](docs/pages/github-action.md): `- uses: kamilrybacki/sito@v1`. It needs no account and no token, and only looks at what's new
 
-If a string only looks like a secret, put the comment `sito:allow` into its line. Sito can also
-[learn from your repository](docs/pages/learning.md), if you want with a [language model as judge](docs/pages/judge.md).
+**Correct** it when it's wrong:
+
+- [It misses something](docs/pages/always.md): put the comment `sito:secret` into the line, or a name such as `DB_PASSWORD =` into `.sito/always.txt`
+- It reports something harmless: put the comment `sito:allow` into the line
+- [It should know that by itself](docs/pages/learning.md): `sito learn` learns from these comments, if you want with a [language model as judge](docs/pages/judge.md)
 
 **A secret that was pushed is no longer one.** Replace it where it comes from. Deleting the line isn't enough, because it stays in the
 history.
@@ -64,10 +67,10 @@ in them:
 | [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1 | 45.6% | 50 |
 | [betterleaks](https://github.com/betterleaks/betterleaks) 2.0.3 | 43.5% | 282 |
 
-For short passwords, others are better: sito finds 11% of them, detect-secrets 59%. Together they find more than either of them. [Compared with others](docs/pages/benchmark.md) has eight
-scanners, more data and everything that's needed to repeat it.
+Of short passwords, sito only finds 11% by itself, and detect-secrets 59%. Once you [tell it what they're called](docs/pages/always.md#start-with-your-passwords), it's 70%, with 587 false alarms.
+[Compared with others](docs/pages/benchmark.md) has eight scanners, more data and everything that's needed to repeat it.
 
-**It misses about one in eight random keys, and most short passwords.** A key with a name that says nothing and a UUID stay in the text,
+**It misses about one in eight random keys, and most short passwords that you don't point out.** A key with a name that says nothing and a UUID stay in the text,
 too. Read
 [what gets through](docs/pages/what-it-finds.md#what-gets-through) before you rely on it.
 
