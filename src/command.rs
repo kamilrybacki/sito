@@ -468,7 +468,7 @@ fn sticks(argument: &str, option: &str, near: bool) -> Option<usize> {
     if option.starts_with("--") {
         rest.starts_with('=').then(|| option.len() + 1)
     } else {
-        (near && !rest.is_empty()).then(|| option.len())
+        (near && !rest.is_empty()).then_some(option.len())
     }
 }
 
