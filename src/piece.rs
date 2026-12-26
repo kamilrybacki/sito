@@ -162,6 +162,19 @@ fn names_a_hash(name: &str, piece: &[u8]) -> bool {
     built || HASHES.iter().any(|hash| name.ends_with(hash)) || HASHES.iter().any(tagged)
 }
 
+/// `gift_card_3481935`, `blk_6285161494041403917`: words and numbers with a line between them. Services
+/// name things that way, and in keys letters and digits stand side by side.
+fn is_words_and_numbers(piece: &[u8]) -> bool {
+    let is_word = |part: &[u8]| {
+        let (first, rest) = part.split_at(1);
+        let small = rest.iter().all(u8::is_ascii_lowercase) && first[0].is_ascii_alphabetic();
+        small || part.iter().all(u8::is_ascii_uppercase)
+    };
+    let mut parts = (piece.split(|byte| matches!(byte, b'_' | b'-'))).filter(|p| !p.is_empty());
+    piece.contains(&b'_') | piece.contains(&b'-')
+        && parts.all(|part| part.iter().all(u8::is_ascii_digit) || is_word(part))
+}
+
 /// What a piece and the text before it look like. Shares are between 0 and 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
@@ -201,6 +214,8 @@ pub struct Look {
     pub in_header: bool,
     /// `sha256=` or something like it stands right in front, or a build tool added a hash to a name.
     pub names_a_hash: bool,
+    /// Consists of words and numbers with `_` or `-` between them.
+    pub words_and_numbers: bool,
 }
 
 impl Look {
@@ -208,6 +223,11 @@ impl Look {
     pub fn is_checksum(&self) -> bool {
         let called = self.names_a_hash || self.hex && self.length >= 32.0 && self.called_public;
         called && !self.called_secret
+    }
+
+    /// An identifier such as `gift_card_3481935`. It could still be a password, if it's called one.
+    pub fn is_identifier(&self) -> bool {
+        self.words_and_numbers && !self.called_secret
     }
 
     /// What follows `Bearer` or `Basic` is one by definition, unless it's a sentence about them.
@@ -276,6 +296,7 @@ impl Look {
             quoted: bare.len() < before.len(),
             assigned: bare.trim_end().ends_with(['=', ':']),
             names_a_hash: names_a_hash(name, content),
+            words_and_numbers: is_words_and_numbers(content),
             in_header: before.ends_with("bearer ") || before.ends_with("basic "),
         }
     }
@@ -365,6 +386,18 @@ mod tests {
             "secret sha256=q84AkdgGIceORrH5K3I11-o4lERel4Sp6eVoJoE1cNc,39"
         ));
         assert!(!checksum("token: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b"));
+    }
+
+    #[test]
+    fn identifiers_are_words_and_numbers() {
+        let identifier = |text: &str| Look::at(text, &pieces(text, false)[0]).is_identifier();
+        assert!(identifier("\"payment\": \"gift_card_3481935\""));
+        assert!(identifier("deleted blk_6285161494041403917"));
+        assert!(identifier("task attempt_201706092018_0024_m_000000_970"));
+        assert!(identifier("on WORKER-NODE-0042-EUROPE"));
+        assert!(!identifier("password: summer_vacation_2024"));
+        assert!(!identifier("got 9fKq2LxT-7vRb0WmZ_3nYc"));
+        assert!(!identifier("got KxQzWvBn_1234567890"));
     }
 
     #[test]

@@ -133,7 +133,7 @@ mod tests {
         for key in [
             "// KEY: 5a19f3173586b4c42f8412f4d5a786531b3231753e9e00998aec12fda8df10e4",
             "password: \"3f786850e387550fdab836ed7e6dc881\"",
-            "token = '9fKq2LxT7vRb0WmZ3nYc'",
+            "token = 'itMkRdkYyzKDxbT78PwwQPhowFYFbYAG'",
         ] {
             assert!(typical.is_alike(&look(key)), "{key}");
         }

@@ -123,9 +123,11 @@ fn strings(text: &str) -> Vec<Mark> {
     };
     for place in pieces(text, false) {
         if free(&place, &marks) {
-            let why = match is_public(&text[place.clone()]) {
-                true => "public key",
-                false => "checksum",
+            let look = Look::at(text, &place);
+            let why = match (is_public(&text[place.clone()]), look.is_identifier()) {
+                (true, _) => "public key",
+                (_, true) => "identifier",
+                _ => "checksum",
             };
             marks.push(settled(place, false, why));
         }
@@ -216,7 +218,7 @@ worker-node-europe-west-12 is up";
             "again",
             "header",
             "private key",
-            "network",
+            "identifier",
         ];
         assert_eq!(whys, expected);
     }

@@ -25,7 +25,7 @@ pub fn questions(text: &str, escaped: bool) -> Vec<(Range<usize>, Look)> {
     };
     (pieces(text, escaped).into_iter().filter(open))
         .map(|piece| (piece.clone(), Look::at(text, &piece)))
-        .filter(|(_, look)| !look.is_checksum())
+        .filter(|(_, look)| !look.is_checksum() && !look.is_identifier())
         .collect()
 }
 

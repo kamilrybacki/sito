@@ -180,6 +180,7 @@ const REASONS = {
   'private key': () => 'It says that it’s a private key. It goes as a whole, from the first line to the last.',
   again: () => 'Nothing around it says what it is. But sito has seen the same string in another place, where something does.',
   checksum: () => 'What stands in front of it says that it’s a checksum or a commit. The network isn’t asked.',
+  identifier: () => 'It consists of words and numbers with a line between them, as identifiers do. The network isn’t asked.',
   certificate: () => 'Certificates look like private keys but are public.',
   'public key': () => 'This is a public key of NATS. It looks as random as a secret one.',
 };

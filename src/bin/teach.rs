@@ -2,6 +2,8 @@
 //!
 //! `teach labels <CredData>` prints labels as CSV for `cargo kintsugi label is_secret -`.
 //! `teach measure <CredData>` tries projects that weren't used for that.
+//! `teach lessons <folder>` lets it learn from false alarms in a folder with packages of source code, and
+//! counts what that does to the other packages.
 //! `teach places <CredData>` lists what it was measured on and what `sito` makes of it, one string per
 //! line, to compare it with other scanners.
 
@@ -13,12 +15,16 @@ use std::path::Path;
 use std::sync::OnceLock;
 use std::time::Instant;
 
+use compiler::domain::Rng;
 use kintsugi::domain::{Condition, FeatureKind};
 use kintsugi::encoding::{FeatureEncode, natural};
 use sito::clean::{CAREFUL, SURE, questions};
 use sito::guess::is_secret;
 use sito::known::known;
+use sito::learn::{Lesson, Notebook, Outcome, Source, built_in, train};
 use sito::piece::{Look, pieces};
+use sito::scan::Scan;
+use sito::typical::Typical;
 use sito::weights::Guesser;
 
 /// Made-up labels for every law.
@@ -350,11 +356,83 @@ fn measure(data: &Path) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// Learns from random false alarms, and counts how many there are before and after in all packages that the
+/// lessons didn't come from.
+fn lessons(folder: &str) -> Result<(), Box<dyn Error>> {
+    const TRIES: usize = 8;
+    let own = Guesser::default();
+    let (mut packages, mut strings) = (Vec::<String>::new(), Vec::new());
+    let arguments = [folder];
+    Scan::parse(&arguments)?.texts(|name, text| {
+        let package = name[folder.len()..].trim_start_matches('/');
+        // Two versions of a package are nearly the same.
+        let package = package.split('/').next().unwrap_or_default();
+        let package = package.rsplit_once('-').map_or(package, |(name, _)| name);
+        if packages.last().is_none_or(|last| last != package) {
+            packages.push(package.to_owned());
+        }
+        for (_, look) in questions(text, false) {
+            strings.push((packages.len() - 1, look));
+        }
+    })?;
+    let typical = Typical::default();
+    let numbers = |look: &Look| natural(look).into_iter().collect::<Vec<_>>();
+    let alarms: Vec<_> = (strings.iter())
+        .filter(|(_, look)| own.chance(*look) >= SURE && !typical.is_alike(&numbers(look)))
+        .collect();
+    println!("{} strings, {} false alarms", strings.len(), alarms.len());
+    println!("lessons  learned  scan, median and worst  pipe, median and worst");
+    let mut rng = Rng::seeded(11);
+    for count in [1, 3, 9, 25] {
+        let (mut learned, mut changes) = (0, [vec![], vec![]]);
+        for _ in 0..TRIES {
+            let picked: Vec<_> = (0..count)
+                .map(|_| alarms[rng.below(alarms.len())])
+                .collect();
+            let used: HashSet<_> = (picked.iter()).map(|(from, _)| &packages[*from]).collect();
+            let mut notebook = Notebook::default();
+            for (_, look) in &picked {
+                notebook.add(Lesson {
+                    source: Source::Comment,
+                    place: String::new(),
+                    look: numbers(look),
+                    secret: false,
+                });
+            }
+            let Outcome::Better {
+                weights, lessons, ..
+            } = train(&notebook, &built_in(), &typical)
+            else {
+                continue;
+            };
+            learned += 100 * lessons[1].right / lessons[1].of;
+            let new = Guesser::with(weights);
+            for (changes, sure) in changes.iter_mut().zip([SURE, CAREFUL]) {
+                let reported = |guesser: &Guesser| {
+                    let others = strings
+                        .iter()
+                        .filter(|(p, _)| !used.contains(&packages[*p]));
+                    others.filter(|(_, l)| guesser.chance(*l) >= sure).count() as f32
+                };
+                changes.push(reported(&new) / reported(&own));
+            }
+        }
+        let [scan, pipe] = changes.map(|mut changes| {
+            changes.sort_by(f32::total_cmp);
+            let (median, worst) = (changes[changes.len() / 2], changes[changes.len() - 1]);
+            format!("x{median:.2} x{worst:.2}")
+        });
+        println!("{count:7}  {:6}%  {scan:22}  {pipe}", learned / TRIES);
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     match arguments.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["labels", data] => labels(Path::new(data)),
         ["measure", data] => measure(Path::new(data)),
+        ["lessons", folder] => lessons(folder),
         ["places", data] => {
             for sample in unseen(Path::new(data))? {
                 let answer = |yes| if yes { "secret" } else { "other" };
@@ -363,6 +441,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             Ok(())
         }
-        _ => Err("usage: teach labels|measure|places <folder of CredData>".into()),
+        _ => Err("usage: teach labels|measure|places <CredData>, or teach lessons <folder>".into()),
     }
 }
