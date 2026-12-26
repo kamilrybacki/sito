@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Learning: sito</title>
+<meta name="description" content="Every project has strings that look like keys and aren&#x27;t, and maybe a key that looks like nothing. You can teach both to sito. It learns on your machine, within a few seconds, and keeps the result in the folder .sito/ .">
+<meta property="og:title" content="Learning: sito">
+<meta property="og:description" content="Every project has strings that look like keys and aren&#x27;t, and maybe a key that looks like nothing. You can teach both to sito. It learns on your machine, within a few seconds, and keeps the result in the folder .sito/ .">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html" aria-current="page">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="learning">Learning</h1>
+<p>Every project has strings that look like keys and aren't, and maybe a key that looks like nothing. You can teach both to sito. It
+learns on your machine, within a few seconds, and keeps the result in the folder <code>.sito/</code>.</p>
+<h2 id="from-false-alarms">From false alarms<a class="to" href="#from-false-alarms" aria-label="Link to this part">#</a></h2>
+<p>Mark the lines with <code>sito:allow</code>, then let it learn from all of them:</p>
+<figure class="code"><figcaption>tests/vectors.rs</figcaption><pre tabindex="0"><code>const KEY: &amp;str = "3f786850e387550fdab836ed7e6dc881"; <span class="c">// sito:allow, from the standard</span>
+const KEY_2: &amp;str = "9a0364b9e99bb480dd25e1f0284c8555"; <span class="c">// sito:allow</span>
+const KEY_3: &amp;str = "1121cfccd5913f0a63fec40a6ffd44ea"; <span class="c">// sito:allow</span>
+</code></pre><button type="button">Copy</button></figure>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito learn</span>
+<span class="out">3 new strings from `sito:allow` comments.</span>
+<span class="out">3 strings known in total.</span>
+<span class="out">New weights get 3 of 3 right, before it was 0.</span>
+<span class="out">On other strings it's 96.2% right, before 97.0%.</span>
+<span class="out">Stored in .sito/weights.bin.</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>The more examples it has seen, the more similar strings it leaves alone without a comment.</p>
+<h2 id="it-learns-a-shape-not-a-name">It learns a shape, not a name<a class="to" href="#it-learns-a-shape-not-a-name" aria-label="Link to this part">#</a></h2>
+<p><strong>Read this before you teach it that something is harmless.</strong> Sito only sees the <a href="how-it-works.html#3-the-network">16 numbers</a>. For it,
+<code>KEY: &amp;str = "3f78…"</code> and <code>password: "3f78…"</code> are the same: a word that hints at a secret, a quote, and 32 hexadecimal digits. If it learns
+to overlook one, it overlooks the other.</p>
+<p>This is what <code>sito scan</code> still reports after it has learned from lines like those above. For each case, it got 1,000 new random
+strings, ten times:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th>Lessons</th>
+<th><code>KEY: &amp;str = "4f…"</code></th>
+<th><code>password: "4f…"</code></th>
+<th><code>api_key=4f…</code></th>
+<th><code>password: "x7Kq…"</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>88%</td>
+<td>87%</td>
+<td>100%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>1</td>
+<td>82%</td>
+<td>82%</td>
+<td>100%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>3</td>
+<td>35%</td>
+<td>34%</td>
+<td>100%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1%</td>
+<td>1%</td>
+<td>99%</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>30</td>
+<td>1%</td>
+<td>0%</td>
+<td>99%</td>
+<td>100%</td>
+</tr>
+</tbody>
+</table></div>
+<p>After ten lessons the test vectors are quiet, and so is a real password of the same shape. Other shapes are found as before. So ask
+yourself whether a real secret in your project could look like this.</p>
+<ul>
+<li><strong>If not</strong>, let it learn.</li>
+<li><strong>If it could</strong>, keep the comments, or leave the files out when you scan. To keep sito from learning from them, leave them out there, too:
+  <code>sito learn --skip tests/vectors.rs</code>.</li>
+</ul>
+<h2 id="from-your-own-examples">From your own examples<a class="to" href="#from-your-own-examples" aria-label="Link to this part">#</a></h2>
+<p>You can also tell it directly. Pipe in a line with the string and what stands around it, because that's what it learns from:</p>
+<figure class="code"><pre tabindex="0"><code>echo 'door code = kx93mfhq20vbz71p' | sito learn --secret      <span class="c"># this was missed</span>
+echo 'KEY: 5a19f3173586b4c42f84' | sito learn --harmless       <span class="c"># this was a false alarm</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>A line counts as one lesson with <code>--secret</code>, where sito takes the most suspicious string in it. With <code>--harmless</code> it takes them all.</p>
+<p>What a person says this way counts for more than a comment, and a comment counts for more than a <a href="judge.html">judge</a>.</p>
+<h2 id="keep-the-result">Keep the result<a class="to" href="#keep-the-result" aria-label="Link to this part">#</a></h2>
+<p>Commit the folder <code>.sito/</code>. <code>sito scan</code> and the <a href="github-action.html">action</a> use it from then on.</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>File</th>
+<th>What's in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.sito/labels.csv</code></td>
+<td>what was learned and where it comes from, one line per string. It has numbers such as the length and the share of digits, not the string itself</td>
+</tr>
+<tr>
+<td><code>.sito/weights.bin</code></td>
+<td>the weights of the network, 1216 bytes</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>sito scan</code> looks for <code>.sito/</code> in the current folder, so call it at the top of the repository.</p>
+<p>The pipe and the hook don't use it by themselves, because a folder that you cloned could bring weights that let secrets through.
+If you trust it, name the file:</p>
+<figure class="code"><pre tabindex="0"><code>export SITO_WEIGHTS=.sito/weights.bin
+</code></pre><button type="button">Copy</button></figure>
+<h2 id="what-new-weights-have-to-pass">What new weights have to pass<a class="to" href="#what-new-weights-have-to-pass" aria-label="Link to this part">#</a></h2>
+<p>A few wrong lessons must not make sito blind. New weights are only stored if they</p>
+<ul>
+<li>get more of your strings right than the ones before,</li>
+<li>pass all of sito's own cases,</li>
+<li>keep <a href="how-it-works.html#two-rules-that-always-hold">both rules</a> for every possible input, and</li>
+<li>lose at most one percentage point on strings that you never mentioned.</li>
+</ul>
+<p>If they don't, the old ones stay and <code>sito learn</code> says so. The labels are kept, so the next lesson may help.</p>
+<p>These checks catch weights that are broken in general. They don't notice if sito becomes blind for
+<a href="#it-learns-a-shape-not-a-name">one shape</a>.</p>
+<p>Every time weights are read from a file, sito checks the cases and the rules again.</p>
+<h2 id="take-something-back">Take something back<a class="to" href="#take-something-back" aria-label="Link to this part">#</a></h2>
+<p>Delete the line from <code>.sito/labels.csv</code>, delete <code>.sito/weights.bin</code> and run <code>sito learn</code> again. To start over, delete the folder.</p>
+<p><strong>Look at new lines that say <code>no</code> before you merge them.</strong> They say what sito will overlook.</p>
+<h2 id="what-it-cant-learn">What it can't learn<a class="to" href="#what-it-cant-learn" aria-label="Link to this part">#</a></h2>
+<p>The network only decides about strings that have at least 16 characters, among them a letter and a digit, and no
+<a href="what-it-finds.html#known-formats">known format</a>. For anything else, a comment still keeps <code>sito scan</code> quiet, but it teaches nothing.</p>
+<h2 id="on-github">On GitHub<a class="to" href="#on-github" aria-label="Link to this part">#</a></h2>
+<p>This learns from new comments after each push to <code>main</code> and opens a pull request with the result:</p>
+<figure class="code"><figcaption>learn.yml</figcaption><pre tabindex="0"><code>name: sito learns
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kamilrybacki/sito/learn@v1
+</code></pre><button type="button">Copy</button></figure>
+<p>GitHub only lets it open one if <em>Allow GitHub Actions to create and approve pull requests</em> is on, in the settings of the repository
+under Actions, General. If it's off, it pushes the branch and gives you a link.</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path</code></td>
+<td data-l="Default">everything</td>
+<td data-l="What it does">files or folders to learn from, one per line</td>
+</tr>
+<tr>
+<td><code>skip</code></td>
+<td data-l="Default">nothing</td>
+<td data-l="What it does">files or folders to leave out, one per line</td>
+</tr>
+<tr>
+<td><code>branch</code></td>
+<td data-l="Default"><code>sito/learned</code></td>
+<td data-l="What it does">the branch for the pull request. It is overwritten</td>
+</tr>
+<tr>
+<td><code>propose</code></td>
+<td data-l="Default"><code>true</code></td>
+<td data-l="What it does"><code>false</code> only changes the files in <code>.sito/</code></td>
+</tr>
+<tr>
+<td><code>token</code></td>
+<td data-l="Default">the one of the job</td>
+<td data-l="What it does">opens the pull request</td>
+</tr>
+</tbody>
+</table></div>
+<p>The output <code>changed</code> says whether there's something new. It refuses to run for pull requests, because strangers could teach it to look
+away. With <code>skip</code> you keep it from learning from <a href="#it-learns-a-shape-not-a-name">files where it shouldn't</a>.</p>
+<p>With the token of the job, other workflows for this pull request wait until somebody with write access approves them. With a token of
+its own, they start right away.</p></article><nav class="turn" aria-label="Other pages"><a href="scan.html">Before: Files and commits</a><a href="judge.html">Next: A language model as judge</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/learning.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#from-false-alarms">From false alarms</a><a href="#it-learns-a-shape-not-a-name">It learns a shape, not a name</a><a href="#from-your-own-examples">From your own examples</a><a href="#keep-the-result">Keep the result</a><a href="#what-new-weights-have-to-pass">What new weights have to pass</a><a href="#take-something-back">Take something back</a><a href="#what-it-cant-learn">What it can't learn</a><a href="#on-github">On GitHub</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

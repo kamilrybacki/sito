@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Reference: sito</title>
+<meta name="description" content="## Commands">
+<meta property="og:title" content="Reference: sito">
+<meta property="og:description" content="## Commands">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html" aria-current="page">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="reference">Reference</h1>
+<h2 id="commands">Commands<a class="to" href="#commands" aria-label="Link to this part">#</a></h2>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sito</code></td>
+<td>copies stdin to stdout with names in place of secrets. See <a href="pipe.html">The pipe</a></td>
+</tr>
+<tr>
+<td><code>sito scan [path ...]</code></td>
+<td>lists secrets in files, folders and commits. See <a href="scan.html">Files and commits</a></td>
+</tr>
+<tr>
+<td><code>sito hook</code></td>
+<td>reads one call of a hook from stdin and answers it. See <a href="agents.html">Agents</a></td>
+</tr>
+<tr>
+<td><code>sito learn [path ...]</code></td>
+<td>learns from <code>sito:allow</code> comments, and from a judge if there is one. See <a href="learning.html">Learning</a></td>
+</tr>
+<tr>
+<td><code>sito learn --secret</code></td>
+<td>learns that lines on stdin have a secret that was missed</td>
+</tr>
+<tr>
+<td><code>sito learn --harmless</code></td>
+<td>learns that lines on stdin have none</td>
+</tr>
+<tr>
+<td><code>sito help</code></td>
+<td>prints a summary</td>
+</tr>
+<tr>
+<td><code>sito --version</code></td>
+<td>prints the version</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="options-of-sito-scan">Options of <code>sito scan</code><a class="to" href="#options-of-sito-scan" aria-label="Link to this part">#</a></h2>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--staged</code></td>
+<td>only added lines in the index of Git</td>
+</tr>
+<tr>
+<td><code>--since &lt;commit&gt;</code></td>
+<td>only lines that were added between a commit, branch or tag and <code>HEAD</code></td>
+</tr>
+<tr>
+<td><code>--skip &lt;path&gt;</code></td>
+<td>leaves out a file or folder. Can be given more than once</td>
+</tr>
+<tr>
+<td><code>--careful</code></td>
+<td>reports from 0.25 instead of 0.5, as the pipe and the hook do</td>
+</tr>
+<tr>
+<td><code>--github</code></td>
+<td>also marks the lines in GitHub Actions</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>--staged</code> and <code>--since</code> don't go together. <code>sito learn</code> understands <code>--skip</code>, too.</p>
+<h2 id="environment">Environment<a class="to" href="#environment" aria-label="Link to this part">#</a></h2>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Variable</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SITO_WEIGHTS</code></td>
+<td>a file with learned weights, for all commands but <code>sito learn</code>. If it's empty, only the weights in the program are used. If it isn't set, <code>sito scan</code> uses <code>.sito/weights.bin</code></td>
+</tr>
+<tr>
+<td><code>SITO_JUDGE_URL</code></td>
+<td>a server with the chat API of OpenAI, for <code>sito learn</code></td>
+</tr>
+<tr>
+<td><code>SITO_JUDGE_MODEL</code></td>
+<td>the name of its model</td>
+</tr>
+<tr>
+<td><code>SITO_JUDGE_KEY</code></td>
+<td>its key</td>
+</tr>
+</tbody>
+</table></div>
+<p>An empty <code>SITO_JUDGE_…</code> counts as not set.</p>
+<h2 id="exit-codes">Exit codes<a class="to" href="#exit-codes" aria-label="Link to this part">#</a></h2>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Command</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sito</code></td>
+<td data-l="0">done, with or without secrets</td>
+<td data-l="1">something went wrong</td>
+<td data-l="2"></td>
+</tr>
+<tr>
+<td><code>sito scan</code></td>
+<td data-l="0">no secrets</td>
+<td data-l="1">at least one secret</td>
+<td data-l="2">it couldn't look</td>
+</tr>
+<tr>
+<td><code>sito hook</code></td>
+<td data-l="0">fine, or an answer on stdout</td>
+<td data-l="1">something went wrong</td>
+<td data-l="2">the message was stopped, the reason is on stderr</td>
+</tr>
+<tr>
+<td><code>sito learn</code></td>
+<td data-l="0">done, also if the old weights stay</td>
+<td data-l="1">something went wrong</td>
+<td data-l="2"></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="comment">Comment<a class="to" href="#comment" aria-label="Link to this part">#</a></h2>
+<p><code>sito:allow</code> anywhere in a line keeps <code>sito scan</code> from reporting a secret that begins in this line. The pipe and the hook ignore it.</p>
+<h2 id="hook">Hook<a class="to" href="#hook" aria-label="Link to this part">#</a></h2>
+<p><code>sito hook</code> understands three events of <a href="https://code.claude.com/docs/en/hooks">Claude Code</a>. Everything else in the input is ignored.</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th><code>hook_event_name</code></th>
+<th>It reads</th>
+<th>It answers with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PreToolUse</code></td>
+<td data-l="It reads"><code>tool_name</code>, <code>tool_input.command</code></td>
+<td data-l="It answers with"><code>updatedInput</code>, for the tool <code>Bash</code> only</td>
+</tr>
+<tr>
+<td><code>PostToolUse</code></td>
+<td data-l="It reads"><code>tool_response</code></td>
+<td data-l="It answers with"><code>updatedToolOutput</code> and <code>additionalContext</code>, if there was a secret</td>
+</tr>
+<tr>
+<td><code>UserPromptSubmit</code></td>
+<td data-l="It reads"><code>prompt</code></td>
+<td data-l="It answers with">exit code 2 and a reason, if there was a secret</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="files">Files<a class="to" href="#files" aria-label="Link to this part">#</a></h2>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>File</th>
+<th>What's in it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.sito/labels.csv</code></td>
+<td>what a repository has learned</td>
+</tr>
+<tr>
+<td><code>.sito/weights.bin</code></td>
+<td>the weights that follow from it</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="labelscsv"><code>labels.csv</code><a class="to" href="#labelscsv" aria-label="Link to this part">#</a></h3>
+<p>One line per string, with a header. The first three columns are:</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Column</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>secret</code></td>
+<td><code>yes</code> or <code>no</code></td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td><code>person</code>, <code>comment</code> or <code>judge</code>. If they disagree, the one further left wins</td>
+</tr>
+<tr>
+<td><code>place</code></td>
+<td>file and line, or <code>stdin</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The other 16 are the <a href="how-it-works.html#3-the-network">numbers</a> that describe the string.</p>
+<h3 id="weightsbin"><code>weights.bin</code><a class="to" href="#weightsbin" aria-label="Link to this part">#</a></h3>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Bytes</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td><code>SITO-W01</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>the length of the weights that follow, little end first</td>
+</tr>
+<tr>
+<td>that many</td>
+<td>the weights, in the format of Kintsugi</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last two can be repeated. So one file can have weights for several versions of sito, and each takes its own. If there are none for
+its version, sito says so and uses the ones in the program.</p>
+<h2 id="limits">Limits<a class="to" href="#limits" aria-label="Link to this part">#</a></h2>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>What</th>
+<th>How much</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Length of a string that the network looks at</td>
+<td>16 to 512 characters</td>
+</tr>
+<tr>
+<td>Text in front of it that counts</td>
+<td>45 bytes, in the same line</td>
+</tr>
+<tr>
+<td>Password in an address</td>
+<td>from 3 characters</td>
+</tr>
+<tr>
+<td>Files in a folder</td>
+<td>up to 5,000,000 bytes</td>
+</tr>
+<tr>
+<td>Lines that the pipe waits for the end of a private key</td>
+<td>200</td>
+</tr>
+<tr>
+<td>Strings per run that a judge is asked about</td>
+<td>60</td>
+</tr>
+</tbody>
+</table></div></article><nav class="turn" aria-label="Other pages"><a href="security.html">Before: Security</a><a href="troubleshooting.html">Next: Troubleshooting</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/reference.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#commands">Commands</a><a href="#options-of-sito-scan">Options of sito scan</a><a href="#environment">Environment</a><a href="#exit-codes">Exit codes</a><a href="#comment">Comment</a><a href="#hook">Hook</a><a href="#files">Files</a><a class="in" href="#labelscsv">labels.csv</a><a class="in" href="#weightsbin">weights.bin</a><a href="#limits">Limits</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

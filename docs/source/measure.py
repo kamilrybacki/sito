@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Measures what sito makes of random strings, for the tables in docs/pages.
+
+    python3 docs/source/measure.py target/release/sito           prints the tables
+    python3 docs/source/measure.py target/release/sito --check   fails if the pages say something else
+"""
+
+import os
+import random
+import string
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HEX = "0123456789abcdef"
+MIXED = string.ascii_letters + string.digits
+PAGES = Path(__file__).parent.parent / "pages"
+
+
+def run(folder, *arguments, text=None, learned=False):
+    """What sito prints. Without `learned`, it only uses the weights in the program."""
+    environment = {name: value for name, value in os.environ.items() if not name.startswith("SITO_")}
+    if not learned:
+        environment["SITO_WEIGHTS"] = ""
+    command = [SITO, *arguments]
+    return subprocess.run(command, input=text, capture_output=True, text=True, cwd=folder, env=environment).stdout
+
+
+def shapes():
+    """How many random strings the pipe takes out, by what stands in front and by length."""
+    generator = random.Random(1)
+
+    def share(before, letters, length, count=10_000):
+        lines = [before + "".join(generator.choices(letters, k=length)) for _ in range(count)]
+        with tempfile.TemporaryDirectory() as folder:
+            printed = run(folder, text="\n".join(lines))
+        return f"{sum('[secret-' in line for line in printed.splitlines()) / count:.1%}"
+
+    yield "| In front of the string | Letters and digits | Hexadecimal |"
+    for before in ["password: ", "TOKEN=", "Authorization: Bearer ", "https://example.com/?token=", "got ", "value: ",
+                   "id: ", "commit ", "sha256: "]:
+        yield f"| `{before.strip()}` | {share(before, MIXED, 32)} | {share(before, HEX, 32)} |"
+    yield "| Length | Letters and digits | Hexadecimal |"
+    for length in [16, 20, 24, 32, 40]:
+        yield f"| {length} | {share('api_key=', MIXED, length)} | {share('api_key=', HEX, length)} |"
+
+
+def lessons():
+    """How many random strings `sito scan` still reports after it has learned that some keys are harmless."""
+    def line(before, letters, after=""):
+        return lambda generator: before + "".join(generator.choices(letters, k=32)) + after
+
+    harmless = line('const KEY: &str = "', HEX, '";')
+    others = [harmless, line('password: "', HEX, '"'), line("api_key=", HEX), line('password: "', MIXED, '"')]
+
+    yield '| Lessons | `KEY: &str = "4f…"` | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |'
+    for count in [0, 1, 3, 10, 30]:
+        reported, tries = [0] * len(others), 10
+        for seed in range(tries):
+            generator = random.Random(seed)
+            with tempfile.TemporaryDirectory() as folder:
+                known = [harmless(generator) + " // sito:allow\n" for _ in range(count)]
+                Path(folder, "known.rs").write_text("".join(known))
+                run(folder, "learn", "known.rs")
+                for index, other in enumerate(others):
+                    Path(folder, "new.txt").write_text("\n".join(other(generator) for _ in range(1000)))
+                    reported[index] += len(run(folder, "scan", "new.txt", learned=True).splitlines())
+        shares = " | ".join(f"{number / tries / 1000:.0%}" for number in reported)
+        yield f"| {count} | {shares} |"
+
+
+def main():
+    wrong = []
+    for page, rows in [("what-it-finds.md", shapes()), ("learning.md", lessons())]:
+        text = (PAGES / page).read_text().splitlines()
+        for row in rows:
+            if "--check" not in sys.argv:
+                print(row)
+            elif row not in text:
+                wrong.append(f"{page} should say: {row}")
+    if wrong:
+        sys.exit("\n".join(wrong))
+
+
+SITO = str(Path(sys.argv[1]).resolve())
+main()

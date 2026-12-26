@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Files and commits: sito</title>
+<meta name="description" content="sito scan lists secrets and changes nothing.">
+<meta property="og:title" content="Files and commits: sito">
+<meta property="og:description" content="sito scan lists secrets and changes nothing.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html" aria-current="page">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="files-and-commits">Files and commits</h1>
+<p><code>sito scan</code> lists secrets and changes nothing.</p>
+<figure class="code"><pre tabindex="0"><code>sito scan                      <span class="c"># everything in this folder</span>
+sito scan src logs/app.log     <span class="c"># only these</span>
+sito scan --staged             <span class="c"># the lines you're about to commit</span>
+sito scan --since main         <span class="c"># the lines that were committed after main</span>
+sito scan --skip tests/data    <span class="c"># leaves something out, can be repeated</span>
+sito scan --careful            <span class="c"># finds more, with more false alarms</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>Each line of the result has the file, the line, the first four characters and the length. That's enough to find the secret and not
+enough to use it. If the same secret stands somewhere else without a name, that place may be missing, so search for it before you call the
+job done.</p>
+<h2 id="exit-codes">Exit codes<a class="to" href="#exit-codes" aria-label="Link to this part">#</a></h2>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>there are no secrets</td>
+</tr>
+<tr>
+<td>1</td>
+<td>there's at least one</td>
+</tr>
+<tr>
+<td>2</td>
+<td>it couldn't look, for example because a file doesn't exist</td>
+</tr>
+</tbody>
+</table></div>
+<p>A script that only checks for 1 would take a typing mistake for a clean result, so check for 0.</p>
+<h2 id="what-it-looks-at">What it looks at<a class="to" href="#what-it-looks-at" aria-label="Link to this part">#</a></h2>
+<p>It reads all text files in a folder, also hidden ones and those in <code>.gitignore</code>. A <code>.env</code> that you never commit shows up. If that
+bothers you, use <code>--staged</code>, or leave it out with <code>--skip .env</code>.</p>
+<p>It leaves out:</p>
+<ul>
+<li>the folders <code>.git</code>, <code>.sito</code>, <code>node_modules</code>, <code>target</code>, <code>.venv</code> and <code>__pycache__</code></li>
+<li>links, because they could lead in circles</li>
+<li>files larger than 5 MB in a folder. If you name the file yourself, its size doesn't matter</li>
+<li>files with a zero byte. Those are images, archives and programs, but also text in UTF-16</li>
+</ul>
+<h2 id="before-every-commit">Before every commit<a class="to" href="#before-every-commit" aria-label="Link to this part">#</a></h2>
+<p>A hook for Git can stop a secret before it's in the history. Put this into <code>.git/hooks/pre-commit</code> and make the file executable:</p>
+<figure class="code"><figcaption>pre-commit</figcaption><pre tabindex="0"><code>#!/bin/sh
+exec sito scan --staged
+</code></pre><button type="button">Copy</button></figure>
+<p>Git doesn't copy hooks when somebody clones a repository. To share it, keep it in a folder such as <code>.githooks</code> and have everybody run
+<code>git config core.hooksPath .githooks</code> once. Somebody may still skip it with <code>--no-verify</code>, so check on the
+<a href="github-action.html">server</a>, too.</p>
+<h2 id="only-whats-new">Only what's new<a class="to" href="#only-whats-new" aria-label="Link to this part">#</a></h2>
+<p><code>--staged</code> looks at added lines in the index. <code>--since</code> takes a commit, a branch or a tag and looks at what was added between it and
+your last commit. Changes that aren't committed yet don't count.</p>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">echo 'new_key = "9fKq2LxT7vRb0WmZ3nYc"' &gt;&gt; config.py</span>
+<span class="p">$ </span><span class="cmd">git commit --all --quiet --message 'Add a key'</span>
+<span class="p">$ </span><span class="cmd">sito scan --since main</span>
+<span class="out">config.py:2: 9fKq… (20 characters)</span>
+<span class="out">1 secret found</span>
+<span class="p">$ </span><span class="cmd">sito scan</span>
+<span class="out">config.py:1: 7Hq2… (20 characters)</span>
+<span class="out">config.py:2: 9fKq… (20 characters)</span>
+<span class="out">2 secrets found</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>That way you can start with sito in a project that has old findings, and deal with those later. In a subfolder, both options only
+look at that folder, so call them at the top of the repository.</p>
+<h2 id="when-its-wrong">When it's wrong<a class="to" href="#when-its-wrong" aria-label="Link to this part">#</a></h2>
+<p>Put <code>sito:allow</code> into the line, in a comment if there are comments:</p>
+<figure class="code"><figcaption>colors.py</figcaption><pre tabindex="0"><code>PALETTE_KEY = "4d2e9fKq2LxT7vRb0WmZ"  <span class="c"># sito:allow, only a name</span>
+</code></pre><button type="button">Copy</button></figure>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito scan colors.py</span>
+<span class="out">0 secrets found</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>For a private key, the comment belongs in the line with <code>BEGIN</code>. The rest of the line can say why, which helps whoever reads it next.
+From these comments, sito can <a href="learning.html">learn</a> what your project looks like.</p>
+<h2 id="in-another-ci">In another CI<a class="to" href="#in-another-ci" aria-label="Link to this part">#</a></h2>
+<p>Everywhere else, download the program and call it yourself. This works in every Linux job that has <code>curl</code>, <code>tar</code> and <code>git</code>:</p>
+<figure class="code"><pre tabindex="0"><code>name=sito-x86_64-unknown-linux-musl.tar.gz
+release=https://github.com/kamilrybacki/sito/releases/download/v1.1.1
+curl -sSfLO "$release/$name"
+curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
+tar -xzf "$name" ./sito
+./sito scan --since origin/main
+</code></pre><button type="button">Copy</button></figure>
+<p>For <code>--since</code>, the commit has to be there. Many systems only fetch the last one, so turn that off.</p></article><nav class="turn" aria-label="Other pages"><a href="github-action.html">Before: GitHub Action</a><a href="learning.html">Next: Learning</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/scan.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#exit-codes">Exit codes</a><a href="#what-it-looks-at">What it looks at</a><a href="#before-every-commit">Before every commit</a><a href="#only-whats-new">Only what's new</a><a href="#when-its-wrong">When it's wrong</a><a href="#in-another-ci">In another CI</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

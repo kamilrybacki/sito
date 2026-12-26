@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Measurements: sito</title>
+<meta name="description" content="All numbers here were measured, most of them on projects that sito hadn&#x27;t seen before. You can repeat them.">
+<meta property="og:title" content="Measurements: sito">
+<meta property="og:description" content="All numbers here were measured, most of them on projects that sito hadn&#x27;t seen before. You can repeat them.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html" aria-current="page">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="measurements">Measurements</h1>
+<p>All numbers here were measured, most of them on projects that sito hadn't seen before. You can <a href="#repeat-it">repeat them</a>.</p>
+<h2 id="on-real-projects">On real projects<a class="to" href="#on-real-projects" aria-label="Link to this part">#</a></h2>
+<p><a href="https://github.com/Samsung/CredData">CredData</a> has lines from 337 real projects in which people have marked the secrets. Before it was
+published, the real ones were replaced by random strings of the same kind. The network learned from most of the projects. These are 97
+others, with 1,059 secrets and 8,931 other strings:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th></th>
+<th>Secrets found</th>
+<th>False alarms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Telling name and entropy above 3</td>
+<td>83.8%</td>
+<td>417</td>
+</tr>
+<tr>
+<td>Telling name and entropy above 4</td>
+<td>46.8%</td>
+<td>95</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Yelp/detect-secrets">detect-secrets</a> 1.5.0</td>
+<td>53.6%</td>
+<td>2,274</td>
+</tr>
+<tr>
+<td>Sito without the network</td>
+<td>20.5%</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>sito scan</code></td>
+<td>84.1%</td>
+<td>154</td>
+</tr>
+<tr>
+<td>The pipe and the hook</td>
+<td>90.3%</td>
+<td>232</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="drawing"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 340" id="bars" role="img" aria-label="Secrets found and false alarms of each method. The same numbers are in the table.">
+<style>#bars{--i:#000;--s:#5d6265;--l:#e6e8e9;--w:#8b9195;--g:#c2922a;font:400 15px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}@media(prefers-color-scheme:dark){#bars{--i:#fff;--s:#a4a9ac;--l:#26292b;--w:#71777b;--g:#d9ab45}}#bars text{fill:var(--i)}#bars .h{fill:var(--s)}#bars .b{font-weight:650}</style>
+<text class="h" x="0" y="15">Secrets found</text><text class="h" x="236" y="15">False alarms</text>
+<text x="0" y="52">Telling name and entropy above 3</text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--w)" d="M0 62h122.3v8H0z"/><text x="158" y="71">83.8%</text><path fill="var(--w)" d="M236 62h26.8v8H236z"/><text x="274.8" y="71">417</text>
+<text x="0" y="102">Telling name and entropy above 4</text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--w)" d="M0 112h68.3v8H0z"/><text x="158" y="121">46.8%</text><path fill="var(--w)" d="M236 112h6.1v8H236z"/><text x="254.1" y="121">95</text>
+<text x="0" y="152">detect-secrets 1.5.0</text><path fill="var(--l)" d="M0 162h146v8H0z"/><path fill="var(--w)" d="M0 162h78.3v8H0z"/><text x="158" y="171">53.6%</text><path fill="var(--w)" d="M236 162h146.0v8H236z"/><text x="394.0" y="171">2,274</text>
+<text x="0" y="202">Sito without the network</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h29.9v8H0z"/><text x="158" y="221">20.5%</text><path fill="var(--w)" d="M236 212h1.5v8H236z"/><text x="249.5" y="221">5</text>
+<text class="b" x="0" y="252">sito scan</text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--g)" d="M0 262h122.8v8H0z"/><text class="b" x="158" y="271">84.1%</text><path fill="var(--i)" d="M236 262h9.9v8H236z"/><text class="b" x="257.9" y="271">154</text>
+<text class="b" x="0" y="302">The pipe and the hook</text><path fill="var(--l)" d="M0 312h146v8H0z"/><path fill="var(--g)" d="M0 312h131.8v8H0z"/><text class="b" x="158" y="321">90.3%</text><path fill="var(--i)" d="M236 312h14.9v8H236z"/><text class="b" x="262.9" y="321">232</text>
+</svg>
+</figure>
+<p>The first two rows are the usual rule: a name like <code>password</code> or <code>token</code>, followed by a string that is random enough. The fourth is what
+sito finds by <a href="what-it-finds.html#known-formats">known formats</a> alone. Most secrets have none. The pipe is more careful than
+<code>sito scan</code>, because a leak is worse than a word too many.</p>
+<h3 id="how-to-read-this">How to read this<a class="to" href="#how-to-read-this" aria-label="Link to this part">#</a></h3>
+<ul>
+<li>A string counts if it has at least 16 characters, among them a letter and a digit. detect-secrets also looks for shorter
+  passwords. They aren't part of this.</li>
+<li>Some false alarms are keys that nobody has marked.</li>
+<li>The secrets in CredData are random. Real passwords may be harder, because people like words.</li>
+<li>The network wasn't trained on these 97 projects, but they are part of the same collection. A project that looks very different
+  may do worse.</li>
+</ul>
+<h2 id="on-code-without-secrets">On code without secrets<a class="to" href="#on-code-without-secrets" aria-label="Link to this part">#</a></h2>
+<p>In 446 MB of source code from 429 Rust packages, <code>sito scan</code> complains about 392 strings. That's less than one per megabyte.</p>
+<h2 id="speed">Speed<a class="to" href="#speed" aria-label="Link to this part">#</a></h2>
+<p><code>sito scan</code> reads at least 20 MB per second on one core. A call of the <a href="agents.html">hook</a> takes about 2 milliseconds, most of it for starting
+the program.</p>
+<h2 id="what-learning-costs">What learning costs<a class="to" href="#what-learning-costs" aria-label="Link to this part">#</a></h2>
+<p><a href="learning.html">Learning</a> makes sito better on your strings and may make it a little worse on others. After nine false alarms from the
+source code above:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th></th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sito scan</code>, secrets found</td>
+<td>84.1%</td>
+<td>84.7%</td>
+</tr>
+<tr>
+<td><code>sito scan</code>, false alarms</td>
+<td>154</td>
+<td>144</td>
+</tr>
+<tr>
+<td>The pipe, secrets found</td>
+<td>90.3%</td>
+<td>87.8%</td>
+</tr>
+<tr>
+<td>The pipe, false alarms</td>
+<td>232</td>
+<td>218</td>
+</tr>
+<tr>
+<td>Complaints about the source code</td>
+<td>392</td>
+<td>314</td>
+</tr>
+</tbody>
+</table></div>
+<p>The pipe only changes if you <a href="learning.html#keep-the-result">name the weights</a>.</p>
+<h2 id="repeat-it">Repeat it<a class="to" href="#repeat-it" aria-label="Link to this part">#</a></h2>
+<figure class="code"><pre tabindex="0"><code>git clone https://github.com/kamilrybacki/sito &amp;&amp; cd sito
+git clone https://github.com/Samsung/CredData
+(cd CredData &amp;&amp; pip install -r requirements.txt &amp;&amp; python download_data.py --jobs 4)
+./teach.sh CredData
+</code></pre><button type="button">Copy</button></figure>
+<p>The download takes a while, the training 20 seconds. <code>teach.sh</code> trains the network again and prints the rows of sito and those of the
+usual rule.</p></article><nav class="turn" aria-label="Other pages"><a href="what-it-finds.html">Before: What it finds</a><a href="security.html">Next: Security</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/measurements.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#on-real-projects">On real projects</a><a class="in" href="#how-to-read-this">How to read this</a><a href="#on-code-without-secrets">On code without secrets</a><a href="#speed">Speed</a><a href="#what-learning-costs">What learning costs</a><a href="#repeat-it">Repeat it</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

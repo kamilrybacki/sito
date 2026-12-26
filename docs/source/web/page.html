@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="{{KIND}}">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+{{BODY}}
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

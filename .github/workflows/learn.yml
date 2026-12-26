@@ -1,5 +1,5 @@
 name: sito learns
-# Sito learns from its own repository, as described in the README.
+# Sito learns from its own repository, as described in docs/pages/learning.md.
 on:
   push: { branches: [main] }
   workflow_dispatch:

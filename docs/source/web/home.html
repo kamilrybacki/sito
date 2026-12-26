@@ -1,0 +1,109 @@
+<style>
+.intro{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px clamp(32px,6vw,96px);align-items:end;padding-block:clamp(14px,3vw,40px) clamp(28px,4vw,52px)}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;margin-top:22px}
+.go a{display:flex;align-items:center;min-height:48px}
+.solid{padding-inline:26px;background:var(--ink);color:var(--bg);text-decoration:none}
+.solid:hover{background:var(--brass);color:#000}
+.pour{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0 clamp(32px,6vw,96px)}
+.pour textarea{display:block;width:100%;height:calc(6*1.75em + 8px);padding:0;border:0;border-radius:0;outline-offset:8px;resize:none;background:none;color:inherit;font:400 13.5px/1.75 var(--mono);overflow-wrap:anywhere;word-break:break-all;scrollbar-width:none}
+.pour textarea::-webkit-scrollbar{display:none}
+.hint{align-self:end;color:var(--soft);font-size:15px}
+.hint div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.hint button{min-height:40px;padding-inline:15px;background:none;border:1px solid var(--ink);color:var(--ink);font-size:15px}
+.hint button:hover{background:var(--ink);color:var(--bg)}
+.net{position:relative;height:148px;margin-block:-6px 14px;color:var(--steel)}
+.net canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.net button{position:absolute;left:0;top:0;height:28px;padding-inline:10px;border:0;border-radius:14px;background:var(--brass);color:#000;font:500 13px/28px var(--mono);white-space:nowrap;will-change:transform}
+.net button::after{content:"";position:absolute;inset:-9px 0}
+.net button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--brass)}
+.below{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:34px clamp(32px,6vw,96px);padding-bottom:clamp(56px,7vw,96px)}
+#out{min-height:calc(6*1.75em);max-height:420px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
+#out button{display:inline;padding:0;border:0;background:none;font:inherit;text-align:start;white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text}
+#out .caught{background:var(--brass);color:#000}
+#out .passed{text-decoration:underline dotted var(--steel) 1.5px;text-underline-offset:.3em}
+#out button:hover{outline:1px solid var(--ink)}
+#out [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.tally{margin-top:16px;color:var(--soft);font-size:15px}
+#why{min-height:430px}
+#why h3+p{margin-top:2px}#why p{font-size:15.5px}#why p+p{margin-top:12px}
+#why .string{font:400 13.5px/1.6 var(--mono);overflow-wrap:anywhere;color:var(--soft)}
+#why .note{color:var(--soft);font-size:15px}
+#why dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 28px;margin:10px 0 0;font-size:14px;line-height:1.5}
+#why dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px}
+#why dd{margin:0;font-variant-numeric:tabular-nums}
+#why dl i{grid-column:1/-1;height:2px;background:linear-gradient(90deg,var(--ink) calc(var(--much)*100%),var(--line) 0)}
+.row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:22px clamp(32px,6vw,96px);padding-block:clamp(44px,6vw,80px)}
+.row .text{max-width:41em}.row .text>*+*{margin-top:1em}
+.ways{display:grid;gap:44px}.ways p{max-width:41em;margin:6px 0 14px}
+.rule{border-top:1px solid var(--line)}
+.holes{margin:0;padding:0;list-style:none}.holes li{padding-block:13px;border-top:1px solid var(--line)}.holes li:last-child{border-bottom:1px solid var(--line)}
+@media(max-width:860px){
+  .intro,.pour,.below,.row{grid-template-columns:minmax(0,1fr)}
+  .pour{gap:22px}.hint{order:-1}.net{height:130px}#why{min-height:0}
+  .pour textarea{height:calc(9*1.75em);font-size:13px}#out{font-size:13px}
+  .pour textarea{font-size:16px;line-height:1.55;height:calc(9*1.55em)}
+}
+</style>
+<main>
+<section class="wrap intro">
+<h1>Pour your text through it. The secrets stay behind.</h1>
+<div>
+<p>Sito takes keys, tokens and passwords out of text before an agent, a model or a log gets to see it. Commits, checksums and names go through. It’s one small program that runs on your machine.</p>
+<div class="go"><a class="solid" href="quickstart.html">Get started</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div>
+</div>
+</section>
+
+<section aria-label="Try it">
+<div class="wrap pour">
+<div><label class="vh" for="pour">Text to pour through the sieve</label>
+<textarea id="pour" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">{{SAMPLE}}</textarea></div>
+<div class="hint"><p>This is sito itself, running in your browser. Change the text, or take another one:</p>
+<div><button type="button" data-sample="log">A log</button><button type="button" data-sample="env">A .env file</button><button type="button" data-sample="lock">A lock file</button></div></div>
+</div>
+<div class="net" id="net"><canvas id="mesh" aria-hidden="true"></canvas><div id="grains"></div></div>
+<div class="wrap below">
+<div><pre id="out">{{CLEANED}}</pre>
+<p class="tally"><span id="count" aria-live="polite">2 secrets stay in the sieve</span> <span id="more"></span></p></div>
+<div id="why" aria-live="polite"><noscript><p>Without JavaScript, this is only a picture of what sito does with the log.</p></noscript></div>
+</div>
+</section>
+
+<div class="wrap rule"><section class="row">
+<h2>Three places to put it</h2>
+<div class="ways">
+<div><h3>Behind any program</h3><p>The same secret always gets the same name, so you can still follow it through a log. <a href="pipe.html">The pipe</a> works with live logs, too.</p>{{PIPE}}</div>
+<div><h3>Between your agent and the model</h3><p>With hooks, Claude Code passes everything that tools return through sito first, and your own messages as well. <a href="agents.html">Agents</a> has the settings.</p>{{HOOK}}</div>
+<div><h3>In every pull request</h3><p>The action marks lines with a secret and fails the job. It only looks at what’s new and needs no account. <a href="github-action.html">GitHub Action</a> has the rest.</p>{{ACTION}}</div>
+</div>
+</section></div>
+
+<div class="wrap rule"><section class="row">
+<h2>Few false alarms</h2>
+<div class="text">
+<p>Is <code>7Hq2LxT7vRb0WmZ3nYcK</code> a key, or did a build tool make it up? The usual rule, a telling name and a random string behind it, finds most keys and raises many false alarms. Sito asks a neural network of 1,204 bytes that’s compiled into the program.</p>
+<p>These are lines from 97 real projects that the network wasn’t trained on, with 1,059 secrets and 8,931 other strings:</p>
+<figure class="drawing" style="margin-top:28px">{{MEASUREMENTS}}</figure>
+<p><a href="measurements.html">Measurements</a> has all the numbers and how to repeat them. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
+</div>
+</section></div>
+
+<div class="wrap rule"><section class="row">
+<h2>What gets through</h2>
+<div class="text">
+<p>It misses about one in ten. Use it as a safety net and not as permission to put secrets into logs. These stay in the text:</p>
+<ul class="holes">
+<li>A key with a name that says nothing, as in <code>value: 9fKq…</code></li>
+<li>A password such as <code>hunter2</code>, unless it’s in an address</li>
+<li>A UUID, even if a service uses it as a key</li>
+<li>A secret in an image, an archive or in Base64</li>
+</ul>
+<p><a href="what-it-finds.html">What it finds</a> has the known formats and measured numbers for the rest. If your project has keys of its own, you can <a href="learning.html">teach them</a>.</p>
+</div>
+</section></div>
+
+<div class="wrap rule"><section class="row">
+<h2>Why the name</h2>
+<div class="text"><p><i lang="pl">Sito</i> is Polish for sieve. It’s made with <a href="https://kamilrybacki.github.io/kintsugi">Kintsugi</a>, which turns examples and rules into a small network in Rust. The headlines are set in Poltawski Nowy, after a typeface that Adam Półtawski drew for Polish in the 1920s.</p></div>
+</section></div>
+</main>
+<script type="module" src="assets/sieve.js"></script>

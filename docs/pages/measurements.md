@@ -1,0 +1,69 @@
+# Measurements
+
+All numbers here were measured, most of them on projects that sito hadn't seen before. You can [repeat them](#repeat-it).
+
+## On real projects
+
+[CredData](https://github.com/Samsung/CredData) has lines from 337 real projects in which people have marked the secrets. Before it was
+published, the real ones were replaced by random strings of the same kind. The network learned from most of the projects. These are 97
+others, with 1,059 secrets and 8,931 other strings:
+
+| | Secrets found | False alarms |
+|---|---|---|
+| Telling name and entropy above 3 | 83.8% | 417 |
+| Telling name and entropy above 4 | 46.8% | 95 |
+| [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 53.6% | 2,274 |
+| Sito without the network | 20.5% | 5 |
+| `sito scan` | 84.1% | 154 |
+| The pipe and the hook | 90.3% | 232 |
+
+![The pipe finds 90.3 percent with 232 false alarms, detect-secrets 53.6 percent with 2,274](../images/measurements.svg)
+
+The first two rows are the usual rule: a name like `password` or `token`, followed by a string that is random enough. The fourth is what
+sito finds by [known formats](what-it-finds.md#known-formats) alone. Most secrets have none. The pipe is more careful than
+`sito scan`, because a leak is worse than a word too many.
+
+### How to read this
+
+- A string counts if it has at least 16 characters, among them a letter and a digit. detect-secrets also looks for shorter
+  passwords. They aren't part of this.
+- Some false alarms are keys that nobody has marked.
+- The secrets in CredData are random. Real passwords may be harder, because people like words.
+- The network wasn't trained on these 97 projects, but they are part of the same collection. A project that looks very different
+  may do worse.
+
+## On code without secrets
+
+In 446 MB of source code from 429 Rust packages, `sito scan` complains about 392 strings. That's less than one per megabyte.
+
+## Speed
+
+`sito scan` reads at least 20 MB per second on one core. A call of the [hook](agents.md) takes about 2 milliseconds, most of it for starting
+the program.
+
+## What learning costs
+
+[Learning](learning.md) makes sito better on your strings and may make it a little worse on others. After nine false alarms from the
+source code above:
+
+| | Before | After |
+|---|---|---|
+| `sito scan`, secrets found | 84.1% | 84.7% |
+| `sito scan`, false alarms | 154 | 144 |
+| The pipe, secrets found | 90.3% | 87.8% |
+| The pipe, false alarms | 232 | 218 |
+| Complaints about the source code | 392 | 314 |
+
+The pipe only changes if you [name the weights](learning.md#keep-the-result).
+
+## Repeat it
+
+```sh
+git clone https://github.com/kamilrybacki/sito && cd sito
+git clone https://github.com/Samsung/CredData
+(cd CredData && pip install -r requirements.txt && python download_data.py --jobs 4)
+./teach.sh CredData
+```
+
+The download takes a while, the training 20 seconds. `teach.sh` trains the network again and prints the rows of sito and those of the
+usual rule.

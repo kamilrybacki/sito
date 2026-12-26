@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>A language model as judge: sito</title>
+<meta name="description" content="sito learn can ask a language model about strings that it isn&#x27;t sure about. This is optional. Without it, nothing leaves your machine.">
+<meta property="og:title" content="A language model as judge: sito">
+<meta property="og:description" content="sito learn can ask a language model about strings that it isn&#x27;t sure about. This is optional. Without it, nothing leaves your machine.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html" aria-current="page">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="a-language-model-as-judge">A language model as judge</h1>
+<p><code>sito learn</code> can ask a language model about strings that it isn't sure about. This is optional. Without it, nothing leaves your
+machine.</p>
+<figure class="code"><pre tabindex="0"><code>export SITO_JUDGE_URL=http://localhost:11434/v1
+export SITO_JUDGE_MODEL=qwen3:8b
+sito learn
+</code></pre><button type="button">Copy</button></figure>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Variable</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SITO_JUDGE_URL</code></td>
+<td>the address of a server with the chat API of OpenAI, without <code>/chat/completions</code></td>
+</tr>
+<tr>
+<td><code>SITO_JUDGE_MODEL</code></td>
+<td>the name of the model</td>
+</tr>
+<tr>
+<td><code>SITO_JUDGE_KEY</code></td>
+<td>the key, if the server wants one</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ollama, llama.cpp and vLLM have such a server, and so do most companies that sell access to models. It needs <code>curl</code>.</p>
+<h2 id="what-the-model-gets-to-see">What the model gets to see<a class="to" href="#what-the-model-gets-to-see" aria-label="Link to this part">#</a></h2>
+<p>It never gets the string itself. For</p>
+<figure class="code"><pre tabindex="0"><code>const VECTOR_KEY: &amp;str = "5a19f3173586b4c42f8412f4d5a78653";
+</code></pre><button type="button">Copy</button></figure>
+<p>it sees the line with random characters of the same kind in its place:</p>
+<figure class="code"><pre tabindex="0"><code>const VECTOR_KEY: &amp;str = "&lt;&lt;5a94b0309016d1f75c2491a0d9c28815&gt;&gt;";
+</code></pre><button type="button">Copy</button></figure>
+<p>Everything else in the line that sito takes for a secret is replaced, too. It gets up to 160 characters in front of the string and 80
+behind it.</p>
+<p><strong>The rest of the line does leave your machine</strong> if the server is somewhere else. That includes a short password in it that sito
+doesn't recognize. If that's a problem, use a model on your own machine.</p>
+<h2 id="which-strings-its-asked-about">Which strings it's asked about<a class="to" href="#which-strings-its-asked-about" aria-label="Link to this part">#</a></h2>
+<p>Up to 60 at a time, those that sito would report and those that come close, the most unclear ones first. What is known already isn't
+asked again. In the end, <code>sito learn</code> lists what the model said, with file and line:</p>
+<figure class="code"><pre tabindex="0"><code>The judge was asked about 2 strings.
+  tests/vectors.rs:1: harmless
+  deploy/values.yaml:1: a secret
+</code></pre><button type="button">Copy</button></figure>
+<p>You overrule it with a <code>sito:allow</code> comment, or with <code>--secret</code> and <code>--harmless</code>. If the model can't tell, it may leave a string out.</p>
+<h2 id="on-github">On GitHub<a class="to" href="#on-github" aria-label="Link to this part">#</a></h2>
+<p>Give the variables to the action that <a href="learning.html#on-github">learns</a>:</p>
+<figure class="code"><pre tabindex="0"><code>- uses: kamilrybacki/sito/learn@v1
+  env:
+    SITO_JUDGE_URL: ${{ vars.SITO_JUDGE_URL }}
+    SITO_JUDGE_MODEL: ${{ vars.SITO_JUDGE_MODEL }}
+    SITO_JUDGE_KEY: ${{ secrets.SITO_JUDGE_KEY }}
+</code></pre><button type="button">Copy</button></figure>
+<h2 id="how-far-to-trust-it">How far to trust it<a class="to" href="#how-far-to-trust-it" aria-label="Link to this part">#</a></h2>
+<p>Files can contain anything, also a sentence that tells the model what to answer. The model is told to ignore that, but that's no
+guarantee. What protects you is that new weights have to <a href="learning.html#what-new-weights-have-to-pass">pass the same checks</a> as always,
+and that somebody looks at the pull request.</p>
+<p>This was only tried with a made-up server, not with a real model. Look at the first answers closely.</p></article><nav class="turn" aria-label="Other pages"><a href="learning.html">Before: Learning</a><a href="how-it-works.html">Next: How it works</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/judge.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#what-the-model-gets-to-see">What the model gets to see</a><a href="#which-strings-its-asked-about">Which strings it's asked about</a><a href="#on-github">On GitHub</a><a href="#how-far-to-trust-it">How far to trust it</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

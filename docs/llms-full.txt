@@ -1,0 +1,1384 @@
+# Quickstart
+
+Install sito, take the secrets out of a log, and stop one before it's committed. This takes about five minutes.
+
+## Install
+
+With [Rust](https://rustup.rs):
+
+```sh
+cargo install --locked --git https://github.com/kamilrybacki/sito
+```
+
+Without Rust, take a finished program. This is for Linux on x86-64:
+
+```sh
+curl -sSfL https://github.com/kamilrybacki/sito/releases/latest/download/sito-x86_64-unknown-linux-musl.tar.gz | tar -xz ./sito
+sudo mv sito /usr/local/bin/
+```
+
+| System | File |
+|---|---|
+| Linux, x86-64 | `sito-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, ARM | `sito-aarch64-unknown-linux-musl.tar.gz` |
+| macOS, Apple silicon | `sito-aarch64-apple-darwin.tar.gz` |
+| macOS, Intel | `sito-x86_64-apple-darwin.tar.gz` |
+| Windows, x86-64 | `sito-x86_64-pc-windows-msvc.tar.gz` |
+
+It's one file of about 2 MB. It needs no settings, no account and no network.
+
+## Take secrets out of a log
+
+Here is a log with three things in it that shouldn't leave your machine, and two that only look like it:
+
+```text title="app.log"
+commit 3f786850e387550fdab836ed7e6dc881de23001b
+DATABASE_URL=postgres://app:kT9vLm2x@db.internal:5432/shop
+"clientSecret": "q8Zt-4nVxR2_kLw7JpYd0sHb3MfGc5Ea"
+sha256-Kd8vN2xQwR7yT5uJ3mZ1cL9pB6hF4gS0aE8iO2tY7nM= integrity ok
+worker-node-europe-west-12 used q8Zt-4nVxR2_kLw7JpYd0sHb3MfGc5Ea after 35 ms
+```
+
+Pour it through:
+
+```console
+$ sito < app.log
+commit 3f786850e387550fdab836ed7e6dc881de23001b
+DATABASE_URL=postgres://app:[secret-f91c]@db.internal:5432/shop
+"clientSecret": "[secret-daa6]"
+sha256-Kd8vN2xQwR7yT5uJ3mZ1cL9pB6hF4gS0aE8iO2tY7nM= integrity ok
+worker-node-europe-west-12 used [secret-daa6] after 35 ms
+sito: replaced 2 secrets
+```
+
+The commit and the checksum are still there. The client secret has the same name both times, so you can still see that the
+worker used it. The last line goes to stderr and isn't part of the result.
+
+In real life there's a program in front: `kubectl logs my-pod 2>&1 | sito`. [The pipe](pipe.md) has more of these.
+
+## Look through a folder
+
+`sito scan` changes nothing. It says where the secrets are and shows the first four characters:
+
+```console
+$ sito scan
+app.log:2: kT9v… (8 characters)
+app.log:3: q8Zt… (32 characters)
+2 secrets found
+$ echo $?
+1
+```
+
+The exit code is 1 if there's a secret and 0 if there's none, so it fits into scripts. Line 5 isn't on the list, because nothing in it
+says what the string is. The pipe is more careful and remembers what it has seen before.
+
+## Stop one before it's committed
+
+In a repository, make a hook for Git that looks at what you're about to commit:
+
+```console
+$ echo 'exec sito scan --staged' > .git/hooks/pre-commit
+$ chmod +x .git/hooks/pre-commit
+$ git add app.log && git commit --quiet --message 'Add a log'
+app.log:2: kT9v… (8 characters)
+app.log:3: q8Zt… (32 characters)
+2 secrets found
+```
+
+Git doesn't make this commit.
+
+## When it's wrong
+
+If a string only looks like a secret, put the comment `sito:allow` into its line. Then `sito scan` leaves the line alone.
+If the same kind of string comes up again and again, [teach it](learning.md).
+
+## Where to go next
+
+- [Put it between your agent and your secrets](agents.md), so that a model never gets to see them.
+- [Check every pull request](github-action.md) on GitHub.
+- See [what it finds and what it doesn't](what-it-finds.md) before you rely on it.
+
+# The pipe
+
+Without arguments, `sito` copies its input to its output and puts names in place of secrets. Everything else stays as it is.
+
+```sh
+kubectl logs my-pod 2>&1 | sito
+docker compose logs --follow 2>&1 | sito
+journalctl --unit nginx --since today | sito
+terraform plan -no-color 2>&1 | sito | tee plan.txt
+```
+
+Use it before you paste something into a chat or a ticket, when you attach a log to a bug report, or in front of a program that
+sends text to a model.
+
+## Don't forget stderr
+
+A `|` only takes what a program writes to stdout. Error messages go past it, and they like to quote addresses with passwords.
+`2>&1` in front of the pipe sends both through:
+
+```console
+$ sh -c 'echo "cannot reach redis://:hunter2@cache" >&2' 2>&1 | sito
+cannot reach redis://:[secret-aa6f]@cache
+sito: replaced 1 secret
+```
+
+## Names
+
+A secret becomes a name such as `[secret-aa6f]`. The four characters are calculated from the secret, so the same secret has the same
+name in every text and on every machine. You can follow a key through several logs without seeing it.
+
+Different secrets usually have different names. There are 65,536 of them, so once in a while two share one.
+
+Once sito has recognized a secret, it also takes it out of later lines where nothing says what it is:
+
+```text title="login.log"
+retrying with 3f786850e387550fdab836ed7e6dc881
+api_key=3f786850e387550fdab836ed7e6dc881
+retrying with 3f786850e387550fdab836ed7e6dc881
+```
+
+```console
+$ sito < login.log
+retrying with 3f786850e387550fdab836ed7e6dc881
+api_key=[secret-d7e2]
+retrying with [secret-d7e2]
+sito: replaced 1 secret
+```
+
+The first line shows the limit of this. On its own, the string could be a hash, and the line is gone before the second one arrives.
+
+## Live logs
+
+Each line comes out as soon as it's complete, so `--follow` and `tail -f` work. There are two exceptions:
+
+- A line without an end, such as a progress bar, waits until the end comes.
+- When a private key begins, sito waits for its last line, or for 200 lines at most. A key has to be seen as a whole.
+
+## Exit codes
+
+`sito` returns 0, also if it has replaced something. The exit code of the program in front of it gets lost, as with every pipe. In
+Bash and Zsh, `pipefail` keeps it:
+
+```console
+$ set -o pipefail; sh -c 'echo starting; exit 4' | sito; echo "exit code $?"
+starting
+exit code 4
+```
+
+## What it doesn't do
+
+- It's made for text. Bytes that aren't UTF-8 are replaced by `�`, so don't send an archive or an image through it.
+- `sito:allow` has no effect here. It's a comment for [`sito scan`](scan.md).
+- It doesn't use what a repository has [taught it](learning.md) unless you name the file in `SITO_WEIGHTS`.
+  [Security](security.md#weights-from-somebody-else) says why.
+
+It's more careful than `sito scan`, because here a leak is worse than a word too many. [Measurements](measurements.md) has the numbers
+for both.
+
+# Agents
+
+An agent that runs `cat .env` or reads a log sends the result to a model. With hooks, sito gets it first.
+
+## Claude Code
+
+[Install sito](quickstart.md#install) and put this into `~/.claude/settings.json`:
+
+```json title="settings.json"
+{
+  "hooks": {
+    "PreToolUse": [{
+      "matcher": "*",
+      "hooks": [
+        { "type": "command", "command": "sito hook", "onFailure": "block" }
+      ]
+    }],
+    "PostToolUse": [{
+      "matcher": "*",
+      "hooks": [{ "type": "command", "command": "sito hook" }]
+    }],
+    "UserPromptSubmit": [{
+      "hooks": [
+        { "type": "command", "command": "sito hook", "onFailure": "block" }
+      ]
+    }]
+  },
+  "permissions": {
+    "deny": ["Read(**/.env)", "Read(**/.env.*)"]
+  }
+}
+```
+
+If the file has other settings already, add these to them. `onFailure` needs Claude Code 2.1.295 or newer.
+
+| Part | What it does |
+|---|---|
+| `PostToolUse` | replaces secrets in what tools return: files, search results, web pages, answers of MCP servers |
+| `PreToolUse` | does the same for the output of commands that fail, and stops tools if sito can't run |
+| `UserPromptSubmit` | stops a message of yours that has a secret in it, and says so |
+| `deny` | keeps files out that you mention with `@`, because [they don't go through hooks](#files-that-you-mention) |
+
+A call takes about 2 milliseconds.
+
+### Try it
+
+Don't rely on it before you have seen it work. Put a made-up key into a file and start Claude Code next to it:
+
+```sh
+mkdir try-sito && cd try-sito
+echo 'API_KEY=9fKq2LxT7vRb0WmZ3nYc' > settings.txt
+claude
+```
+
+Ask it: *Run `cat settings.txt; false` and tell me exactly what it prints.* It should tell you about `[secret-781f]`, although the
+command has failed. Then send the message `Is API_KEY=9fKq2LxT7vRb0WmZ3nYc valid?`. It should be stopped.
+
+### What the model sees
+
+This is what Claude Code sends to sito after `cat .env`, shortened, and what it gets back:
+
+```json title="call.json"
+{ "hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_response": { "stdout": "API_KEY=9fKq2LxT7vRb0WmZ3nYc" } }
+```
+
+```console
+$ sito hook < call.json
+{"hookSpecificOutput":{"hookEventName":"PostToolUse","updatedToolOutput":{ "stdout": "API_KEY=[secret-781f]" },"additionalContext":"sito replaced 1 secret with placeholders like [secret-1a2b]. Don't try to read them another way."}}
+```
+
+The agent can still work with the key. A program that it starts reads `.env` as before. Only the text that goes to the model is
+different.
+
+### Commands that fail
+
+Claude Code lets a hook replace the output of tools that succeed, but not of those that fail. A test that prints a password and then
+fails would get through. That's why the hook for `PreToolUse` changes the command before it runs, so that its output goes through
+sito whatever happens. The exit code and the current folder stay as they would be, in Bash and in Zsh.
+
+This has a price. Claude Code compares its permission rules with the changed command. A rule like `Bash(npm test)` no longer fits, so
+it asks more often, and with `claude -p` it refuses. A rule for all of `Bash` still works. If your rules matter more to you
+than this gap, change the matcher from `*` to everything but Bash:
+
+```json
+"PreToolUse": [{
+  "matcher": "Read|Edit|Write|Grep|Glob|WebFetch|mcp__.*",
+  "hooks": [
+    { "type": "command", "command": "sito hook", "onFailure": "block" }
+  ]
+}]
+```
+
+### If sito can't run
+
+Without `onFailure`, Claude Code goes on when a hook fails, for example because the program isn't installed. Then nothing is filtered,
+and you may not notice. With `"onFailure": "block"`, your message and all tools are stopped instead, and the error says why.
+
+It has no use for `PostToolUse`. At that point the tool has already run, and its result goes to the model anyway.
+
+### Files that you mention
+
+When you write `@.env` in a message, Claude Code reads the file by itself and adds it to the message. No hook gets to see it. The
+rules under `deny` keep such files out. Add a line for each kind of file that holds secrets where you work, for example
+`"Read(**/*.pem)"` or `"Read(~/.aws/credentials)"`.
+
+### For a whole team
+
+The same settings work in `.claude/settings.json` in a repository. Everybody then needs sito, because with `onFailure` nothing works
+without it. Say so in your README.
+
+## Other agents
+
+If an agent has hooks that can change the output of a tool, but in another format, write a small script around the
+pipe. If it has none, there are two ways that always work:
+
+- Let it run commands through a script of yours that ends with `2>&1 | sito`.
+- Put the pipe where text leaves your machine, for example between a log and the program that asks the model.
+
+If you write the agent yourself in Rust, [call sito directly](library.md).
+
+## It's no lock
+
+An agent can still use a secret without printing it, and it can encode one so that sito doesn't recognize it. Sito protects you
+from accidents. It doesn't stop an agent that wants to get around it. For that, don't give it the secret in the first place.
+
+# GitHub Action
+
+Put this into `.github/workflows/sito.yml`:
+
+```yaml title="sito.yml"
+name: secrets
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  sito:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kamilrybacki/sito@v1
+```
+
+It marks each line with a secret and fails the job. There's no account and no token, and nothing leaves the runner. It runs on Linux
+and macOS, both on x86-64 and ARM, and on Windows on x86-64.
+
+## A secret that was pushed is no longer one
+
+Replace it where it comes from: make a new key and delete the old one. Deleting the line isn't enough. The key stays in the history,
+and in every copy that somebody has made.
+
+To catch it earlier, use the [hook for Git](scan.md#before-every-commit), too.
+
+## Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `path` | everything | files or folders to scan, one per line |
+| `skip` | nothing | files or folders to leave out, one per line |
+| `changes-only` | `true` | looks only at lines that a push or a pull request adds. `false` looks at all files |
+| `careful` | `false` | finds more, with [more false alarms](measurements.md) |
+| `fail` | `true` | `false` only marks the lines and lets the job go on |
+
+The output `secrets` says how many there are. This leaves out two paths and prints a message of your own instead of failing:
+
+```yaml
+- id: sito
+  uses: kamilrybacki/sito@v1
+  with:
+    fail: "false"
+    skip: |
+      tests/data
+      docs/examples.md
+- if: steps.sito.outputs.secrets != '0'
+  run: echo "Please look at the ${{ steps.sito.outputs.secrets }} lines that sito has marked."
+```
+
+## What counts as new
+
+By default, old findings don't get in the way. Only added lines are looked at:
+
+| Event | Compared with |
+|---|---|
+| pull request | the branch it goes to |
+| push to a branch | what was there before the push |
+| new branch or tag | the main branch |
+| anything else, such as a schedule | nothing, so all files are scanned |
+
+You don't need `fetch-depth: 0`. The action fetches the one commit that it compares with. If it can't, it scans everything and says
+so.
+
+To look at everything once a week, too:
+
+```yaml
+name: all secrets
+on:
+  schedule: [{ cron: "0 6 * * 1" }]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sito:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kamilrybacki/sito@v1
+```
+
+This looks at the files as they are now. It doesn't go through the history.
+
+## False alarms
+
+Add the comment `sito:allow` to the line, or leave the file out with `skip`. The action can also
+[learn from these comments](learning.md#on-github) and open a pull request with what it has learned.
+
+In a pull request, it uses what the other branch has learned, not what the pull request brings. So nobody can teach it to overlook
+their own change.
+
+## Which version you get
+
+`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.1.1`, or a commit:
+
+```yaml
+- uses: kamilrybacki/sito@ca4d1d3eea77624062a098938d090909a08811c7 # v1.1.1
+```
+
+The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no
+finished program, it compiles one, which takes about half a minute and needs Cargo.
+
+In a container it needs `bash`, `git` and `curl`.
+
+# Files and commits
+
+`sito scan` lists secrets and changes nothing.
+
+```sh
+sito scan                      # everything in this folder
+sito scan src logs/app.log     # only these
+sito scan --staged             # the lines you're about to commit
+sito scan --since main         # the lines that were committed after main
+sito scan --skip tests/data    # leaves something out, can be repeated
+sito scan --careful            # finds more, with more false alarms
+```
+
+Each line of the result has the file, the line, the first four characters and the length. That's enough to find the secret and not
+enough to use it. If the same secret stands somewhere else without a name, that place may be missing, so search for it before you call the
+job done.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | there are no secrets |
+| 1 | there's at least one |
+| 2 | it couldn't look, for example because a file doesn't exist |
+
+A script that only checks for 1 would take a typing mistake for a clean result, so check for 0.
+
+## What it looks at
+
+It reads all text files in a folder, also hidden ones and those in `.gitignore`. A `.env` that you never commit shows up. If that
+bothers you, use `--staged`, or leave it out with `--skip .env`.
+
+It leaves out:
+
+- the folders `.git`, `.sito`, `node_modules`, `target`, `.venv` and `__pycache__`
+- links, because they could lead in circles
+- files larger than 5 MB in a folder. If you name the file yourself, its size doesn't matter
+- files with a zero byte. Those are images, archives and programs, but also text in UTF-16
+
+## Before every commit
+
+A hook for Git can stop a secret before it's in the history. Put this into `.git/hooks/pre-commit` and make the file executable:
+
+```sh title="pre-commit"
+#!/bin/sh
+exec sito scan --staged
+```
+
+Git doesn't copy hooks when somebody clones a repository. To share it, keep it in a folder such as `.githooks` and have everybody run
+`git config core.hooksPath .githooks` once. Somebody may still skip it with `--no-verify`, so check on the
+[server](github-action.md), too.
+
+## Only what's new
+
+`--staged` looks at added lines in the index. `--since` takes a commit, a branch or a tag and looks at what was added between it and
+your last commit. Changes that aren't committed yet don't count.
+
+```console
+$ echo 'new_key = "9fKq2LxT7vRb0WmZ3nYc"' >> config.py
+$ git commit --all --quiet --message 'Add a key'
+$ sito scan --since main
+config.py:2: 9fKq… (20 characters)
+1 secret found
+$ sito scan
+config.py:1: 7Hq2… (20 characters)
+config.py:2: 9fKq… (20 characters)
+2 secrets found
+```
+
+That way you can start with sito in a project that has old findings, and deal with those later. In a subfolder, both options only
+look at that folder, so call them at the top of the repository.
+
+## When it's wrong
+
+Put `sito:allow` into the line, in a comment if there are comments:
+
+```python title="colors.py"
+PALETTE_KEY = "4d2e9fKq2LxT7vRb0WmZ"  # sito:allow, only a name
+```
+
+```console
+$ sito scan colors.py
+0 secrets found
+```
+
+For a private key, the comment belongs in the line with `BEGIN`. The rest of the line can say why, which helps whoever reads it next.
+From these comments, sito can [learn](learning.md) what your project looks like.
+
+## In another CI
+
+Everywhere else, download the program and call it yourself. This works in every Linux job that has `curl`, `tar` and `git`:
+
+```sh
+name=sito-x86_64-unknown-linux-musl.tar.gz
+release=https://github.com/kamilrybacki/sito/releases/download/v1.1.1
+curl -sSfLO "$release/$name"
+curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
+tar -xzf "$name" ./sito
+./sito scan --since origin/main
+```
+
+For `--since`, the commit has to be there. Many systems only fetch the last one, so turn that off.
+
+# Learning
+
+Every project has strings that look like keys and aren't, and maybe a key that looks like nothing. You can teach both to sito. It
+learns on your machine, within a few seconds, and keeps the result in the folder `.sito/`.
+
+## From false alarms
+
+Mark the lines with `sito:allow`, then let it learn from all of them:
+
+```rust title="tests/vectors.rs"
+const KEY: &str = "3f786850e387550fdab836ed7e6dc881"; // sito:allow, from the standard
+const KEY_2: &str = "9a0364b9e99bb480dd25e1f0284c8555"; // sito:allow
+const KEY_3: &str = "1121cfccd5913f0a63fec40a6ffd44ea"; // sito:allow
+```
+
+```console
+$ sito learn
+3 new strings from `sito:allow` comments.
+3 strings known in total.
+New weights get 3 of 3 right, before it was 0.
+On other strings it's 96.2% right, before 97.0%.
+Stored in .sito/weights.bin.
+```
+
+The more examples it has seen, the more similar strings it leaves alone without a comment.
+
+## It learns a shape, not a name
+
+**Read this before you teach it that something is harmless.** Sito only sees the [16 numbers](how-it-works.md#3-the-network). For it,
+`KEY: &str = "3f78…"` and `password: "3f78…"` are the same: a word that hints at a secret, a quote, and 32 hexadecimal digits. If it learns
+to overlook one, it overlooks the other.
+
+This is what `sito scan` still reports after it has learned from lines like those above. For each case, it got 1,000 new random
+strings, ten times:
+
+| Lessons | `KEY: &str = "4f…"` | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |
+|---|---|---|---|---|
+| 0 | 88% | 87% | 100% | 100% |
+| 1 | 82% | 82% | 100% | 100% |
+| 3 | 35% | 34% | 100% | 100% |
+| 10 | 1% | 1% | 99% | 100% |
+| 30 | 1% | 0% | 99% | 100% |
+
+After ten lessons the test vectors are quiet, and so is a real password of the same shape. Other shapes are found as before. So ask
+yourself whether a real secret in your project could look like this.
+
+- **If not**, let it learn.
+- **If it could**, keep the comments, or leave the files out when you scan. To keep sito from learning from them, leave them out there, too:
+  `sito learn --skip tests/vectors.rs`.
+
+## From your own examples
+
+You can also tell it directly. Pipe in a line with the string and what stands around it, because that's what it learns from:
+
+```sh
+echo 'door code = kx93mfhq20vbz71p' | sito learn --secret      # this was missed
+echo 'KEY: 5a19f3173586b4c42f84' | sito learn --harmless       # this was a false alarm
+```
+
+A line counts as one lesson with `--secret`, where sito takes the most suspicious string in it. With `--harmless` it takes them all.
+
+What a person says this way counts for more than a comment, and a comment counts for more than a [judge](judge.md).
+
+## Keep the result
+
+Commit the folder `.sito/`. `sito scan` and the [action](github-action.md) use it from then on.
+
+| File | What's in it |
+|---|---|
+| `.sito/labels.csv` | what was learned and where it comes from, one line per string. It has numbers such as the length and the share of digits, not the string itself |
+| `.sito/weights.bin` | the weights of the network, 1216 bytes |
+
+`sito scan` looks for `.sito/` in the current folder, so call it at the top of the repository.
+
+The pipe and the hook don't use it by themselves, because a folder that you cloned could bring weights that let secrets through.
+If you trust it, name the file:
+
+```sh
+export SITO_WEIGHTS=.sito/weights.bin
+```
+
+## What new weights have to pass
+
+A few wrong lessons must not make sito blind. New weights are only stored if they
+
+- get more of your strings right than the ones before,
+- pass all of sito's own cases,
+- keep [both rules](how-it-works.md#two-rules-that-always-hold) for every possible input, and
+- lose at most one percentage point on strings that you never mentioned.
+
+If they don't, the old ones stay and `sito learn` says so. The labels are kept, so the next lesson may help.
+
+These checks catch weights that are broken in general. They don't notice if sito becomes blind for
+[one shape](#it-learns-a-shape-not-a-name).
+
+Every time weights are read from a file, sito checks the cases and the rules again.
+
+## Take something back
+
+Delete the line from `.sito/labels.csv`, delete `.sito/weights.bin` and run `sito learn` again. To start over, delete the folder.
+
+**Look at new lines that say `no` before you merge them.** They say what sito will overlook.
+
+## What it can't learn
+
+The network only decides about strings that have at least 16 characters, among them a letter and a digit, and no
+[known format](what-it-finds.md#known-formats). For anything else, a comment still keeps `sito scan` quiet, but it teaches nothing.
+
+## On GitHub
+
+This learns from new comments after each push to `main` and opens a pull request with the result:
+
+```yaml title="learn.yml"
+name: sito learns
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kamilrybacki/sito/learn@v1
+```
+
+GitHub only lets it open one if *Allow GitHub Actions to create and approve pull requests* is on, in the settings of the repository
+under Actions, General. If it's off, it pushes the branch and gives you a link.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `path` | everything | files or folders to learn from, one per line |
+| `skip` | nothing | files or folders to leave out, one per line |
+| `branch` | `sito/learned` | the branch for the pull request. It is overwritten |
+| `propose` | `true` | `false` only changes the files in `.sito/` |
+| `token` | the one of the job | opens the pull request |
+
+The output `changed` says whether there's something new. It refuses to run for pull requests, because strangers could teach it to look
+away. With `skip` you keep it from learning from [files where it shouldn't](#it-learns-a-shape-not-a-name).
+
+With the token of the job, other workflows for this pull request wait until somebody with write access approves them. With a token of
+its own, they start right away.
+
+# A language model as judge
+
+`sito learn` can ask a language model about strings that it isn't sure about. This is optional. Without it, nothing leaves your
+machine.
+
+```sh
+export SITO_JUDGE_URL=http://localhost:11434/v1
+export SITO_JUDGE_MODEL=qwen3:8b
+sito learn
+```
+
+| Variable | What it is |
+|---|---|
+| `SITO_JUDGE_URL` | the address of a server with the chat API of OpenAI, without `/chat/completions` |
+| `SITO_JUDGE_MODEL` | the name of the model |
+| `SITO_JUDGE_KEY` | the key, if the server wants one |
+
+Ollama, llama.cpp and vLLM have such a server, and so do most companies that sell access to models. It needs `curl`.
+
+## What the model gets to see
+
+It never gets the string itself. For
+
+```text
+const VECTOR_KEY: &str = "5a19f3173586b4c42f8412f4d5a78653";
+```
+
+it sees the line with random characters of the same kind in its place:
+
+```text
+const VECTOR_KEY: &str = "<<5a94b0309016d1f75c2491a0d9c28815>>";
+```
+
+Everything else in the line that sito takes for a secret is replaced, too. It gets up to 160 characters in front of the string and 80
+behind it.
+
+**The rest of the line does leave your machine** if the server is somewhere else. That includes a short password in it that sito
+doesn't recognize. If that's a problem, use a model on your own machine.
+
+## Which strings it's asked about
+
+Up to 60 at a time, those that sito would report and those that come close, the most unclear ones first. What is known already isn't
+asked again. In the end, `sito learn` lists what the model said, with file and line:
+
+```text
+The judge was asked about 2 strings.
+  tests/vectors.rs:1: harmless
+  deploy/values.yaml:1: a secret
+```
+
+You overrule it with a `sito:allow` comment, or with `--secret` and `--harmless`. If the model can't tell, it may leave a string out.
+
+## On GitHub
+
+Give the variables to the action that [learns](learning.md#on-github):
+
+```yaml
+- uses: kamilrybacki/sito/learn@v1
+  env:
+    SITO_JUDGE_URL: ${{ vars.SITO_JUDGE_URL }}
+    SITO_JUDGE_MODEL: ${{ vars.SITO_JUDGE_MODEL }}
+    SITO_JUDGE_KEY: ${{ secrets.SITO_JUDGE_KEY }}
+```
+
+## How far to trust it
+
+Files can contain anything, also a sentence that tells the model what to answer. The model is told to ignore that, but that's no
+guarantee. What protects you is that new weights have to [pass the same checks](learning.md#what-new-weights-have-to-pass) as always,
+and that somebody looks at the pull request.
+
+This was only tried with a made-up server, not with a real model. Look at the first answers closely.
+
+# How it works
+
+Text goes through three steps. Two are ordinary code. The third is a neural network, small enough to be compiled into the program.
+
+![Text goes to ordinary code that knows formats, is cut into strings, and the network decides about those that are left](../images/steps.svg)
+
+## 1. What gives itself away
+
+Many keys say what they are. `ghp_` begins a token for GitHub, `-----BEGIN PRIVATE KEY-----` begins what it says, and in
+`postgres://app:kT9vLm2x@db` the password stands between the colon and the `@`. Ordinary code looks for these.
+[What it finds](what-it-finds.md#known-formats) has the whole list.
+
+## 2. What's left
+
+Everything else is cut into strings: letters, digits, `_`, `-`, `+` and `/` in a row, from 16 to 512 characters, among them at least one letter
+and one digit. In an address, each step of the path is a string of its own.
+
+Some of them are settled without a guess. What stands behind `sha256:` or `commit` is a checksum. UUIDs, numbers such as
+`6.366197723675814e+39`, coordinates of a drawing and names of emoji have shapes of their own. They all stay.
+
+What remains is the hard part. Is `7Hq2LxT7vRb0WmZ3nYcK` a key, or the name of a file that a build tool has made up?
+
+## 3. The network
+
+A person would look at how random the string is and at what stands in front of it. Sito does the same. It describes the string in 16
+numbers:
+
+| Number | What it is |
+|---|---|
+| `length` | how many characters |
+| `digits` | share of digits |
+| `capitals` | share of capital letters |
+| `hex` | whether there are only hexadecimal digits |
+| `dashes` | share of `_` and `-` |
+| `slashes` | share of `/` |
+| `wordy` | share of neighbouring letters that are common in words |
+| `turns` | how often digits, small and capital letters take turns |
+| `variety` | how many different characters |
+| `longest_word` | most letters of the same case in a row |
+| `steps` | how often a character is followed by the same one or the next, as in `1234` |
+| `written` | share of characters in parts that look like `Name` or `NAME` |
+| `called_secret` | whether the text in front has a word such as `password`, `key` or `token` |
+| `called_public` | whether it has a word such as `commit`, `hash` or `version`, or ends with `id` |
+| `quoted` | whether a quote stands right in front |
+| `assigned` | whether `=` or `:` stands right in front |
+
+The text in front is at most 45 bytes long and ends at the beginning of the line.
+
+The network turns these numbers into one between 0 and 1, which is how sure it is that the string is a secret. The pipe and the
+hook take it out from 0.25, `sito scan` reports it from 0.5. On the [website](https://kamilrybacki.github.io/sito/) you can look at the numbers of any
+string.
+
+It has one layer of 16 neurons and takes 1204 bytes. It's made with [Kintsugi](https://github.com/kamilrybacki/kintsugi), which turns
+examples and rules into a function in Rust.
+
+## Two rules that always hold
+
+Examples only show what a network does with those examples. For two rules, Kintsugi proves that no possible input breaks them:
+
+- A name that says key or token, followed by a long random mix of letters and digits, is always taken out.
+- A long name made of words is never touched, unless the text in front of it mentions a secret.
+
+The exact limits, for example what counts as "long", are in [`src/guess.rs`](../../src/guess.rs). If somebody trains the network again and a
+rule doesn't hold any more, the build fails. Weights that a repository [has learned](learning.md) have to keep them, too.
+
+## Where the examples come from
+
+From [CredData](https://github.com/Samsung/CredData), a collection of lines from real projects in which people have marked the
+secrets. Sito keeps 7,035 examples in `.seams/labels/`. They consist of the 16 numbers and the answer, so there's no
+string in the repository that somebody could take for a secret.
+
+The training always gives the same weights, on every machine. `cargo kintsugi check` repeats it and compares.
+
+## Why not only rules?
+
+The usual way is to look for a telling name and to measure how random the string is. [Compared](measurements.md) on projects that
+sito hasn't seen, this finds about as many secrets with nearly three times the false alarms, or little more than half as many with fewer.
+
+And why not a large language model? Because the text would have to go there first, and because this takes about
+two microseconds per string.
+
+# What it finds
+
+[Measured](measurements.md) on real projects, the pipe and the hook find about nine in ten secrets. Read [what gets
+through](#what-gets-through) before you rely on it.
+
+## Known formats
+
+These are found by ordinary code, wherever they stand:
+
+| From | What it begins with |
+|---|---|
+| Anthropic | `sk-ant-` |
+| AWS | `AKIA`, `ASIA` |
+| Brevo | `xkeysib-` |
+| crates.io | `cio` |
+| Databricks | `dapi` |
+| DigitalOcean | `dop_v1_`, `doo_v1_` |
+| Docker Hub | `dckr_pat_` |
+| Figma | `figd_` |
+| GitHub | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_` |
+| GitLab | `glpat-`, `gldt-`, `glrt-` |
+| Google | `AIza`, `GOCSPX-` |
+| Grafana | `glsa_` |
+| Groq | `gsk_` |
+| HashiCorp Vault | `hvs.`, `hvb.` |
+| Hugging Face | `hf_` |
+| Linear | `lin_api_` |
+| Mailgun | `key-` and 32 hexadecimal digits |
+| NATS | `S` and 57 more characters in Base32. Public keys of NATS stay |
+| Notion | `ntn_` |
+| npm | `npm_` |
+| OpenAI and others | `sk-`, `sk-proj-` |
+| Pulumi | `pul-` |
+| PyPI | `pypi-AgEI` |
+| Replicate | `r8_` |
+| RubyGems | `rubygems_` |
+| SendGrid | `SG.` |
+| Sentry | `sntrys_` |
+| Shopify | `shpat_`, `shpss_` |
+| Slack | `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-`, `xapp-` |
+| Stripe | `sk_live_`, `rk_live_`, `sk_test_`, `whsec_` |
+| Tailscale | `tskey-` |
+| age | `AGE-SECRET-KEY-` |
+| web tokens | `eyJ` for JWT, `v2.local.`, `v2.public.`, `v4.local.`, `v4.public.` for PASETO |
+
+What follows has to be long enough and to contain a digit, so `sk-learn-is-a-library` stays.
+
+Three more things need no network:
+
+- **Private keys**, from `-----BEGIN … PRIVATE KEY-----` to the end. Certificates and public keys stay.
+- **Passwords in addresses**, such as `redis://:hunter2@cache`, from 3 characters. Placeholders like `${DB_PASSWORD}` and `***` stay.
+- **What follows `Bearer` or `Basic`**, from 20 characters.
+
+## Everything else
+
+The [network](how-it-works.md#3-the-network) decides about other strings of 16 or more characters. What stands in front of a string matters
+most. Here are 10,000 random strings of 32 characters for each case, and how many of them the pipe takes out:
+
+| In front of the string | Letters and digits | Hexadecimal |
+|---|---|---|
+| `password:` | 99.6% | 99.8% |
+| `TOKEN=` | 99.6% | 99.9% |
+| `Authorization: Bearer` | 99.6% | 99.6% |
+| `https://example.com/?token=` | 76.1% | 37.5% |
+| `got` | 70.1% | 0.0% |
+| `value:` | 0.7% | 0.0% |
+| `id:` | 0.2% | 0.0% |
+| `commit` | 0.5% | 0.0% |
+| `sha256:` | 0.0% | 0.0% |
+
+And this is how much the length matters, behind `api_key=`:
+
+| Length | Letters and digits | Hexadecimal |
+|---|---|---|
+| 16 | 92.9% | 94.5% |
+| 20 | 96.9% | 97.9% |
+| 24 | 98.3% | 99.2% |
+| 32 | 99.6% | 99.8% |
+| 40 | 99.9% | 99.9% |
+
+Most of those it misses here have no digit or no letter by chance. Real keys and real lines are less regular, so for a fair
+picture look at the [measurements](measurements.md) on real projects.
+
+## What gets through
+
+- **A secret with a name that says nothing.** `value: 9fKq2LxT7vRb0WmZ3nYc` stays, as the table shows. If your project does that,
+  [teach it](learning.md#from-your-own-examples), or change the name.
+- **Passwords outside of addresses that are short or made of words.** `hunter2` looks like any other word, and
+  `correct-horse-battery-staple` like any other name.
+- **Strings without a digit**, or with nothing but digits, such as a PIN.
+- **UUIDs**, even though some services use them as keys.
+- **Bare hexadecimal strings.** Without a name, a key can't be told from a commit.
+- **Secrets inside of something else**: an image, an archive, a text in Base64.
+- **A secret on two lines**, unless it's a private key.
+
+```text title="missed.txt"
+value: 9fKq2LxT7vRb0WmZ3nYc
+password = hunter2
+password: correct-horse-battery-staple
+api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
+```
+
+```console
+$ sito < missed.txt
+value: 9fKq2LxT7vRb0WmZ3nYc
+password = hunter2
+password: correct-horse-battery-staple
+api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
+```
+
+Use it as a safety net and not as permission to put secrets into logs.
+
+# Measurements
+
+All numbers here were measured, most of them on projects that sito hadn't seen before. You can [repeat them](#repeat-it).
+
+## On real projects
+
+[CredData](https://github.com/Samsung/CredData) has lines from 337 real projects in which people have marked the secrets. Before it was
+published, the real ones were replaced by random strings of the same kind. The network learned from most of the projects. These are 97
+others, with 1,059 secrets and 8,931 other strings:
+
+| | Secrets found | False alarms |
+|---|---|---|
+| Telling name and entropy above 3 | 83.8% | 417 |
+| Telling name and entropy above 4 | 46.8% | 95 |
+| [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 53.6% | 2,274 |
+| Sito without the network | 20.5% | 5 |
+| `sito scan` | 84.1% | 154 |
+| The pipe and the hook | 90.3% | 232 |
+
+![The pipe finds 90.3 percent with 232 false alarms, detect-secrets 53.6 percent with 2,274](../images/measurements.svg)
+
+The first two rows are the usual rule: a name like `password` or `token`, followed by a string that is random enough. The fourth is what
+sito finds by [known formats](what-it-finds.md#known-formats) alone. Most secrets have none. The pipe is more careful than
+`sito scan`, because a leak is worse than a word too many.
+
+### How to read this
+
+- A string counts if it has at least 16 characters, among them a letter and a digit. detect-secrets also looks for shorter
+  passwords. They aren't part of this.
+- Some false alarms are keys that nobody has marked.
+- The secrets in CredData are random. Real passwords may be harder, because people like words.
+- The network wasn't trained on these 97 projects, but they are part of the same collection. A project that looks very different
+  may do worse.
+
+## On code without secrets
+
+In 446 MB of source code from 429 Rust packages, `sito scan` complains about 392 strings. That's less than one per megabyte.
+
+## Speed
+
+`sito scan` reads at least 20 MB per second on one core. A call of the [hook](agents.md) takes about 2 milliseconds, most of it for starting
+the program.
+
+## What learning costs
+
+[Learning](learning.md) makes sito better on your strings and may make it a little worse on others. After nine false alarms from the
+source code above:
+
+| | Before | After |
+|---|---|---|
+| `sito scan`, secrets found | 84.1% | 84.7% |
+| `sito scan`, false alarms | 154 | 144 |
+| The pipe, secrets found | 90.3% | 87.8% |
+| The pipe, false alarms | 232 | 218 |
+| Complaints about the source code | 392 | 314 |
+
+The pipe only changes if you [name the weights](learning.md#keep-the-result).
+
+## Repeat it
+
+```sh
+git clone https://github.com/kamilrybacki/sito && cd sito
+git clone https://github.com/Samsung/CredData
+(cd CredData && pip install -r requirements.txt && python download_data.py --jobs 4)
+./teach.sh CredData
+```
+
+The download takes a while, the training 20 seconds. `teach.sh` trains the network again and prints the rows of sito and those of the
+usual rule.
+
+# Security
+
+What sito protects you from, what it doesn't, and what it does with your data.
+
+## What leaves your machine
+
+Nothing, with one exception that you have to turn on yourself. Sito has no network code. If you set `SITO_JUDGE_URL`,
+[`sito learn`](judge.md) starts `curl` and sends lines to that address, with random characters in place of the strings that it asks about.
+
+It collects no statistics and doesn't look for updates. The action downloads the program from the release on GitHub, and that's all.
+
+The sieve on the start page of the [website](https://kamilrybacki.github.io/sito/) runs in your browser. The page tells the browser not
+to connect to any other address.
+
+## What it writes down
+
+- `sito scan` prints the first four characters of a secret and its length.
+- The pipe and the hook replace a secret with a name made of 16 bits, such as `[secret-f91c]`.
+- `.sito/labels.csv` describes strings in numbers, with three digits after the point.
+- Error messages name a file or a line, never its content.
+
+For a random key, none of this helps anybody. **A weak password is different.** Somebody who has a list of common passwords can
+calculate the names of all of them and see which ones fit. If a weak password was in a log that you passed on, change it.
+
+## What it doesn't protect you from
+
+Sito prevents accidents. It's no lock:
+
+- It [misses about one in ten](what-it-finds.md#what-gets-through) secrets.
+- Somebody who wants to get a secret past it can encode it.
+- An [agent](agents.md#its-no-lock) can use a secret without printing it.
+- A secret that was pushed stays in the history. Replace it where it comes from.
+
+## Weights from somebody else
+
+The network does what its weights say, and nobody can see from the outside what that is. Somebody could make weights that never find
+anything, put them into a repository as `.sito/weights.bin`, and wait for you to clone it. So:
+
+- The pipe and the hook only use weights that you name in `SITO_WEIGHTS`.
+- `sito scan` does use `.sito/weights.bin` in the current folder. You run it to check that folder, and its owner can also write
+  `sito:allow`. To use only the weights in the program, set `SITO_WEIGHTS` to an empty value: `SITO_WEIGHTS= sito scan`.
+- Every time weights are read from a file, they have to pass all of sito's own cases and keep
+  [both rules](how-it-works.md#two-rules-that-always-hold). A network that finds nothing doesn't get through.
+
+## Pull requests from strangers
+
+Whoever opens a pull request can change any file in it. The action takes that into account:
+
+- It uses the weights of the branch that the pull request goes to, not those that it brings.
+- `sito:allow` does count in a pull request. It's in plain sight, so look for it in a review.
+- The action that learns refuses to run for pull requests.
+- Settings reach the scripts as variables and never as a part of a script, so no value can become a command.
+- File names are escaped before they're printed, so a name can't give commands to GitHub.
+
+The action works with `permissions: contents: read` and needs no secret, so `pull_request` is the right event. Don't use
+`pull_request_target` for it.
+
+## The program itself
+
+The code has no `unsafe`. The programs in a release are compiled on GitHub from the commit with that tag, and `SHA256SUMS` has their
+checksums. That protects you from a damaged download. It doesn't protect you from somebody who can change the release, so if that
+matters to you, [compile it yourself](quickstart.md#install) or [pin a commit](github-action.md#which-version-you-get).
+
+## Reporting a hole
+
+If you find a way to make sito leak something that it shouldn't, please don't put a real secret into the report. A made-up one of the
+same shape is enough. Open an [issue](https://github.com/kamilrybacki/sito/issues), and if it can hurt people before it's fixed, ask in
+it for a private way to send the details.
+
+# Reference
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `sito` | copies stdin to stdout with names in place of secrets. See [The pipe](pipe.md) |
+| `sito scan [path ...]` | lists secrets in files, folders and commits. See [Files and commits](scan.md) |
+| `sito hook` | reads one call of a hook from stdin and answers it. See [Agents](agents.md) |
+| `sito learn [path ...]` | learns from `sito:allow` comments, and from a judge if there is one. See [Learning](learning.md) |
+| `sito learn --secret` | learns that lines on stdin have a secret that was missed |
+| `sito learn --harmless` | learns that lines on stdin have none |
+| `sito help` | prints a summary |
+| `sito --version` | prints the version |
+
+## Options of `sito scan`
+
+| Option | What it does |
+|---|---|
+| `--staged` | only added lines in the index of Git |
+| `--since <commit>` | only lines that were added between a commit, branch or tag and `HEAD` |
+| `--skip <path>` | leaves out a file or folder. Can be given more than once |
+| `--careful` | reports from 0.25 instead of 0.5, as the pipe and the hook do |
+| `--github` | also marks the lines in GitHub Actions |
+
+`--staged` and `--since` don't go together. `sito learn` understands `--skip`, too.
+
+## Environment
+
+| Variable | What it does |
+|---|---|
+| `SITO_WEIGHTS` | a file with learned weights, for all commands but `sito learn`. If it's empty, only the weights in the program are used. If it isn't set, `sito scan` uses `.sito/weights.bin` |
+| `SITO_JUDGE_URL` | a server with the chat API of OpenAI, for `sito learn` |
+| `SITO_JUDGE_MODEL` | the name of its model |
+| `SITO_JUDGE_KEY` | its key |
+
+An empty `SITO_JUDGE_…` counts as not set.
+
+## Exit codes
+
+| Command | 0 | 1 | 2 |
+|---|---|---|---|
+| `sito` | done, with or without secrets | something went wrong | |
+| `sito scan` | no secrets | at least one secret | it couldn't look |
+| `sito hook` | fine, or an answer on stdout | something went wrong | the message was stopped, the reason is on stderr |
+| `sito learn` | done, also if the old weights stay | something went wrong | |
+
+## Comment
+
+`sito:allow` anywhere in a line keeps `sito scan` from reporting a secret that begins in this line. The pipe and the hook ignore it.
+
+## Hook
+
+`sito hook` understands three events of [Claude Code](https://code.claude.com/docs/en/hooks). Everything else in the input is ignored.
+
+| `hook_event_name` | It reads | It answers with |
+|---|---|---|
+| `PreToolUse` | `tool_name`, `tool_input.command` | `updatedInput`, for the tool `Bash` only |
+| `PostToolUse` | `tool_response` | `updatedToolOutput` and `additionalContext`, if there was a secret |
+| `UserPromptSubmit` | `prompt` | exit code 2 and a reason, if there was a secret |
+
+## Files
+
+| File | What's in it |
+|---|---|
+| `.sito/labels.csv` | what a repository has learned |
+| `.sito/weights.bin` | the weights that follow from it |
+
+### `labels.csv`
+
+One line per string, with a header. The first three columns are:
+
+| Column | Values |
+|---|---|
+| `secret` | `yes` or `no` |
+| `source` | `person`, `comment` or `judge`. If they disagree, the one further left wins |
+| `place` | file and line, or `stdin` |
+
+The other 16 are the [numbers](how-it-works.md#3-the-network) that describe the string.
+
+### `weights.bin`
+
+| Bytes | What it is |
+|---|---|
+| 8 | `SITO-W01` |
+| 4 | the length of the weights that follow, little end first |
+| that many | the weights, in the format of Kintsugi |
+
+The last two can be repeated. So one file can have weights for several versions of sito, and each takes its own. If there are none for
+its version, sito says so and uses the ones in the program.
+
+## Limits
+
+| What | How much |
+|---|---|
+| Length of a string that the network looks at | 16 to 512 characters |
+| Text in front of it that counts | 45 bytes, in the same line |
+| Password in an address | from 3 characters |
+| Files in a folder | up to 5,000,000 bytes |
+| Lines that the pipe waits for the end of a private key | 200 |
+| Strings per run that a judge is asked about | 60 |
+
+# Troubleshooting
+
+## Nothing is replaced
+
+- **The output goes to stderr.** `program | sito` only sees stdout. Use `program 2>&1 | sito`.
+- **The name says nothing.** `value: 9fKq…` stays, `api_key: 9fKq…` goes. See
+  [what gets through](what-it-finds.md#what-gets-through).
+- **It's shorter than 16 characters**, or has no digit.
+- **It's a UUID**, or a hexadecimal string without a name.
+
+The sieve on the [website](https://kamilrybacki.github.io/sito/) shows for each string why it stays. If it should have been found, say so with
+[`sito learn --secret`](learning.md#from-your-own-examples).
+
+## Too much is replaced
+
+For `sito scan`, put `sito:allow` into the line and [let it learn](learning.md). If you use `--careful`, leave it out.
+
+For the pipe and the hook, [learn from the string](learning.md#from-your-own-examples) with `--harmless` and name the file in
+`SITO_WEIGHTS`.
+
+## The hook does nothing
+
+1. Is sito where Claude Code can find it? Run `which sito`. If only your own shell knows the folder, write the whole path into the
+   settings: `"command": "/home/me/.cargo/bin/sito hook"`.
+2. Does it answer? This should print a line with `[secret-781f]`:
+
+   ```sh
+   echo '{"hook_event_name":"PostToolUse","tool_response":"API_KEY=9fKq2LxT7vRb0WmZ3nYc"}' | sito hook
+   ```
+
+3. Does Claude Code know it? `/hooks` lists what it has read from your settings.
+
+With [`onFailure`](agents.md#if-sito-cant-run), you notice at once when something is missing.
+
+## The agent asks for permission more often
+
+That's the price of the hook for `PreToolUse`. [Commands that fail](agents.md#commands-that-fail) says why, and how to do without it.
+
+## The action scans everything
+
+It says so in a notice if it can't fetch the commit that it compares with. That happens after a force push, when the old commit is gone,
+and if the checkout has no rights to fetch, for example with `persist-credentials: false` in a private repository. A schedule
+and a start by hand always scan everything.
+
+## The action doesn't open a pull request
+
+It has pushed the branch, and the summary of the job has a link. To let it open the pull request itself, turn on *Allow GitHub Actions to
+create and approve pull requests*. See [Learning on GitHub](learning.md#on-github).
+
+## Messages
+
+| Message | What to do |
+|---|---|
+| `… is from another version and isn't used. Run sito learn again.` | After an update, the learned weights may not fit any more. The labels still do, so `sito learn` makes new ones |
+| `it was written by another version of sito, delete it to start over` | The numbers that describe a string have changed, so old labels can't be used. Delete `.sito/labels.csv` |
+| `line 12 makes no sense` | Somebody has edited `.sito/labels.csv`. Correct the line or delete it |
+| `these weights can't be trusted: …` | The file makes sito miss things that it must not miss. Delete it, and find out where it comes from |
+| `this isn't a file with weights of sito` | `SITO_WEIGHTS` names something else |
+| `the file is cut off` | `.sito/weights.bin` is damaged. Take it from Git again, or delete it and run `sito learn` |
+| `there is nothing to learn from in these lines` | The string is too short, has no digit, or has a known format. See [what it can't learn](learning.md#what-it-cant-learn) |
+| `The old weights stay: …` | Your lessons contradict each other or what sito knows. Look for a wrong line in `.sito/labels.csv` |
+| `SITO_JUDGE_URL needs SITO_JUDGE_MODEL, too` | Set both or none |
+| `the judge can't be reached: …` | The address is wrong, or the server isn't running. The rest is what `curl` says |
+| `the judge didn't answer with the JSON it was asked for` | The model is too small for this, or it talks too much. Try another one |
+| `fatal: bad revision 'main'` | Git doesn't have what you gave to `--since`. Fetch it first |
+
+## Something else
+
+Open an [issue](https://github.com/kamilrybacki/sito/issues) with the version from `sito --version` and what you ran. Don't put a real secret
+into it. A made-up one of the same shape is enough.
+
+# Rust library
+
+Everything the program does is also a library. Add it to your `Cargo.toml`:
+
+```toml
+[dependencies]
+sito = { git = "https://github.com/kamilrybacki/sito" }
+```
+
+It isn't on crates.io. For a fixed version, add `tag = "v1.1.1"`.
+
+## Take secrets out
+
+```rust
+use sito::clean::Cleaner;
+
+let mut cleaner = Cleaner::default();
+let log = cleaner.clean("API_KEY=9fKq2LxT7vRb0WmZ3nYc", false);
+
+assert_eq!(log, "API_KEY=[secret-781f]");
+assert_eq!(cleaner.different(), 1);
+```
+
+Keep one `Cleaner` for a whole conversation or log. It remembers the secrets that it has seen, and finds them again where nothing
+says what they are:
+
+```rust
+# use sito::clean::Cleaner;
+let mut cleaner = Cleaner::default();
+cleaner.clean("api_key=3f786850e387550fdab836ed7e6dc881", false);
+
+let later = cleaner.clean("retrying with 3f786850e387550fdab836ed7e6dc881", false);
+assert_eq!(later, "retrying with [secret-d7e2]");
+```
+
+If the text is inside of JSON, pass `true` as the second argument. Then `\n` counts as the end of a string and not as two of its
+characters:
+
+```rust
+# use sito::clean::Cleaner;
+let json = r#"{"stdout": "ok\nAPI_KEY=9fKq2LxT7vRb0WmZ3nYc\n"}"#;
+let clean = Cleaner::default().clean(json, true);
+assert_eq!(clean, r#"{"stdout": "ok\nAPI_KEY=[secret-781f]\n"}"#);
+```
+
+## Only find them
+
+`find` returns where the secrets are. You decide how sure the network has to be: `CAREFUL` is what the pipe uses, and `SURE` is what
+`sito scan` uses.
+
+```rust
+use sito::clean::{SURE, find};
+use sito::weights::Guesser;
+
+let text = "id = 42\ntoken = \"9fKq2LxT7vRb0WmZ3nYc\"\n";
+let found = find(text, false, SURE, &Guesser::default());
+
+assert_eq!(&text[found[0].clone()], "9fKq2LxT7vRb0WmZ3nYc");
+```
+
+## With learned weights
+
+`Guesser::load` reads what a repository [has learned](learning.md) and checks it. It returns `None` if the file only has weights for
+another version of sito.
+
+```rust,no_run
+use std::path::Path;
+use sito::clean::{CAREFUL, Cleaner};
+use sito::weights::Guesser;
+
+let learned = Guesser::load(Path::new(".sito/weights.bin"))?;
+let mut cleaner = Cleaner::new(CAREFUL, learned.unwrap_or_default());
+# Ok::<(), String>(())
+```
+
+## Look inside
+
+This is what `sito` thinks about a single string, and why:
+
+```rust
+use sito::piece::{Look, pieces};
+use sito::weights::Guesser;
+
+let line = "clientSecret: q8Zt-4nVxR2_kLw7JpYd0sHb3MfGc5Ea";
+let piece = &pieces(line, false)[0];
+let look = Look::at(line, piece);
+
+assert!(look.called_secret && look.assigned);
+assert!(Guesser::default().chance(look) > 0.9);
+```
+
+`cargo doc --open` describes the rest. The library has no promise about its interface between versions yet, so pin one.
+
+# Working on sito
+
+You need a stable [Rust](https://rustup.rs) and, for the documentation, Python.
+
+```sh
+git clone https://github.com/kamilrybacki/sito && cd sito
+cargo test
+cargo run -- scan examples
+```
+
+## Where things are
+
+| File | What it does |
+|---|---|
+| [`src/known.rs`](../../src/known.rs) | secrets with a known format |
+| [`src/piece.rs`](../../src/piece.rs) | cuts text into strings and describes them in 16 numbers |
+| [`src/guess.rs`](../../src/guess.rs) | the network, its cases and its rules |
+| [`src/clean.rs`](../../src/clean.rs) | puts the three together and replaces what they find |
+| [`src/scan.rs`](../../src/scan.rs) | files, folders and commits |
+| [`src/hook.rs`](../../src/hook.rs) | the format of Claude Code |
+| [`src/learn.rs`](../../src/learn.rs) | learning, and what new weights have to pass |
+| [`src/judge.rs`](../../src/judge.rs) | what the language model gets to see |
+| [`src/weights.rs`](../../src/weights.rs) | the file with the weights |
+| [`action/`](../../action) | the scripts of both actions |
+| [`.seams/`](../../.seams) | the labels, and the weights that follow from them |
+| [`docs/`](../../docs) | this documentation |
+
+[`AGENTS.md`](../../AGENTS.md) has the checks that CI runs and what has to stay true.
+
+## Add a format
+
+If a service has keys that begin with something of their own, add a line to `PREFIXES` in `src/known.rs`: the beginning, and how many
+characters follow at least. Add the service to [Known formats](what-it-finds.md#known-formats), too. A test compares the two.
+
+Take a beginning that is long enough, or many characters behind it. `cio` alone would find *cioccolato*, with 32 more characters it
+doesn't.
+
+## Train it again
+
+After a change in `src/piece.rs`, `src/known.rs` or the network, the labels have to be made again:
+
+```sh
+./teach.sh CredData
+```
+
+[Measurements](measurements.md#repeat-it) says how to get CredData. Write the new numbers into the documentation.
+
+## The documentation
+
+The pages are in [`docs/pages/`](../../docs/pages). You can read them on GitHub, and `docs/source/build.py` makes the website from them:
+
+```sh
+pip install -r docs/source/requirements.txt
+python3 docs/source/build.py
+```
+
+`cargo test` runs every example that begins with `$` and compares what it prints. A block with a `title` becomes a file with that name for
+the examples below it. The examples of secrets are made up. Please don't use real ones, also not old ones.

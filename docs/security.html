@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Security: sito</title>
+<meta name="description" content="What sito protects you from, what it doesn&#x27;t, and what it does with your data.">
+<meta property="og:title" content="Security: sito">
+<meta property="og:description" content="What sito protects you from, what it doesn&#x27;t, and what it does with your data.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html" aria-current="page">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="security">Security</h1>
+<p>What sito protects you from, what it doesn't, and what it does with your data.</p>
+<h2 id="what-leaves-your-machine">What leaves your machine<a class="to" href="#what-leaves-your-machine" aria-label="Link to this part">#</a></h2>
+<p>Nothing, with one exception that you have to turn on yourself. Sito has no network code. If you set <code>SITO_JUDGE_URL</code>,
+<a href="judge.html"><code>sito learn</code></a> starts <code>curl</code> and sends lines to that address, with random characters in place of the strings that it asks about.</p>
+<p>It collects no statistics and doesn't look for updates. The action downloads the program from the release on GitHub, and that's all.</p>
+<p>The sieve on the start page of the <a href="https://kamilrybacki.github.io/sito/">website</a> runs in your browser. The page tells the browser not
+to connect to any other address.</p>
+<h2 id="what-it-writes-down">What it writes down<a class="to" href="#what-it-writes-down" aria-label="Link to this part">#</a></h2>
+<ul>
+<li><code>sito scan</code> prints the first four characters of a secret and its length.</li>
+<li>The pipe and the hook replace a secret with a name made of 16 bits, such as <code>[secret-f91c]</code>.</li>
+<li><code>.sito/labels.csv</code> describes strings in numbers, with three digits after the point.</li>
+<li>Error messages name a file or a line, never its content.</li>
+</ul>
+<p>For a random key, none of this helps anybody. <strong>A weak password is different.</strong> Somebody who has a list of common passwords can
+calculate the names of all of them and see which ones fit. If a weak password was in a log that you passed on, change it.</p>
+<h2 id="what-it-doesnt-protect-you-from">What it doesn't protect you from<a class="to" href="#what-it-doesnt-protect-you-from" aria-label="Link to this part">#</a></h2>
+<p>Sito prevents accidents. It's no lock:</p>
+<ul>
+<li>It <a href="what-it-finds.html#what-gets-through">misses about one in ten</a> secrets.</li>
+<li>Somebody who wants to get a secret past it can encode it.</li>
+<li>An <a href="agents.html#its-no-lock">agent</a> can use a secret without printing it.</li>
+<li>A secret that was pushed stays in the history. Replace it where it comes from.</li>
+</ul>
+<h2 id="weights-from-somebody-else">Weights from somebody else<a class="to" href="#weights-from-somebody-else" aria-label="Link to this part">#</a></h2>
+<p>The network does what its weights say, and nobody can see from the outside what that is. Somebody could make weights that never find
+anything, put them into a repository as <code>.sito/weights.bin</code>, and wait for you to clone it. So:</p>
+<ul>
+<li>The pipe and the hook only use weights that you name in <code>SITO_WEIGHTS</code>.</li>
+<li><code>sito scan</code> does use <code>.sito/weights.bin</code> in the current folder. You run it to check that folder, and its owner can also write
+  <code>sito:allow</code>. To use only the weights in the program, set <code>SITO_WEIGHTS</code> to an empty value: <code>SITO_WEIGHTS= sito scan</code>.</li>
+<li>Every time weights are read from a file, they have to pass all of sito's own cases and keep
+  <a href="how-it-works.html#two-rules-that-always-hold">both rules</a>. A network that finds nothing doesn't get through.</li>
+</ul>
+<h2 id="pull-requests-from-strangers">Pull requests from strangers<a class="to" href="#pull-requests-from-strangers" aria-label="Link to this part">#</a></h2>
+<p>Whoever opens a pull request can change any file in it. The action takes that into account:</p>
+<ul>
+<li>It uses the weights of the branch that the pull request goes to, not those that it brings.</li>
+<li><code>sito:allow</code> does count in a pull request. It's in plain sight, so look for it in a review.</li>
+<li>The action that learns refuses to run for pull requests.</li>
+<li>Settings reach the scripts as variables and never as a part of a script, so no value can become a command.</li>
+<li>File names are escaped before they're printed, so a name can't give commands to GitHub.</li>
+</ul>
+<p>The action works with <code>permissions: contents: read</code> and needs no secret, so <code>pull_request</code> is the right event. Don't use
+<code>pull_request_target</code> for it.</p>
+<h2 id="the-program-itself">The program itself<a class="to" href="#the-program-itself" aria-label="Link to this part">#</a></h2>
+<p>The code has no <code>unsafe</code>. The programs in a release are compiled on GitHub from the commit with that tag, and <code>SHA256SUMS</code> has their
+checksums. That protects you from a damaged download. It doesn't protect you from somebody who can change the release, so if that
+matters to you, <a href="quickstart.html#install">compile it yourself</a> or <a href="github-action.html#which-version-you-get">pin a commit</a>.</p>
+<h2 id="reporting-a-hole">Reporting a hole<a class="to" href="#reporting-a-hole" aria-label="Link to this part">#</a></h2>
+<p>If you find a way to make sito leak something that it shouldn't, please don't put a real secret into the report. A made-up one of the
+same shape is enough. Open an <a href="https://github.com/kamilrybacki/sito/issues">issue</a>, and if it can hurt people before it's fixed, ask in
+it for a private way to send the details.</p></article><nav class="turn" aria-label="Other pages"><a href="measurements.html">Before: Measurements</a><a href="reference.html">Next: Reference</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/security.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#what-leaves-your-machine">What leaves your machine</a><a href="#what-it-writes-down">What it writes down</a><a href="#what-it-doesnt-protect-you-from">What it doesn't protect you from</a><a href="#weights-from-somebody-else">Weights from somebody else</a><a href="#pull-requests-from-strangers">Pull requests from strangers</a><a href="#the-program-itself">The program itself</a><a href="#reporting-a-hole">Reporting a hole</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

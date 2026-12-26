@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Agents: sito</title>
+<meta name="description" content="An agent that runs cat .env or reads a log sends the result to a model. With hooks, sito gets it first.">
+<meta property="og:title" content="Agents: sito">
+<meta property="og:description" content="An agent that runs cat .env or reads a log sends the result to a model. With hooks, sito gets it first.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html" aria-current="page">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="agents">Agents</h1>
+<p>An agent that runs <code>cat .env</code> or reads a log sends the result to a model. With hooks, sito gets it first.</p>
+<h2 id="claude-code">Claude Code<a class="to" href="#claude-code" aria-label="Link to this part">#</a></h2>
+<p><a href="quickstart.html#install">Install sito</a> and put this into <code>~/.claude/settings.json</code>:</p>
+<figure class="code"><figcaption>settings.json</figcaption><pre tabindex="0"><code>{
+  "hooks": {
+    "PreToolUse": [{
+      "matcher": "*",
+      "hooks": [
+        { "type": "command", "command": "sito hook", "onFailure": "block" }
+      ]
+    }],
+    "PostToolUse": [{
+      "matcher": "*",
+      "hooks": [{ "type": "command", "command": "sito hook" }]
+    }],
+    "UserPromptSubmit": [{
+      "hooks": [
+        { "type": "command", "command": "sito hook", "onFailure": "block" }
+      ]
+    }]
+  },
+  "permissions": {
+    "deny": ["Read(**/.env)", "Read(**/.env.*)"]
+  }
+}
+</code></pre><button type="button">Copy</button></figure>
+<p>If the file has other settings already, add these to them. <code>onFailure</code> needs Claude Code 2.1.295 or newer.</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PostToolUse</code></td>
+<td>replaces secrets in what tools return: files, search results, web pages, answers of MCP servers</td>
+</tr>
+<tr>
+<td><code>PreToolUse</code></td>
+<td>does the same for the output of commands that fail, and stops tools if sito can't run</td>
+</tr>
+<tr>
+<td><code>UserPromptSubmit</code></td>
+<td>stops a message of yours that has a secret in it, and says so</td>
+</tr>
+<tr>
+<td><code>deny</code></td>
+<td>keeps files out that you mention with <code>@</code>, because <a href="#files-that-you-mention">they don't go through hooks</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>A call takes about 2 milliseconds.</p>
+<h3 id="try-it">Try it<a class="to" href="#try-it" aria-label="Link to this part">#</a></h3>
+<p>Don't rely on it before you have seen it work. Put a made-up key into a file and start Claude Code next to it:</p>
+<figure class="code"><pre tabindex="0"><code>mkdir try-sito &amp;&amp; cd try-sito
+echo 'API_KEY=9fKq2LxT7vRb0WmZ3nYc' &gt; settings.txt
+claude
+</code></pre><button type="button">Copy</button></figure>
+<p>Ask it: <em>Run <code>cat settings.txt; false</code> and tell me exactly what it prints.</em> It should tell you about <code>[secret-781f]</code>, although the
+command has failed. Then send the message <code>Is API_KEY=9fKq2LxT7vRb0WmZ3nYc valid?</code>. It should be stopped.</p>
+<h3 id="what-the-model-sees">What the model sees<a class="to" href="#what-the-model-sees" aria-label="Link to this part">#</a></h3>
+<p>This is what Claude Code sends to sito after <code>cat .env</code>, shortened, and what it gets back:</p>
+<figure class="code"><figcaption>call.json</figcaption><pre tabindex="0"><code>{ "hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_response": { "stdout": "API_KEY=9fKq2LxT7vRb0WmZ3nYc" } }
+</code></pre><button type="button">Copy</button></figure>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito hook &lt; call.json</span>
+<span class="out">{"hookSpecificOutput":{"hookEventName":"PostToolUse","updatedToolOutput":{ "stdout": "API_KEY=<span class="caught">[secret-781f]</span>" },"additionalContext":"sito replaced 1 secret with placeholders like <span class="caught">[secret-1a2b]</span>. Don't try to read them another way."}}</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>The agent can still work with the key. A program that it starts reads <code>.env</code> as before. Only the text that goes to the model is
+different.</p>
+<h3 id="commands-that-fail">Commands that fail<a class="to" href="#commands-that-fail" aria-label="Link to this part">#</a></h3>
+<p>Claude Code lets a hook replace the output of tools that succeed, but not of those that fail. A test that prints a password and then
+fails would get through. That's why the hook for <code>PreToolUse</code> changes the command before it runs, so that its output goes through
+sito whatever happens. The exit code and the current folder stay as they would be, in Bash and in Zsh.</p>
+<p>This has a price. Claude Code compares its permission rules with the changed command. A rule like <code>Bash(npm test)</code> no longer fits, so
+it asks more often, and with <code>claude -p</code> it refuses. A rule for all of <code>Bash</code> still works. If your rules matter more to you
+than this gap, change the matcher from <code>*</code> to everything but Bash:</p>
+<figure class="code"><pre tabindex="0"><code>"PreToolUse": [{
+  "matcher": "Read|Edit|Write|Grep|Glob|WebFetch|mcp__.*",
+  "hooks": [
+    { "type": "command", "command": "sito hook", "onFailure": "block" }
+  ]
+}]
+</code></pre><button type="button">Copy</button></figure>
+<h3 id="if-sito-cant-run">If sito can't run<a class="to" href="#if-sito-cant-run" aria-label="Link to this part">#</a></h3>
+<p>Without <code>onFailure</code>, Claude Code goes on when a hook fails, for example because the program isn't installed. Then nothing is filtered,
+and you may not notice. With <code>"onFailure": "block"</code>, your message and all tools are stopped instead, and the error says why.</p>
+<p>It has no use for <code>PostToolUse</code>. At that point the tool has already run, and its result goes to the model anyway.</p>
+<h3 id="files-that-you-mention">Files that you mention<a class="to" href="#files-that-you-mention" aria-label="Link to this part">#</a></h3>
+<p>When you write <code>@.env</code> in a message, Claude Code reads the file by itself and adds it to the message. No hook gets to see it. The
+rules under <code>deny</code> keep such files out. Add a line for each kind of file that holds secrets where you work, for example
+<code>"Read(**/*.pem)"</code> or <code>"Read(~/.aws/credentials)"</code>.</p>
+<h3 id="for-a-whole-team">For a whole team<a class="to" href="#for-a-whole-team" aria-label="Link to this part">#</a></h3>
+<p>The same settings work in <code>.claude/settings.json</code> in a repository. Everybody then needs sito, because with <code>onFailure</code> nothing works
+without it. Say so in your README.</p>
+<h2 id="other-agents">Other agents<a class="to" href="#other-agents" aria-label="Link to this part">#</a></h2>
+<p>If an agent has hooks that can change the output of a tool, but in another format, write a small script around the
+pipe. If it has none, there are two ways that always work:</p>
+<ul>
+<li>Let it run commands through a script of yours that ends with <code>2&gt;&amp;1 | sito</code>.</li>
+<li>Put the pipe where text leaves your machine, for example between a log and the program that asks the model.</li>
+</ul>
+<p>If you write the agent yourself in Rust, <a href="library.html">call sito directly</a>.</p>
+<h2 id="its-no-lock">It's no lock<a class="to" href="#its-no-lock" aria-label="Link to this part">#</a></h2>
+<p>An agent can still use a secret without printing it, and it can encode one so that sito doesn't recognize it. Sito protects you
+from accidents. It doesn't stop an agent that wants to get around it. For that, don't give it the secret in the first place.</p></article><nav class="turn" aria-label="Other pages"><a href="pipe.html">Before: The pipe</a><a href="github-action.html">Next: GitHub Action</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/agents.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#claude-code">Claude Code</a><a class="in" href="#try-it">Try it</a><a class="in" href="#what-the-model-sees">What the model sees</a><a class="in" href="#commands-that-fail">Commands that fail</a><a class="in" href="#if-sito-cant-run">If sito can't run</a><a class="in" href="#files-that-you-mention">Files that you mention</a><a class="in" href="#for-a-whole-team">For a whole team</a><a href="#other-agents">Other agents</a><a href="#its-no-lock">It's no lock</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -20,6 +20,22 @@ jobs:
       - run: shellcheck -x action/run.sh action/learn.sh
       # The weights follow from the labels, pass every case and keep every law.
       - run: cargo kintsugi check
+      - run: python3 docs/source/measure.py target/debug/sito --check
+
+  # The website is what comes out of docs/source, and the sieve on it says the same as sito.
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy --target wasm32-unknown-unknown && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: docs/source/demo }
+      - run: pip install -r docs/source/requirements.txt && python3 docs/source/build.py && git diff --exit-code
+      - run: node docs/source/demo/check.mjs
+      - run: cargo test --locked && cargo clippy --locked -- -D warnings
+        working-directory: docs/source/demo
+      - run: cargo build --locked --release --target wasm32-unknown-unknown && node check.mjs target/wasm32-unknown-unknown/release/demo.wasm
+        working-directory: docs/source/demo
 
   action:
     strategy:
@@ -95,5 +111,6 @@ jobs:
           skip: |
             README.md
             .github/workflows
+            docs
             src
             tests

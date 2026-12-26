@@ -1,0 +1,33 @@
+# sito
+
+> Takes secrets out of text before an agent, a model or a log gets to see it. Runs on your machine, with few false alarms.
+
+## Start
+
+- [Quickstart](https://kamilrybacki.github.io/sito/pages/quickstart.md): Install sito, take the secrets out of a log, and stop one before it's committed. This takes about five minutes.
+
+## Use it
+
+- [The pipe](https://kamilrybacki.github.io/sito/pages/pipe.md): Without arguments, sito copies its input to its output and puts names in place of secrets. Everything else stays as it is.
+- [Agents](https://kamilrybacki.github.io/sito/pages/agents.md): An agent that runs cat .env or reads a log sends the result to a model. With hooks, sito gets it first.
+- [GitHub Action](https://kamilrybacki.github.io/sito/pages/github-action.md): Put this into .github/workflows/sito.yml 
+- [Files and commits](https://kamilrybacki.github.io/sito/pages/scan.md): sito scan lists secrets and changes nothing.
+
+## Teach it
+
+- [Learning](https://kamilrybacki.github.io/sito/pages/learning.md): Every project has strings that look like keys and aren't, and maybe a key that looks like nothing. You can teach both to sito. It learns on your machine, within a few seconds, and keeps the result in the folder .sito/ .
+- [A language model as judge](https://kamilrybacki.github.io/sito/pages/judge.md): sito learn can ask a language model about strings that it isn't sure about. This is optional. Without it, nothing leaves your machine.
+
+## Understand it
+
+- [How it works](https://kamilrybacki.github.io/sito/pages/how-it-works.md): Text goes through three steps. Two are ordinary code. The third is a neural network, small enough to be compiled into the program.
+- [What it finds](https://kamilrybacki.github.io/sito/pages/what-it-finds.md): Measured on real projects, the pipe and the hook find about nine in ten secrets. Read what gets through before you rely on it.
+- [Measurements](https://kamilrybacki.github.io/sito/pages/measurements.md): All numbers here were measured, most of them on projects that sito hadn't seen before. You can repeat them.
+- [Security](https://kamilrybacki.github.io/sito/pages/security.md): What sito protects you from, what it doesn't, and what it does with your data.
+
+## Look it up
+
+- [Reference](https://kamilrybacki.github.io/sito/pages/reference.md): ## Commands
+- [Troubleshooting](https://kamilrybacki.github.io/sito/pages/troubleshooting.md): ## Nothing is replaced
+- [Rust library](https://kamilrybacki.github.io/sito/pages/library.md): Everything the program does is also a library. Add it to your Cargo.toml 
+- [Working on sito](https://kamilrybacki.github.io/sito/pages/development.md): You need a stable Rust and, for the documentation, Python.

@@ -19,3 +19,8 @@ pub mod learn;
 pub mod piece;
 pub mod scan;
 pub mod weights;
+
+/// Runs the examples in the documentation.
+#[cfg(doctest)]
+#[doc = include_str!("../docs/pages/library.md")]
+struct Library;

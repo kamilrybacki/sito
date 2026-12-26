@@ -80,7 +80,7 @@ if [ "$secrets" -gt 0 ]; then
         echo
         echo "If one is real, replace it with a new one where it comes from. Deleting the line isn't enough,"
         echo "because it stays in the history. If it isn't, add the comment \`sito:allow\` to the line. Sito can"
-        echo "[learn](https://github.com/kamilrybacki/sito#it-learns-from-your-repository) from these comments."
+        echo "[learn](https://github.com/kamilrybacki/sito/blob/main/docs/pages/learning.md) from these comments."
     } >>"$GITHUB_STEP_SUMMARY"
     [ "$SITO_FAIL" != true ] || exit 1
 fi

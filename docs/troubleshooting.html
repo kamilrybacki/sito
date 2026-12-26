@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Troubleshooting: sito</title>
+<meta name="description" content="## Nothing is replaced">
+<meta property="og:title" content="Troubleshooting: sito">
+<meta property="og:description" content="## Nothing is replaced">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html" aria-current="page">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="troubleshooting">Troubleshooting</h1>
+<h2 id="nothing-is-replaced">Nothing is replaced<a class="to" href="#nothing-is-replaced" aria-label="Link to this part">#</a></h2>
+<ul>
+<li><strong>The output goes to stderr.</strong> <code>program | sito</code> only sees stdout. Use <code>program 2&gt;&amp;1 | sito</code>.</li>
+<li><strong>The name says nothing.</strong> <code>value: 9fKq…</code> stays, <code>api_key: 9fKq…</code> goes. See
+  <a href="what-it-finds.html#what-gets-through">what gets through</a>.</li>
+<li><strong>It's shorter than 16 characters</strong>, or has no digit.</li>
+<li><strong>It's a UUID</strong>, or a hexadecimal string without a name.</li>
+</ul>
+<p>The sieve on the <a href="https://kamilrybacki.github.io/sito/">website</a> shows for each string why it stays. If it should have been found, say so with
+<a href="learning.html#from-your-own-examples"><code>sito learn --secret</code></a>.</p>
+<h2 id="too-much-is-replaced">Too much is replaced<a class="to" href="#too-much-is-replaced" aria-label="Link to this part">#</a></h2>
+<p>For <code>sito scan</code>, put <code>sito:allow</code> into the line and <a href="learning.html">let it learn</a>. If you use <code>--careful</code>, leave it out.</p>
+<p>For the pipe and the hook, <a href="learning.html#from-your-own-examples">learn from the string</a> with <code>--harmless</code> and name the file in
+<code>SITO_WEIGHTS</code>.</p>
+<h2 id="the-hook-does-nothing">The hook does nothing<a class="to" href="#the-hook-does-nothing" aria-label="Link to this part">#</a></h2>
+<ol>
+<li>Is sito where Claude Code can find it? Run <code>which sito</code>. If only your own shell knows the folder, write the whole path into the
+    settings: <code>"command": "/home/me/.cargo/bin/sito hook"</code>.</li>
+<li>
+<p>Does it answer? This should print a line with <code>[secret-781f]</code>:</p>
+<figure class="code"><pre tabindex="0"><code>echo '{"hook_event_name":"PostToolUse","tool_response":"API_KEY=9fKq2LxT7vRb0WmZ3nYc"}' | sito hook
+</code></pre><button type="button">Copy</button></figure>
+</li>
+<li>
+<p>Does Claude Code know it? <code>/hooks</code> lists what it has read from your settings.</p>
+</li>
+</ol>
+<p>With <a href="agents.html#if-sito-cant-run"><code>onFailure</code></a>, you notice at once when something is missing.</p>
+<h2 id="the-agent-asks-for-permission-more-often">The agent asks for permission more often<a class="to" href="#the-agent-asks-for-permission-more-often" aria-label="Link to this part">#</a></h2>
+<p>That's the price of the hook for <code>PreToolUse</code>. <a href="agents.html#commands-that-fail">Commands that fail</a> says why, and how to do without it.</p>
+<h2 id="the-action-scans-everything">The action scans everything<a class="to" href="#the-action-scans-everything" aria-label="Link to this part">#</a></h2>
+<p>It says so in a notice if it can't fetch the commit that it compares with. That happens after a force push, when the old commit is gone,
+and if the checkout has no rights to fetch, for example with <code>persist-credentials: false</code> in a private repository. A schedule
+and a start by hand always scan everything.</p>
+<h2 id="the-action-doesnt-open-a-pull-request">The action doesn't open a pull request<a class="to" href="#the-action-doesnt-open-a-pull-request" aria-label="Link to this part">#</a></h2>
+<p>It has pushed the branch, and the summary of the job has a link. To let it open the pull request itself, turn on <em>Allow GitHub Actions to
+create and approve pull requests</em>. See <a href="learning.html#on-github">Learning on GitHub</a>.</p>
+<h2 id="messages">Messages<a class="to" href="#messages" aria-label="Link to this part">#</a></h2>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Message</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>… is from another version and isn't used. Run sito learn again.</code></td>
+<td>After an update, the learned weights may not fit any more. The labels still do, so <code>sito learn</code> makes new ones</td>
+</tr>
+<tr>
+<td><code>it was written by another version of sito, delete it to start over</code></td>
+<td>The numbers that describe a string have changed, so old labels can't be used. Delete <code>.sito/labels.csv</code></td>
+</tr>
+<tr>
+<td><code>line 12 makes no sense</code></td>
+<td>Somebody has edited <code>.sito/labels.csv</code>. Correct the line or delete it</td>
+</tr>
+<tr>
+<td><code>these weights can't be trusted: …</code></td>
+<td>The file makes sito miss things that it must not miss. Delete it, and find out where it comes from</td>
+</tr>
+<tr>
+<td><code>this isn't a file with weights of sito</code></td>
+<td><code>SITO_WEIGHTS</code> names something else</td>
+</tr>
+<tr>
+<td><code>the file is cut off</code></td>
+<td><code>.sito/weights.bin</code> is damaged. Take it from Git again, or delete it and run <code>sito learn</code></td>
+</tr>
+<tr>
+<td><code>there is nothing to learn from in these lines</code></td>
+<td>The string is too short, has no digit, or has a known format. See <a href="learning.html#what-it-cant-learn">what it can't learn</a></td>
+</tr>
+<tr>
+<td><code>The old weights stay: …</code></td>
+<td>Your lessons contradict each other or what sito knows. Look for a wrong line in <code>.sito/labels.csv</code></td>
+</tr>
+<tr>
+<td><code>SITO_JUDGE_URL needs SITO_JUDGE_MODEL, too</code></td>
+<td>Set both or none</td>
+</tr>
+<tr>
+<td><code>the judge can't be reached: …</code></td>
+<td>The address is wrong, or the server isn't running. The rest is what <code>curl</code> says</td>
+</tr>
+<tr>
+<td><code>the judge didn't answer with the JSON it was asked for</code></td>
+<td>The model is too small for this, or it talks too much. Try another one</td>
+</tr>
+<tr>
+<td><code>fatal: bad revision 'main'</code></td>
+<td>Git doesn't have what you gave to <code>--since</code>. Fetch it first</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="something-else">Something else<a class="to" href="#something-else" aria-label="Link to this part">#</a></h2>
+<p>Open an <a href="https://github.com/kamilrybacki/sito/issues">issue</a> with the version from <code>sito --version</code> and what you ran. Don't put a real secret
+into it. A made-up one of the same shape is enough.</p></article><nav class="turn" aria-label="Other pages"><a href="reference.html">Before: Reference</a><a href="library.html">Next: Rust library</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/troubleshooting.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#nothing-is-replaced">Nothing is replaced</a><a href="#too-much-is-replaced">Too much is replaced</a><a href="#the-hook-does-nothing">The hook does nothing</a><a href="#the-agent-asks-for-permission-more-often">The agent asks for permission more often</a><a href="#the-action-scans-everything">The action scans everything</a><a href="#the-action-doesnt-open-a-pull-request">The action doesn't open a pull request</a><a href="#messages">Messages</a><a href="#something-else">Something else</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

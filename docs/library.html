@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Rust library: sito</title>
+<meta name="description" content="Everything the program does is also a library. Add it to your Cargo.toml ">
+<meta property="og:title" content="Rust library: sito">
+<meta property="og:description" content="Everything the program does is also a library. Add it to your Cargo.toml ">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html" aria-current="page">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="rust-library">Rust library</h1>
+<p>Everything the program does is also a library. Add it to your <code>Cargo.toml</code>:</p>
+<figure class="code"><pre tabindex="0"><code>[dependencies]
+sito = { git = "https://github.com/kamilrybacki/sito" }
+</code></pre><button type="button">Copy</button></figure>
+<p>It isn't on crates.io. For a fixed version, add <code>tag = "v1.1.1"</code>.</p>
+<h2 id="take-secrets-out">Take secrets out<a class="to" href="#take-secrets-out" aria-label="Link to this part">#</a></h2>
+<figure class="code"><pre tabindex="0"><code><span class="k">use</span> sito::clean::Cleaner;
+
+<span class="k">let</span> <span class="k">mut</span> cleaner = Cleaner::default();
+<span class="k">let</span> log = cleaner.clean("API_KEY=9fKq2LxT7vRb0WmZ3nYc", false);
+
+<span class="k">assert_eq</span>!(log, "API_KEY=[secret-781f]");
+<span class="k">assert_eq</span>!(cleaner.different(), 1);
+</code></pre><button type="button">Copy</button></figure>
+<p>Keep one <code>Cleaner</code> for a whole conversation or log. It remembers the secrets that it has seen, and finds them again where nothing
+says what they are:</p>
+<figure class="code"><pre tabindex="0"><code><span class="k">let</span> <span class="k">mut</span> cleaner = Cleaner::default();
+cleaner.clean("api_key=3f786850e387550fdab836ed7e6dc881", false);
+
+<span class="k">let</span> later = cleaner.clean("retrying with 3f786850e387550fdab836ed7e6dc881", false);
+<span class="k">assert_eq</span>!(later, "retrying with [secret-d7e2]");
+</code></pre><button type="button">Copy</button></figure>
+<p>If the text is inside of JSON, pass <code>true</code> as the second argument. Then <code>\n</code> counts as the end of a string and not as two of its
+characters:</p>
+<figure class="code"><pre tabindex="0"><code><span class="k">let</span> json = r#"{"stdout": "ok\nAPI_KEY=9fKq2LxT7vRb0WmZ3nYc\n"}"#;
+<span class="k">let</span> clean = Cleaner::default().clean(json, true);
+<span class="k">assert_eq</span>!(clean, r#"{"stdout": "ok\nAPI_KEY=[secret-781f]\n"}"#);
+</code></pre><button type="button">Copy</button></figure>
+<h2 id="only-find-them">Only find them<a class="to" href="#only-find-them" aria-label="Link to this part">#</a></h2>
+<p><code>find</code> returns where the secrets are. You decide how sure the network has to be: <code>CAREFUL</code> is what the pipe uses, and <code>SURE</code> is what
+<code>sito scan</code> uses.</p>
+<figure class="code"><pre tabindex="0"><code><span class="k">use</span> sito::clean::{SURE, find};
+<span class="k">use</span> sito::weights::Guesser;
+
+<span class="k">let</span> text = "id = 42\ntoken = \"9fKq2LxT7vRb0WmZ3nYc\"\n";
+<span class="k">let</span> found = find(text, false, SURE, &amp;Guesser::default());
+
+<span class="k">assert_eq</span>!(&amp;text[found[0].clone()], "9fKq2LxT7vRb0WmZ3nYc");
+</code></pre><button type="button">Copy</button></figure>
+<h2 id="with-learned-weights">With learned weights<a class="to" href="#with-learned-weights" aria-label="Link to this part">#</a></h2>
+<p><code>Guesser::load</code> reads what a repository <a href="learning.html">has learned</a> and checks it. It returns <code>None</code> if the file only has weights for
+another version of sito.</p>
+<figure class="code"><pre tabindex="0"><code><span class="k">use</span> std::path::Path;
+<span class="k">use</span> sito::clean::{CAREFUL, Cleaner};
+<span class="k">use</span> sito::weights::Guesser;
+
+<span class="k">let</span> learned = Guesser::load(Path::new(".sito/weights.bin"))?;
+<span class="k">let</span> <span class="k">mut</span> cleaner = Cleaner::new(CAREFUL, learned.unwrap_or_default());
+</code></pre><button type="button">Copy</button></figure>
+<h2 id="look-inside">Look inside<a class="to" href="#look-inside" aria-label="Link to this part">#</a></h2>
+<p>This is what <code>sito</code> thinks about a single string, and why:</p>
+<figure class="code"><pre tabindex="0"><code><span class="k">use</span> sito::piece::{Look, pieces};
+<span class="k">use</span> sito::weights::Guesser;
+
+<span class="k">let</span> line = "clientSecret: q8Zt-4nVxR2_kLw7JpYd0sHb3MfGc5Ea";
+<span class="k">let</span> piece = &amp;pieces(line, false)[0];
+<span class="k">let</span> look = Look::at(line, piece);
+
+<span class="k">assert</span>!(look.called_secret &amp;&amp; look.assigned);
+<span class="k">assert</span>!(Guesser::default().chance(look) &gt; 0.9);
+</code></pre><button type="button">Copy</button></figure>
+<p><code>cargo doc --open</code> describes the rest. The library has no promise about its interface between versions yet, so pin one.</p></article><nav class="turn" aria-label="Other pages"><a href="troubleshooting.html">Before: Troubleshooting</a><a href="development.html">Next: Working on sito</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/library.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#take-secrets-out">Take secrets out</a><a href="#only-find-them">Only find them</a><a href="#with-learned-weights">With learned weights</a><a href="#look-inside">Look inside</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

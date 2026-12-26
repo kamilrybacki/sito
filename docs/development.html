@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Working on sito: sito</title>
+<meta name="description" content="You need a stable Rust and, for the documentation, Python.">
+<meta property="og:title" content="Working on sito: sito">
+<meta property="og:description" content="You need a stable Rust and, for the documentation, Python.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html" aria-current="page">Working on sito</a></nav><div class="body"><main><article><h1 id="working-on-sito">Working on sito</h1>
+<p>You need a stable <a href="https://rustup.rs">Rust</a> and, for the documentation, Python.</p>
+<figure class="code"><pre tabindex="0"><code>git clone https://github.com/kamilrybacki/sito &amp;&amp; cd sito
+cargo test
+cargo run -- scan examples
+</code></pre><button type="button">Copy</button></figure>
+<h2 id="where-things-are">Where things are<a class="to" href="#where-things-are" aria-label="Link to this part">#</a></h2>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/known.rs"><code>src/known.rs</code></a></td>
+<td>secrets with a known format</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/piece.rs"><code>src/piece.rs</code></a></td>
+<td>cuts text into strings and describes them in 16 numbers</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/guess.rs"><code>src/guess.rs</code></a></td>
+<td>the network, its cases and its rules</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/clean.rs"><code>src/clean.rs</code></a></td>
+<td>puts the three together and replaces what they find</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/scan.rs"><code>src/scan.rs</code></a></td>
+<td>files, folders and commits</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/hook.rs"><code>src/hook.rs</code></a></td>
+<td>the format of Claude Code</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/learn.rs"><code>src/learn.rs</code></a></td>
+<td>learning, and what new weights have to pass</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/judge.rs"><code>src/judge.rs</code></a></td>
+<td>what the language model gets to see</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/weights.rs"><code>src/weights.rs</code></a></td>
+<td>the file with the weights</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/action"><code>action/</code></a></td>
+<td>the scripts of both actions</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/.seams"><code>.seams/</code></a></td>
+<td>the labels, and the weights that follow from them</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/docs"><code>docs/</code></a></td>
+<td>this documentation</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://github.com/kamilrybacki/sito/blob/main/AGENTS.md"><code>AGENTS.md</code></a> has the checks that CI runs and what has to stay true.</p>
+<h2 id="add-a-format">Add a format<a class="to" href="#add-a-format" aria-label="Link to this part">#</a></h2>
+<p>If a service has keys that begin with something of their own, add a line to <code>PREFIXES</code> in <code>src/known.rs</code>: the beginning, and how many
+characters follow at least. Add the service to <a href="what-it-finds.html#known-formats">Known formats</a>, too. A test compares the two.</p>
+<p>Take a beginning that is long enough, or many characters behind it. <code>cio</code> alone would find <em>cioccolato</em>, with 32 more characters it
+doesn't.</p>
+<h2 id="train-it-again">Train it again<a class="to" href="#train-it-again" aria-label="Link to this part">#</a></h2>
+<p>After a change in <code>src/piece.rs</code>, <code>src/known.rs</code> or the network, the labels have to be made again:</p>
+<figure class="code"><pre tabindex="0"><code>./teach.sh CredData
+</code></pre><button type="button">Copy</button></figure>
+<p><a href="measurements.html#repeat-it">Measurements</a> says how to get CredData. Write the new numbers into the documentation.</p>
+<h2 id="the-documentation">The documentation<a class="to" href="#the-documentation" aria-label="Link to this part">#</a></h2>
+<p>The pages are in <a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages"><code>docs/pages/</code></a>. You can read them on GitHub, and <code>docs/source/build.py</code> makes the website from them:</p>
+<figure class="code"><pre tabindex="0"><code>pip install -r docs/source/requirements.txt
+python3 docs/source/build.py
+</code></pre><button type="button">Copy</button></figure>
+<p><code>cargo test</code> runs every example that begins with <code>$</code> and compares what it prints. A block with a <code>title</code> becomes a file with that name for
+the examples below it. The examples of secrets are made up. Please don't use real ones, also not old ones.</p></article><nav class="turn" aria-label="Other pages"><a href="library.html">Before: Rust library</a><span></span></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/development.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#where-things-are">Where things are</a><a href="#add-a-format">Add a format</a><a href="#train-it-again">Train it again</a><a href="#the-documentation">The documentation</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

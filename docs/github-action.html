@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>GitHub Action: sito</title>
+<meta name="description" content="Put this into .github/workflows/sito.yml ">
+<meta property="og:title" content="GitHub Action: sito">
+<meta property="og:description" content="Put this into .github/workflows/sito.yml ">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html" aria-current="page">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="github-action">GitHub Action</h1>
+<p>Put this into <code>.github/workflows/sito.yml</code>:</p>
+<figure class="code"><figcaption>sito.yml</figcaption><pre tabindex="0"><code>name: secrets
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  sito:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kamilrybacki/sito@v1
+</code></pre><button type="button">Copy</button></figure>
+<p>It marks each line with a secret and fails the job. There's no account and no token, and nothing leaves the runner. It runs on Linux
+and macOS, both on x86-64 and ARM, and on Windows on x86-64.</p>
+<h2 id="a-secret-that-was-pushed-is-no-longer-one">A secret that was pushed is no longer one<a class="to" href="#a-secret-that-was-pushed-is-no-longer-one" aria-label="Link to this part">#</a></h2>
+<p>Replace it where it comes from: make a new key and delete the old one. Deleting the line isn't enough. The key stays in the history,
+and in every copy that somebody has made.</p>
+<p>To catch it earlier, use the <a href="scan.html#before-every-commit">hook for Git</a>, too.</p>
+<h2 id="settings">Settings<a class="to" href="#settings" aria-label="Link to this part">#</a></h2>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path</code></td>
+<td data-l="Default">everything</td>
+<td data-l="What it does">files or folders to scan, one per line</td>
+</tr>
+<tr>
+<td><code>skip</code></td>
+<td data-l="Default">nothing</td>
+<td data-l="What it does">files or folders to leave out, one per line</td>
+</tr>
+<tr>
+<td><code>changes-only</code></td>
+<td data-l="Default"><code>true</code></td>
+<td data-l="What it does">looks only at lines that a push or a pull request adds. <code>false</code> looks at all files</td>
+</tr>
+<tr>
+<td><code>careful</code></td>
+<td data-l="Default"><code>false</code></td>
+<td data-l="What it does">finds more, with <a href="measurements.html">more false alarms</a></td>
+</tr>
+<tr>
+<td><code>fail</code></td>
+<td data-l="Default"><code>true</code></td>
+<td data-l="What it does"><code>false</code> only marks the lines and lets the job go on</td>
+</tr>
+</tbody>
+</table></div>
+<p>The output <code>secrets</code> says how many there are. This leaves out two paths and prints a message of your own instead of failing:</p>
+<figure class="code"><pre tabindex="0"><code>- id: sito
+  uses: kamilrybacki/sito@v1
+  with:
+    fail: "false"
+    skip: |
+      tests/data
+      docs/examples.md
+- if: steps.sito.outputs.secrets != '0'
+  run: echo "Please look at the ${{ steps.sito.outputs.secrets }} lines that sito has marked."
+</code></pre><button type="button">Copy</button></figure>
+<h2 id="what-counts-as-new">What counts as new<a class="to" href="#what-counts-as-new" aria-label="Link to this part">#</a></h2>
+<p>By default, old findings don't get in the way. Only added lines are looked at:</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Event</th>
+<th>Compared with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pull request</td>
+<td>the branch it goes to</td>
+</tr>
+<tr>
+<td>push to a branch</td>
+<td>what was there before the push</td>
+</tr>
+<tr>
+<td>new branch or tag</td>
+<td>the main branch</td>
+</tr>
+<tr>
+<td>anything else, such as a schedule</td>
+<td>nothing, so all files are scanned</td>
+</tr>
+</tbody>
+</table></div>
+<p>You don't need <code>fetch-depth: 0</code>. The action fetches the one commit that it compares with. If it can't, it scans everything and says
+so.</p>
+<p>To look at everything once a week, too:</p>
+<figure class="code"><pre tabindex="0"><code>name: all secrets
+on:
+  schedule: [{ cron: "0 6 * * 1" }]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sito:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kamilrybacki/sito@v1
+</code></pre><button type="button">Copy</button></figure>
+<p>This looks at the files as they are now. It doesn't go through the history.</p>
+<h2 id="false-alarms">False alarms<a class="to" href="#false-alarms" aria-label="Link to this part">#</a></h2>
+<p>Add the comment <code>sito:allow</code> to the line, or leave the file out with <code>skip</code>. The action can also
+<a href="learning.html#on-github">learn from these comments</a> and open a pull request with what it has learned.</p>
+<p>In a pull request, it uses what the other branch has learned, not what the pull request brings. So nobody can teach it to overlook
+their own change.</p>
+<h2 id="which-version-you-get">Which version you get<a class="to" href="#which-version-you-get" aria-label="Link to this part">#</a></h2>
+<p><code>v1</code> always points to the newest version 1. For a fixed one, use a tag such as <code>v1.1.1</code>, or a commit:</p>
+<figure class="code"><pre tabindex="0"><code>- uses: kamilrybacki/sito@ca4d1d3eea77624062a098938d090909a08811c7 <span class="c"># v1.1.1</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no
+finished program, it compiles one, which takes about half a minute and needs Cargo.</p>
+<p>In a container it needs <code>bash</code>, <code>git</code> and <code>curl</code>.</p></article><nav class="turn" aria-label="Other pages"><a href="agents.html">Before: Agents</a><a href="scan.html">Next: Files and commits</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/github-action.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#a-secret-that-was-pushed-is-no-longer-one">A secret that was pushed is no longer one</a><a href="#settings">Settings</a><a href="#what-counts-as-new">What counts as new</a><a href="#false-alarms">False alarms</a><a href="#which-version-you-get">Which version you get</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

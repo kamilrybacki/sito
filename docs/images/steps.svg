@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 372" id="steps" role="img" aria-label="Text goes to ordinary code that knows formats, is cut into strings, and the network decides about those that are left">
+<style>
+#steps{--i:#000;--b:#fff;--s:#5d6265;--w:#8b9195;--g:#c2922a;font:400 15.5px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media(prefers-color-scheme:dark){#steps{--i:#fff;--b:#000;--s:#a4a9ac;--w:#71777b;--g:#d9ab45}}
+#steps text{fill:var(--i)}#steps .n{font-weight:650}#steps .s{fill:var(--s)}
+#steps .l{fill:none;stroke:var(--w);stroke-width:1.5}#steps .f{fill:var(--b);stroke:var(--i);stroke-width:1.5}#steps .d{fill:var(--g)}#steps .o{fill:var(--b);stroke:var(--w);stroke-width:1.5}
+</style>
+<path class="l" d="M24 14v338M223 78h22M223 178h22M223 278h22"/>
+<text x="44" y="19">Text</text>
+<g><path class="f" d="M1 46h222v64H1zM1 146h222v64H1zM1 246h222v64H1z"/></g>
+<text class="n" x="16" y="74">1. Known formats</text><text class="s" x="16" y="96">ordinary code</text>
+<text class="n" x="16" y="174">2. Cut into strings</text><text class="s" x="16" y="196">ordinary code</text>
+<text class="n" x="16" y="274">3. Secret or not?</text><text class="s" x="16" y="296">the network decides</text>
+<circle class="d" cx="252" cy="78" r="8"/><circle class="o" cx="252" cy="178" r="7"/><circle class="d" cx="252" cy="278" r="8"/><circle class="o" cx="24" cy="356" r="7"/>
+<text x="272" y="74">taken out: keys, tokens,</text><text x="272" y="96">passwords in addresses</text>
+<text x="272" y="174">stay: checksums, UUIDs,</text><text x="272" y="196">numbers, short words</text>
+<text x="272" y="274">taken out from 0.25,</text><text x="272" y="296">reported from 0.5</text>
+<text x="44" y="361">stay: everything below</text>
+</svg>

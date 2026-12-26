@@ -1,5 +1,5 @@
 #!/bin/sh
-# Labels, trains and measures everything again. Give it a folder with CredData, see README.md.
+# Labels, trains and measures everything again. Give it a folder with CredData, see docs/pages/measurements.md.
 set -eu
 data=$(cd "$1" && pwd)
 cd "$(dirname "$0")"

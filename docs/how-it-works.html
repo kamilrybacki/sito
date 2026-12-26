@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>How it works: sito</title>
+<meta name="description" content="Text goes through three steps. Two are ordinary code. The third is a neural network, small enough to be compiled into the program.">
+<meta property="og:title" content="How it works: sito">
+<meta property="og:description" content="Text goes through three steps. Two are ordinary code. The third is a neural network, small enough to be compiled into the program.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html" aria-current="page">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="how-it-works">How it works</h1>
+<p>Text goes through three steps. Two are ordinary code. The third is a neural network, small enough to be compiled into the program.</p>
+<figure class="drawing"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 372" id="steps" role="img" aria-label="Text goes to ordinary code that knows formats, is cut into strings, and the network decides about those that are left">
+<style>
+#steps{--i:#000;--b:#fff;--s:#5d6265;--w:#8b9195;--g:#c2922a;font:400 15.5px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}
+@media(prefers-color-scheme:dark){#steps{--i:#fff;--b:#000;--s:#a4a9ac;--w:#71777b;--g:#d9ab45}}
+#steps text{fill:var(--i)}#steps .n{font-weight:650}#steps .s{fill:var(--s)}
+#steps .l{fill:none;stroke:var(--w);stroke-width:1.5}#steps .f{fill:var(--b);stroke:var(--i);stroke-width:1.5}#steps .d{fill:var(--g)}#steps .o{fill:var(--b);stroke:var(--w);stroke-width:1.5}
+</style>
+<path class="l" d="M24 14v338M223 78h22M223 178h22M223 278h22"/>
+<text x="44" y="19">Text</text>
+<g><path class="f" d="M1 46h222v64H1zM1 146h222v64H1zM1 246h222v64H1z"/></g>
+<text class="n" x="16" y="74">1. Known formats</text><text class="s" x="16" y="96">ordinary code</text>
+<text class="n" x="16" y="174">2. Cut into strings</text><text class="s" x="16" y="196">ordinary code</text>
+<text class="n" x="16" y="274">3. Secret or not?</text><text class="s" x="16" y="296">the network decides</text>
+<circle class="d" cx="252" cy="78" r="8"/><circle class="o" cx="252" cy="178" r="7"/><circle class="d" cx="252" cy="278" r="8"/><circle class="o" cx="24" cy="356" r="7"/>
+<text x="272" y="74">taken out: keys, tokens,</text><text x="272" y="96">passwords in addresses</text>
+<text x="272" y="174">stay: checksums, UUIDs,</text><text x="272" y="196">numbers, short words</text>
+<text x="272" y="274">taken out from 0.25,</text><text x="272" y="296">reported from 0.5</text>
+<text x="44" y="361">stay: everything below</text>
+</svg>
+</figure>
+<h2 id="1-what-gives-itself-away">1. What gives itself away<a class="to" href="#1-what-gives-itself-away" aria-label="Link to this part">#</a></h2>
+<p>Many keys say what they are. <code>ghp_</code> begins a token for GitHub, <code>-----BEGIN PRIVATE KEY-----</code> begins what it says, and in
+<code>postgres://app:kT9vLm2x@db</code> the password stands between the colon and the <code>@</code>. Ordinary code looks for these.
+<a href="what-it-finds.html#known-formats">What it finds</a> has the whole list.</p>
+<h2 id="2-whats-left">2. What's left<a class="to" href="#2-whats-left" aria-label="Link to this part">#</a></h2>
+<p>Everything else is cut into strings: letters, digits, <code>_</code>, <code>-</code>, <code>+</code> and <code>/</code> in a row, from 16 to 512 characters, among them at least one letter
+and one digit. In an address, each step of the path is a string of its own.</p>
+<p>Some of them are settled without a guess. What stands behind <code>sha256:</code> or <code>commit</code> is a checksum. UUIDs, numbers such as
+<code>6.366197723675814e+39</code>, coordinates of a drawing and names of emoji have shapes of their own. They all stay.</p>
+<p>What remains is the hard part. Is <code>7Hq2LxT7vRb0WmZ3nYcK</code> a key, or the name of a file that a build tool has made up?</p>
+<h2 id="3-the-network">3. The network<a class="to" href="#3-the-network" aria-label="Link to this part">#</a></h2>
+<p>A person would look at how random the string is and at what stands in front of it. Sito does the same. It describes the string in 16
+numbers:</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Number</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>length</code></td>
+<td>how many characters</td>
+</tr>
+<tr>
+<td><code>digits</code></td>
+<td>share of digits</td>
+</tr>
+<tr>
+<td><code>capitals</code></td>
+<td>share of capital letters</td>
+</tr>
+<tr>
+<td><code>hex</code></td>
+<td>whether there are only hexadecimal digits</td>
+</tr>
+<tr>
+<td><code>dashes</code></td>
+<td>share of <code>_</code> and <code>-</code></td>
+</tr>
+<tr>
+<td><code>slashes</code></td>
+<td>share of <code>/</code></td>
+</tr>
+<tr>
+<td><code>wordy</code></td>
+<td>share of neighbouring letters that are common in words</td>
+</tr>
+<tr>
+<td><code>turns</code></td>
+<td>how often digits, small and capital letters take turns</td>
+</tr>
+<tr>
+<td><code>variety</code></td>
+<td>how many different characters</td>
+</tr>
+<tr>
+<td><code>longest_word</code></td>
+<td>most letters of the same case in a row</td>
+</tr>
+<tr>
+<td><code>steps</code></td>
+<td>how often a character is followed by the same one or the next, as in <code>1234</code></td>
+</tr>
+<tr>
+<td><code>written</code></td>
+<td>share of characters in parts that look like <code>Name</code> or <code>NAME</code></td>
+</tr>
+<tr>
+<td><code>called_secret</code></td>
+<td>whether the text in front has a word such as <code>password</code>, <code>key</code> or <code>token</code></td>
+</tr>
+<tr>
+<td><code>called_public</code></td>
+<td>whether it has a word such as <code>commit</code>, <code>hash</code> or <code>version</code>, or ends with <code>id</code></td>
+</tr>
+<tr>
+<td><code>quoted</code></td>
+<td>whether a quote stands right in front</td>
+</tr>
+<tr>
+<td><code>assigned</code></td>
+<td>whether <code>=</code> or <code>:</code> stands right in front</td>
+</tr>
+</tbody>
+</table></div>
+<p>The text in front is at most 45 bytes long and ends at the beginning of the line.</p>
+<p>The network turns these numbers into one between 0 and 1, which is how sure it is that the string is a secret. The pipe and the
+hook take it out from 0.25, <code>sito scan</code> reports it from 0.5. On the <a href="https://kamilrybacki.github.io/sito/">website</a> you can look at the numbers of any
+string.</p>
+<p>It has one layer of 16 neurons and takes 1204 bytes. It's made with <a href="https://github.com/kamilrybacki/kintsugi">Kintsugi</a>, which turns
+examples and rules into a function in Rust.</p>
+<h2 id="two-rules-that-always-hold">Two rules that always hold<a class="to" href="#two-rules-that-always-hold" aria-label="Link to this part">#</a></h2>
+<p>Examples only show what a network does with those examples. For two rules, Kintsugi proves that no possible input breaks them:</p>
+<ul>
+<li>A name that says key or token, followed by a long random mix of letters and digits, is always taken out.</li>
+<li>A long name made of words is never touched, unless the text in front of it mentions a secret.</li>
+</ul>
+<p>The exact limits, for example what counts as "long", are in <a href="https://github.com/kamilrybacki/sito/blob/main/src/guess.rs"><code>src/guess.rs</code></a>. If somebody trains the network again and a
+rule doesn't hold any more, the build fails. Weights that a repository <a href="learning.html">has learned</a> have to keep them, too.</p>
+<h2 id="where-the-examples-come-from">Where the examples come from<a class="to" href="#where-the-examples-come-from" aria-label="Link to this part">#</a></h2>
+<p>From <a href="https://github.com/Samsung/CredData">CredData</a>, a collection of lines from real projects in which people have marked the
+secrets. Sito keeps 7,035 examples in <code>.seams/labels/</code>. They consist of the 16 numbers and the answer, so there's no
+string in the repository that somebody could take for a secret.</p>
+<p>The training always gives the same weights, on every machine. <code>cargo kintsugi check</code> repeats it and compares.</p>
+<h2 id="why-not-only-rules">Why not only rules?<a class="to" href="#why-not-only-rules" aria-label="Link to this part">#</a></h2>
+<p>The usual way is to look for a telling name and to measure how random the string is. <a href="measurements.html">Compared</a> on projects that
+sito hasn't seen, this finds about as many secrets with nearly three times the false alarms, or little more than half as many with fewer.</p>
+<p>And why not a large language model? Because the text would have to go there first, and because this takes about
+two microseconds per string.</p></article><nav class="turn" aria-label="Other pages"><a href="judge.html">Before: A language model as judge</a><a href="what-it-finds.html">Next: What it finds</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/how-it-works.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#1-what-gives-itself-away">1. What gives itself away</a><a href="#2-whats-left">2. What's left</a><a href="#3-the-network">3. The network</a><a href="#two-rules-that-always-hold">Two rules that always hold</a><a href="#where-the-examples-come-from">Where the examples come from</a><a href="#why-not-only-rules">Why not only rules?</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>
