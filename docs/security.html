@@ -55,9 +55,9 @@ for short ones.</p>
 <p>The network does what its weights say, and nobody can see from the outside what that is. Somebody could make weights that never find
 anything, put them into a repository as <code>.sito/weights.bin</code>, and wait for you to clone it. So:</p>
 <ul>
-<li><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> only uses weights that you name in <code>SITO_WEIGHTS</code>.</li>
+<li><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> only uses weights that you name in <code>SITO_LEARNED_WEIGHTS_FILE</code>.</li>
 <li><span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">Scanning</span> does use <code>.sito/weights.bin</code> in the current folder. You run it to check that folder, and its owner can also write
-  <code>sito:allow</code>. To use only the weights in the program, set <code>SITO_WEIGHTS</code> to an empty value: <code>SITO_WEIGHTS= sito scan</code>.</li>
+  <code>sito:allow</code>. To use only the weights in the program, set <code>SITO_LEARNED_WEIGHTS_FILE</code> to an empty value: <code>SITO_LEARNED_WEIGHTS_FILE= sito scan</code>.</li>
 <li>Every time weights are read from a file, they have to pass all of sito's own cases, keep
   <a href="how-it-works.html#two-rules-that-always-hold">both rules</a> and find 2,400 typical keys about as well as the weights in the program. A
   network that finds nothing, or that is blind for one common shape, doesn't get through.</li>

@@ -104,7 +104,7 @@ fn examples_print_what_the_pages_say() {
                 .current_dir(&folder)
                 .env("PATH", &path)
                 .env("HOME", &folder)
-                .env_remove("SITO_WEIGHTS")
+                .env_remove("SITO_LEARNED_WEIGHTS_FILE")
                 .envs(["GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"].map(|name| (name, "Somebody")))
                 .envs(["GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"].map(|name| (name, "a@b.example")))
                 .output()

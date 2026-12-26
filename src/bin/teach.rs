@@ -51,12 +51,12 @@ impl Sample {
     }
 }
 
-/// The weights in the program or, to see what learning does to them, the ones in `SITO_WEIGHTS`.
+/// The weights in the program or, to see what learning does to them, the ones in `SITO_LEARNED_WEIGHTS_FILE`.
 fn guesser() -> &'static Guesser {
     static GUESSER: OnceLock<Guesser> = OnceLock::new();
-    GUESSER.get_or_init(|| match std::env::var_os("SITO_WEIGHTS") {
+    GUESSER.get_or_init(|| match std::env::var_os("SITO_LEARNED_WEIGHTS_FILE") {
         Some(file) => Guesser::load(Path::new(&file))
-            .expect("SITO_WEIGHTS is sound")
+            .expect("SITO_LEARNED_WEIGHTS_FILE is sound")
             .expect("for this version"),
         None => Guesser::default(),
     })

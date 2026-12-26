@@ -184,7 +184,7 @@ exit code 4
 - `sito:allow` has no effect here. It's a comment for [`sito scan`](scan.md). `sito:secret` does count, and so does what is
   [always secret](always.md) in the current folder. A name that raises false alarms can only be switched off
   [together with all others](always.md#names-that-sito-knows).
-- It doesn't use the weights that a repository has [learned](learning.md) unless you name the file in `SITO_WEIGHTS`.
+- It doesn't use the weights that a repository has [learned](learning.md) unless you name the file in `SITO_LEARNED_WEIGHTS_FILE`.
   [Security](security.md#weights-from-somebody-else) says why.
 
 Masking is more careful than scanning, because here a leak is worse than a word too many. [Measurements](measurements.md) has the numbers
@@ -305,7 +305,7 @@ without it. Say so in your README.
 
 Passwords and keys are found [by their name](always.md#names-that-sito-knows), and the values of variables such as `DB_PASSWORD` wherever they stand. A PIN or a door
 code looks like any other number. Write down what yours are called, in `.sito/always.txt` of the project. For all projects at once, write
-them into another file and name it in `SITO_ALWAYS` where you start Claude Code.
+them into another file and name it in `SITO_ALWAYS_SECRET_FILE` where you start Claude Code.
 
 ## Other agents
 
@@ -418,7 +418,7 @@ Everywhere else, download the program and call it yourself. This works in every 
 
 ```sh
 name=sito-x86_64-unknown-linux-musl.tar.gz
-release=https://github.com/kamilrybacki/sito/releases/download/v1.4.0
+release=https://github.com/kamilrybacki/sito/releases/download/v1.5.0
 curl -sSfLO "$release/$name"
 curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
 tar -xzf "$name" ./sito
@@ -527,11 +527,11 @@ counts in every pull request, even if the pull request changes the file.
 
 ## Which version you get
 
-`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.4.0`, or the commit that belongs to it. The
+`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.5.0`, or the commit that belongs to it. The
 [releases](https://github.com/kamilrybacki/sito/releases) show it next to the tag:
 
 ```yaml
-- uses: kamilrybacki/sito@<commit> # v1.4.0
+- uses: kamilrybacki/sito@<commit> # v1.5.0
 ```
 
 The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no
@@ -589,7 +589,7 @@ project, write it down.
 If this is too much for a project, switch it off. Then only known formats, the network and your own list are left:
 
 ```console
-$ SITO_NAMES=off sito scan
+$ SITO_BUILT_IN_SECRET_NAMES=off sito scan
 0 secrets found
 ```
 
@@ -692,10 +692,10 @@ sito: replaced 1 secret
 
 ## A list for all your projects
 
-`.sito/always.txt` belongs to the current folder. Name another file in `SITO_ALWAYS`, and it counts everywhere, together with that one:
+`.sito/always.txt` belongs to the current folder. Name another file in `SITO_ALWAYS_SECRET_FILE`, and it counts everywhere, together with that one:
 
 ```sh
-export SITO_ALWAYS=~/.sito-always.txt
+export SITO_ALWAYS_SECRET_FILE=~/.sito-always.txt
 ```
 
 A list can have up to 1,000 lines. Those that begin with `#` are comments. If a line makes no sense, `sito scan` stops and says which one it is, so
@@ -807,7 +807,7 @@ Masking doesn't use the weights by itself, because a folder that you cloned coul
 If you trust it, name the file:
 
 ```sh
-export SITO_WEIGHTS=.sito/weights.bin
+export SITO_LEARNED_WEIGHTS_FILE=.sito/weights.bin
 ```
 
 ## What new weights have to pass
@@ -893,7 +893,7 @@ sito learn
 |---|---|
 | `SITO_JUDGE_URL` | the address of a server with the chat API of OpenAI, without `/chat/completions` |
 | `SITO_JUDGE_MODEL` | the name of the model |
-| `SITO_JUDGE_KEY` | the key, if the server wants one |
+| `SITO_JUDGE_API_KEY` | the key, if the server wants one |
 
 Ollama, llama.cpp and vLLM have such a server, and so do most companies that sell access to models. It needs `curl`.
 
@@ -939,7 +939,7 @@ Give the variables to the action that [learns](learning.md#on-github):
   env:
     SITO_JUDGE_URL: ${{ vars.SITO_JUDGE_URL }}
     SITO_JUDGE_MODEL: ${{ vars.SITO_JUDGE_MODEL }}
-    SITO_JUDGE_KEY: ${{ secrets.SITO_JUDGE_KEY }}
+    SITO_JUDGE_API_KEY: ${{ secrets.SITO_JUDGE_API_KEY }}
 ```
 
 ## How far to trust it
@@ -1319,7 +1319,7 @@ before version 1.4: sito finds 82.3% of all secrets here, and a second scanner a
 
 ### With and without names
 
-Sito knows [what passwords and keys are usually called](always.md#names-that-sito-knows). This is what that's worth. The first row is with `SITO_NAMES=off`. The
+Sito knows [what passwords and keys are usually called](always.md#names-that-sito-knows). This is what that's worth. The first row is with `SITO_BUILT_IN_SECRET_NAMES=off`. The
 last two columns are from the parts below, [planted secrets](#planted-secrets) and [ordinary code](#ordinary-code):
 
 | | random strings (1,013) | short ones and words (1,116) | false alarms | planted secrets (96) | alarms in ordinary code |
@@ -1603,9 +1603,9 @@ Sito prevents accidents. It's no lock:
 The network does what its weights say, and nobody can see from the outside what that is. Somebody could make weights that never find
 anything, put them into a repository as `.sito/weights.bin`, and wait for you to clone it. So:
 
-- Masking only uses weights that you name in `SITO_WEIGHTS`.
+- Masking only uses weights that you name in `SITO_LEARNED_WEIGHTS_FILE`.
 - Scanning does use `.sito/weights.bin` in the current folder. You run it to check that folder, and its owner can also write
-  `sito:allow`. To use only the weights in the program, set `SITO_WEIGHTS` to an empty value: `SITO_WEIGHTS= sito scan`.
+  `sito:allow`. To use only the weights in the program, set `SITO_LEARNED_WEIGHTS_FILE` to an empty value: `SITO_LEARNED_WEIGHTS_FILE= sito scan`.
 - Every time weights are read from a file, they have to pass all of sito's own cases, keep
   [both rules](how-it-works.md#two-rules-that-always-hold) and find 2,400 typical keys about as well as the weights in the program. A
   network that finds nothing, or that is blind for one common shape, doesn't get through.
@@ -1671,15 +1671,24 @@ it for a private way to send the details.
 
 | Variable | What it does |
 |---|---|
-| `SITO_WEIGHTS` | a file with learned weights, for all commands but `sito learn`. If it's empty, only the weights in the program are used. If it isn't set, `sito scan` uses `.sito/weights.bin` |
-| `SITO_ALWAYS` | a file with what is [always secret](always.md). It counts together with `.sito/always.txt` |
-| `SITO_NAMES` | `off`, so that sito forgets [what passwords and keys are called](always.md#names-that-sito-knows). Your own list still counts |
+| `SITO_LEARNED_WEIGHTS_FILE` | a file with learned weights, for all commands but `sito learn`. If it's empty, only the weights in the program are used. If it isn't set, `sito scan` uses `.sito/weights.bin` |
+| `SITO_ALWAYS_SECRET_FILE` | a file with what is [always secret](always.md). It counts together with `.sito/always.txt` |
+| `SITO_BUILT_IN_SECRET_NAMES` | `off`, so that sito forgets [what passwords and keys are called](always.md#names-that-sito-knows). Your own list still counts |
 | `SITO_JUDGE_URL` | a server with the chat API of OpenAI, for `sito learn` |
 | `SITO_JUDGE_MODEL` | the name of its model |
-| `SITO_JUDGE_KEY` | its key |
+| `SITO_JUDGE_API_KEY` | its key |
 
-An empty `SITO_ALWAYS`, `SITO_NAMES` or `SITO_JUDGE_…` counts as not set. When it masks, sito also looks for [variables of your own](always.md#what-counts-as-the-name)
+An empty `SITO_ALWAYS_SECRET_FILE`, `SITO_BUILT_IN_SECRET_NAMES` or `SITO_JUDGE_…` counts as not set. When it masks, sito also looks for [variables of your own](always.md#what-counts-as-the-name)
 that have a name for secrets, such as `DB_PASSWORD`.
+
+Up to version 1.4, four of them had shorter names. These still work. If both are set, the new one counts:
+
+| New name | Old name |
+|---|---|
+| `SITO_LEARNED_WEIGHTS_FILE` | `SITO_WEIGHTS` |
+| `SITO_ALWAYS_SECRET_FILE` | `SITO_ALWAYS` |
+| `SITO_BUILT_IN_SECRET_NAMES` | `SITO_NAMES` |
+| `SITO_JUDGE_API_KEY` | `SITO_JUDGE_KEY` |
 
 ## Exit codes
 
@@ -1782,7 +1791,7 @@ The sieve on the [website](https://kamilrybacki.github.io/sito/) shows for each 
 For `sito scan`, put `sito:allow` into the line and [let it learn](learning.md). If you use `--careful`, leave it out.
 
 For masking, [learn from the string](learning.md#from-your-own-examples) with `--harmless` and name the file in
-`SITO_WEIGHTS`.
+`SITO_LEARNED_WEIGHTS_FILE`.
 
 If it stands behind a name such as `password` or `api_key`, learning doesn't help, because the network isn't asked. `sito learn` says so. Keep the
 comment in the line, or [switch the names off](always.md#names-that-sito-knows).
@@ -1824,13 +1833,13 @@ create and approve pull requests*. See [Learning on GitHub](learning.md#on-githu
 | `it was written by another version of sito, delete it to start over` | The numbers that describe a string have changed, so old labels can't be used. Delete `.sito/labels.csv` |
 | `line 12 makes no sense` | Somebody has edited `.sito/labels.csv`. Correct the line or delete it |
 | `these weights can't be trusted: …` | The file makes sito miss things that it must not miss. Delete it, and find out where it comes from |
-| `this isn't a file with weights of sito` | `SITO_WEIGHTS` names something else |
+| `this isn't a file with weights of sito` | `SITO_LEARNED_WEIGHTS_FILE` names something else |
 | `.sito/always.txt: line 3 makes no sense. …` | A name ends with `=`, the beginning of a key with `*`. If it's a secret, take it out, it doesn't belong there |
 | `` `value` can stand in front of anything … `` | A name like this would find half of your project. Use one that says more, or leave the comment in the line |
 | `the file is cut off` | `.sito/weights.bin` is damaged. Take it from Git again, or delete it and run `sito learn` |
 | `there is nothing to learn from in these lines` | The string is too short, has no digit, or has a known format, and there's no name in front of it. See [what it can't learn](learning.md#what-it-cant-learn) |
 | `… behind a name for secrets, where the network isn't asked` | Weights change nothing about these. Keep `sito:allow` in the line |
-| `SITO_NAMES can only be off` | Any other value stops a scan. Masking goes on with the names |
+| `SITO_BUILT_IN_SECRET_NAMES can only be off` | Any other value stops a scan. Masking goes on with the names |
 | `… of them can't be told from a random key` | These strings look like real keys, so sito [doesn't learn them](learning.md#what-it-refuses-to-learn). Keep the comments |
 | `The old weights stay: …` | Your lessons contradict each other or what sito knows. Look for a wrong line in `.sito/labels.csv` |
 | `SITO_JUDGE_URL needs SITO_JUDGE_MODEL, too` | Set both or none |
@@ -1852,7 +1861,7 @@ Everything the program does is also a library. Add it to your `Cargo.toml`:
 sito = { git = "https://github.com/kamilrybacki/sito" }
 ```
 
-It isn't on crates.io. For a fixed version, add `tag = "v1.4.0"`.
+It isn't on crates.io. For a fixed version, add `tag = "v1.5.0"`.
 
 ## Take secrets out
 

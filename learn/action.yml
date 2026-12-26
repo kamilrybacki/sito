@@ -32,7 +32,7 @@ runs:
       run: '"$GITHUB_ACTION_PATH/../action/learn.sh"'
       env:
         # Not put into the script directly, so that no value can become a command. SITO_JUDGE_URL,
-        # SITO_JUDGE_MODEL and SITO_JUDGE_KEY come from the workflow.
+        # SITO_JUDGE_MODEL and SITO_JUDGE_API_KEY come from the workflow.
         SITO_PATH: ${{ inputs.path }}
         SITO_SKIP: ${{ inputs.skip }}
         SITO_BRANCH: ${{ inputs.branch }}

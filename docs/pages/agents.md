@@ -113,7 +113,7 @@ without it. Say so in your README.
 
 Passwords and keys are found [by their name](always.md#names-that-sito-knows), and the values of variables such as `DB_PASSWORD` wherever they stand. A PIN or a door
 code looks like any other number. Write down what yours are called, in `.sito/always.txt` of the project. For all projects at once, write
-them into another file and name it in `SITO_ALWAYS` where you start Claude Code.
+them into another file and name it in `SITO_ALWAYS_SECRET_FILE` where you start Claude Code.
 
 ## Other agents
 

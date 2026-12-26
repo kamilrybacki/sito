@@ -190,13 +190,17 @@ fn it_learns_from_people() {
     // Masking only uses weights that somebody named. A cloned folder could bring bad ones.
     let output = folder.sito(&[], &[], SIMILAR);
     assert_eq!(text(&output.stdout), SIMILAR);
-    let output = folder.sito(&[], &[("SITO_WEIGHTS", ".sito/weights.bin")], SIMILAR);
+    let output = folder.sito(
+        &[],
+        &[("SITO_LEARNED_WEIGHTS_FILE", ".sito/weights.bin")],
+        SIMILAR,
+    );
     assert!(text(&output.stdout).starts_with("gate code = [secret-"));
     // A name does no harm, so it counts right away.
     let output = folder.sito(&[], &[], MISSED);
     assert!(text(&output.stdout).starts_with("door code = [secret-"));
     // Empty stands for the weights in the program.
-    let output = folder.sito(&["scan"], &[("SITO_WEIGHTS", "")], "");
+    let output = folder.sito(&["scan"], &[("SITO_LEARNED_WEIGHTS_FILE", "")], "");
     assert_eq!(output.status.code(), Some(0));
 
     let output = folder.sito(&["learn", "--secret"], &[], "hunter2");
@@ -365,7 +369,7 @@ fn a_judge_never_sees_the_secrets() {
     let judge = [
         ("SITO_JUDGE_URL", address.as_str()),
         ("SITO_JUDGE_MODEL", "some-model"),
-        ("SITO_JUDGE_KEY", "sk-made-up"),
+        ("SITO_JUDGE_API_KEY", "sk-made-up"),
     ];
     let output = folder.sito(&["learn"], &judge, "");
     assert!(output.status.success(), "{}", text(&output.stderr));

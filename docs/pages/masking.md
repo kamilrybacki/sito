@@ -76,7 +76,7 @@ exit code 4
 - `sito:allow` has no effect here. It's a comment for [`sito scan`](scan.md). `sito:secret` does count, and so does what is
   [always secret](always.md) in the current folder. A name that raises false alarms can only be switched off
   [together with all others](always.md#names-that-sito-knows).
-- It doesn't use the weights that a repository has [learned](learning.md) unless you name the file in `SITO_WEIGHTS`.
+- It doesn't use the weights that a repository has [learned](learning.md) unless you name the file in `SITO_LEARNED_WEIGHTS_FILE`.
   [Security](security.md#weights-from-somebody-else) says why.
 
 Masking is more careful than scanning, because here a leak is worse than a word too many. [Measurements](measurements.md) has the numbers

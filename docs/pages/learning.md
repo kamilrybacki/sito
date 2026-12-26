@@ -93,7 +93,7 @@ Masking doesn't use the weights by itself, because a folder that you cloned coul
 If you trust it, name the file:
 
 ```sh
-export SITO_WEIGHTS=.sito/weights.bin
+export SITO_LEARNED_WEIGHTS_FILE=.sito/weights.bin
 ```
 
 ## What new weights have to pass

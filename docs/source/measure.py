@@ -22,7 +22,7 @@ def run(folder, *arguments, text=None, learned=False):
     """What sito prints. Without `learned`, it only uses the weights in the program."""
     environment = {name: value for name, value in os.environ.items() if not name.startswith("SITO_")}
     if not learned:
-        environment["SITO_WEIGHTS"] = ""
+        environment["SITO_LEARNED_WEIGHTS_FILE"] = ""
     command = [SITO, *arguments]
     return subprocess.run(command, input=text, capture_output=True, text=True, cwd=folder, env=environment).stdout
 

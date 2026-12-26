@@ -32,7 +32,7 @@ pub struct Judge {
 }
 
 impl Judge {
-    /// From `SITO_JUDGE_URL`, `SITO_JUDGE_MODEL` and, if the server wants one, `SITO_JUDGE_KEY`. `None` if
+    /// From `SITO_JUDGE_URL`, `SITO_JUDGE_MODEL` and, if the server wants one, `SITO_JUDGE_API_KEY`. `None` if
     /// there is no address.
     pub fn from(variable: impl Fn(&str) -> Option<String>) -> Result<Option<Self>, String> {
         // In GitHub Actions, a secret that doesn't exist is an empty string.
@@ -42,14 +42,15 @@ impl Judge {
         };
         let model =
             variable("SITO_JUDGE_MODEL").ok_or("SITO_JUDGE_URL needs SITO_JUDGE_MODEL, too")?;
-        let key = variable("SITO_JUDGE_KEY");
+        // Up to version 1.4, it had the shorter name.
+        let key = variable("SITO_JUDGE_API_KEY").or_else(|| variable("SITO_JUDGE_KEY"));
         let safe = |text: &str| !text.contains(['\n', '\r', '"', '\\']);
         let is_url = url.starts_with("https://") || url.starts_with("http://");
         if !is_url || !safe(&url) {
             return Err("SITO_JUDGE_URL has to look like https://api.example.com/v1".to_owned());
         }
         if !key.as_deref().is_none_or(safe) {
-            return Err("SITO_JUDGE_KEY has characters that no key has".to_owned());
+            return Err("SITO_JUDGE_API_KEY has characters that no key has".to_owned());
         }
         Ok(Some(Self {
             url: url.trim_end_matches('/').to_owned(),
@@ -195,11 +196,13 @@ mod tests {
         let model = ("SITO_JUDGE_MODEL", "qwen3:8b");
         assert!(judge(&[("SITO_JUDGE_URL", "file:///etc/passwd"), model]).is_err());
         let url = ("SITO_JUDGE_URL", "http://localhost:11434/v1/");
-        assert!(judge(&[url, model, ("SITO_JUDGE_KEY", "a\nurl = \"x\"")]).is_err());
-        let judge = judge(&[url, model, ("SITO_JUDGE_KEY", "hidden")])
+        assert!(judge(&[url, model, ("SITO_JUDGE_API_KEY", "a\nurl = \"x\"")]).is_err());
+        let judge = judge(&[url, model, ("SITO_JUDGE_API_KEY", "hidden")])
             .unwrap()
             .unwrap();
         assert_eq!(judge.url, "http://localhost:11434/v1");
+        let old = self::judge(&[url, model, ("SITO_JUDGE_KEY", "hidden")]);
+        assert_eq!(old, Ok(Some(judge.clone())));
         assert!(!format!("{judge:?}").contains("hidden"));
     }
 

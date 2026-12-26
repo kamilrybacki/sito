@@ -43,14 +43,17 @@ Learning:
   echo 'pin: 4711' | sito learn --secret      This was missed
   echo 'ref: 9a...' | sito learn --harmless   This was a false alarm
 
-`scan` uses .sito/weights.bin if it's there. Masking only uses what SITO_WEIGHTS names, because
-a folder that somebody else made could contain weights that let secrets through.
+`scan` uses .sito/weights.bin if it's there. Masking doesn't, because a folder that somebody else made
+could contain weights that let secrets through.
 
-What is always secret stands in .sito/always.txt, one per line, or in the file that SITO_ALWAYS names:
+What is always secret stands in .sito/always.txt, one per line:
   DOOR_CODE =     whatever stands behind this name
   acme_live_*     whatever begins like this
 
-Sito knows what passwords and keys are usually called, such as DB_PASSWORD. With SITO_NAMES=off it doesn't.
+Environment:
+  SITO_LEARNED_WEIGHTS_FILE        Weights to use, also for masking
+  SITO_ALWAYS_SECRET_FILE          One more list of what is always secret
+  SITO_BUILT_IN_SECRET_NAMES=off   Forgets what passwords and keys are usually called, such as DB_PASSWORD
 ";
 /// Lines to wait for the end of a private key.
 const LONGEST_KEY: usize = 200;
@@ -78,10 +81,15 @@ fn filter(cleaner: &mut Cleaner) -> io::Result<()> {
 /// Where weights are if nobody says anything else.
 const FOLDER: &str = ".sito";
 
-/// The network with the weights that `SITO_WEIGHTS` names. If it's set but empty, the ones in the program
+/// A variable by its name, or by the one that it had up to version 1.4. The new one counts even if it's empty.
+fn setting(name: &str, old: &str) -> Option<OsString> {
+    std::env::var_os(name).or_else(|| std::env::var_os(old))
+}
+
+/// The network with the weights that `SITO_LEARNED_WEIGHTS_FILE` names. If it's set but empty, the ones in the program
 /// are used, and `otherwise` if it isn't set.
 fn guesser(otherwise: Option<PathBuf>) -> Result<Guesser, String> {
-    let file = match std::env::var_os("SITO_WEIGHTS") {
+    let file = match setting("SITO_LEARNED_WEIGHTS_FILE", "SITO_WEIGHTS") {
         Some(file) => Some(file)
             .filter(|file| *file != OsString::new())
             .map(PathBuf::from),
@@ -102,15 +110,16 @@ fn guesser(otherwise: Option<PathBuf>) -> Result<Guesser, String> {
 }
 
 /// What is always secret, by the names that sito knows, by the list in the current folder and by the file that
-/// `SITO_ALWAYS` names. `complain` gets what is wrong, unless it's with that file.
+/// `SITO_ALWAYS_SECRET_FILE` names. `complain` gets what is wrong, unless it's with that file.
 fn always(mut complain: impl FnMut(String) -> Result<(), String>) -> Result<Always, String> {
     let file = Path::new(FOLDER).join(FILE);
     let name = |file: &Path, why: &str| format!("{}: {why}", file.display());
-    let mut always = match std::env::var("SITO_NAMES").as_deref() {
-        Ok("off") => Always::empty(),
-        Ok("") | Err(_) => Always::default(),
-        Ok(_) => {
-            complain("SITO_NAMES can only be `off`".to_owned())?;
+    let names = setting("SITO_BUILT_IN_SECRET_NAMES", "SITO_NAMES").unwrap_or_default();
+    let mut always = match names.to_str() {
+        Some("off") => Always::empty(),
+        Some("") => Always::default(),
+        _ => {
+            complain("SITO_BUILT_IN_SECRET_NAMES can only be `off`".to_owned())?;
             Always::default()
         }
     };
@@ -123,7 +132,8 @@ fn always(mut complain: impl FnMut(String) -> Result<(), String>) -> Result<Alwa
         }
         Err(why) => complain(name(&file, &why))?,
     }
-    if let Some(file) = std::env::var_os("SITO_ALWAYS").filter(|file| !file.is_empty()) {
+    let file = setting("SITO_ALWAYS_SECRET_FILE", "SITO_ALWAYS");
+    if let Some(file) = file.filter(|file| !file.is_empty()) {
         let file = PathBuf::from(file);
         let text =
             std::fs::read_to_string(&file).map_err(|error| name(&file, &error.to_string()))?;

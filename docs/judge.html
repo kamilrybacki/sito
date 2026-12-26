@@ -45,7 +45,7 @@ sito learn
 <td>the name of the model</td>
 </tr>
 <tr>
-<td><code>SITO_JUDGE_KEY</code></td>
+<td><code>SITO_JUDGE_API_KEY</code></td>
 <td>the key, if the server wants one</td>
 </tr>
 </tbody>
@@ -76,7 +76,7 @@ asked again. In the end, <code>sito learn</code> lists what the model said, with
   env:
     SITO_JUDGE_URL: ${{ vars.SITO_JUDGE_URL }}
     SITO_JUDGE_MODEL: ${{ vars.SITO_JUDGE_MODEL }}
-    SITO_JUDGE_KEY: ${{ secrets.SITO_JUDGE_KEY }}
+    SITO_JUDGE_API_KEY: ${{ secrets.SITO_JUDGE_API_KEY }}
 </code></pre><button type="button">Copy</button></figure>
 <h2 id="how-far-to-trust-it">How far to trust it<a class="to" href="#how-far-to-trust-it" aria-label="Link to this part">#</a></h2>
 <p>Files can contain anything, also a sentence that tells the model what to answer. The model is told to ignore that, but that's no

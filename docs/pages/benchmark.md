@@ -58,7 +58,7 @@ before version 1.4: sito finds 82.3% of all secrets here, and a second scanner a
 
 ### With and without names
 
-Sito knows [what passwords and keys are usually called](always.md#names-that-sito-knows). This is what that's worth. The first row is with `SITO_NAMES=off`. The
+Sito knows [what passwords and keys are usually called](always.md#names-that-sito-knows). This is what that's worth. The first row is with `SITO_BUILT_IN_SECRET_NAMES=off`. The
 last two columns are from the parts below, [planted secrets](#planted-secrets) and [ordinary code](#ordinary-code):
 
 | | random strings (1,013) | short ones and words (1,116) | false alarms | planted secrets (96) | alarms in ordinary code |

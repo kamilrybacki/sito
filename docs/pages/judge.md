@@ -13,7 +13,7 @@ sito learn
 |---|---|
 | `SITO_JUDGE_URL` | the address of a server with the chat API of OpenAI, without `/chat/completions` |
 | `SITO_JUDGE_MODEL` | the name of the model |
-| `SITO_JUDGE_KEY` | the key, if the server wants one |
+| `SITO_JUDGE_API_KEY` | the key, if the server wants one |
 
 Ollama, llama.cpp and vLLM have such a server, and so do most companies that sell access to models. It needs `curl`.
 
@@ -59,7 +59,7 @@ Give the variables to the action that [learns](learning.md#on-github):
   env:
     SITO_JUDGE_URL: ${{ vars.SITO_JUDGE_URL }}
     SITO_JUDGE_MODEL: ${{ vars.SITO_JUDGE_MODEL }}
-    SITO_JUDGE_KEY: ${{ secrets.SITO_JUDGE_KEY }}
+    SITO_JUDGE_API_KEY: ${{ secrets.SITO_JUDGE_API_KEY }}
 ```
 
 ## How far to trust it

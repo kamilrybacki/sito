@@ -92,7 +92,7 @@ door_code = "4711"
 <p><code>token</code> and <code>key</code> aren't on the list. Too much that's harmless has these names, so the network decides there. If one of them always means a secret in your
 project, write it down.</p>
 <p>If this is too much for a project, switch it off. Then only known formats, the network and your own list are left:</p>
-<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">SITO_NAMES=off sito scan</span>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">SITO_BUILT_IN_SECRET_NAMES=off sito scan</span>
 <span class="out">0 secrets found</span>
 </code></pre><button type="button">Copy</button></figure>
 <p>In the GitHub Action, that's <a href="github-action.html#settings"><code>names: "false"</code></a>.</p>
@@ -167,8 +167,8 @@ characters, it's taken out wherever it stands, even where no name is near:</p>
 <span class="out">sito: replaced 1 secret</span>
 </code></pre><button type="button">Copy</button></figure>
 <h2 id="a-list-for-all-your-projects">A list for all your projects<a class="to" href="#a-list-for-all-your-projects" aria-label="Link to this part">#</a></h2>
-<p><code>.sito/always.txt</code> belongs to the current folder. Name another file in <code>SITO_ALWAYS</code>, and it counts everywhere, together with that one:</p>
-<figure class="code"><pre tabindex="0"><code>export SITO_ALWAYS=~/.sito-always.txt
+<p><code>.sito/always.txt</code> belongs to the current folder. Name another file in <code>SITO_ALWAYS_SECRET_FILE</code>, and it counts everywhere, together with that one:</p>
+<figure class="code"><pre tabindex="0"><code>export SITO_ALWAYS_SECRET_FILE=~/.sito-always.txt
 </code></pre><button type="button">Copy</button></figure>
 <p>A list can have up to 1,000 lines. Those that begin with <code>#</code> are comments. If a line makes no sense, <code>sito scan</code> stops and says which one it is, so
 that a typing mistake doesn't look like a clean result. <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> leaves that line out and goes on.</p>

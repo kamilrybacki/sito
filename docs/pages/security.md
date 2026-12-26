@@ -42,9 +42,9 @@ Sito prevents accidents. It's no lock:
 The network does what its weights say, and nobody can see from the outside what that is. Somebody could make weights that never find
 anything, put them into a repository as `.sito/weights.bin`, and wait for you to clone it. So:
 
-- Masking only uses weights that you name in `SITO_WEIGHTS`.
+- Masking only uses weights that you name in `SITO_LEARNED_WEIGHTS_FILE`.
 - Scanning does use `.sito/weights.bin` in the current folder. You run it to check that folder, and its owner can also write
-  `sito:allow`. To use only the weights in the program, set `SITO_WEIGHTS` to an empty value: `SITO_WEIGHTS= sito scan`.
+  `sito:allow`. To use only the weights in the program, set `SITO_LEARNED_WEIGHTS_FILE` to an empty value: `SITO_LEARNED_WEIGHTS_FILE= sito scan`.
 - Every time weights are read from a file, they have to pass all of sito's own cases, keep
   [both rules](how-it-works.md#two-rules-that-always-hold) and find 2,400 typical keys about as well as the weights in the program. A
   network that finds nothing, or that is blind for one common shape, doesn't get through.

@@ -107,15 +107,15 @@
 </thead>
 <tbody>
 <tr>
-<td><code>SITO_WEIGHTS</code></td>
+<td><code>SITO_LEARNED_WEIGHTS_FILE</code></td>
 <td>a file with learned weights, for all commands but <code>sito learn</code>. If it's empty, only the weights in the program are used. If it isn't set, <code>sito scan</code> uses <code>.sito/weights.bin</code></td>
 </tr>
 <tr>
-<td><code>SITO_ALWAYS</code></td>
+<td><code>SITO_ALWAYS_SECRET_FILE</code></td>
 <td>a file with what is <a href="always.html">always secret</a>. It counts together with <code>.sito/always.txt</code></td>
 </tr>
 <tr>
-<td><code>SITO_NAMES</code></td>
+<td><code>SITO_BUILT_IN_SECRET_NAMES</code></td>
 <td><code>off</code>, so that sito forgets <a href="always.html#names-that-sito-knows">what passwords and keys are called</a>. Your own list still counts</td>
 </tr>
 <tr>
@@ -127,13 +127,40 @@
 <td>the name of its model</td>
 </tr>
 <tr>
-<td><code>SITO_JUDGE_KEY</code></td>
+<td><code>SITO_JUDGE_API_KEY</code></td>
 <td>its key</td>
 </tr>
 </tbody>
 </table></div>
-<p>An empty <code>SITO_ALWAYS</code>, <code>SITO_NAMES</code> or <code>SITO_JUDGE_…</code> counts as not set. When it <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span>, sito also looks for <a href="always.html#what-counts-as-the-name">variables of your own</a>
+<p>An empty <code>SITO_ALWAYS_SECRET_FILE</code>, <code>SITO_BUILT_IN_SECRET_NAMES</code> or <code>SITO_JUDGE_…</code> counts as not set. When it <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span>, sito also looks for <a href="always.html#what-counts-as-the-name">variables of your own</a>
 that have a name for secrets, such as <code>DB_PASSWORD</code>.</p>
+<p>Up to version 1.4, four of them had shorter names. These still work. If both are set, the new one counts:</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>New name</th>
+<th>Old name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SITO_LEARNED_WEIGHTS_FILE</code></td>
+<td><code>SITO_WEIGHTS</code></td>
+</tr>
+<tr>
+<td><code>SITO_ALWAYS_SECRET_FILE</code></td>
+<td><code>SITO_ALWAYS</code></td>
+</tr>
+<tr>
+<td><code>SITO_BUILT_IN_SECRET_NAMES</code></td>
+<td><code>SITO_NAMES</code></td>
+</tr>
+<tr>
+<td><code>SITO_JUDGE_API_KEY</code></td>
+<td><code>SITO_JUDGE_KEY</code></td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="exit-codes">Exit codes<a class="to" href="#exit-codes" aria-label="Link to this part">#</a></h2>
 <div class="table"><table class="stack">
 <thead>

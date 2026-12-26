@@ -36,7 +36,7 @@
 <h2 id="too-much-is-masked-or-reported">Too much is <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masked</span> or reported<a class="to" href="#too-much-is-masked-or-reported" aria-label="Link to this part">#</a></h2>
 <p>For <code>sito scan</code>, put <code>sito:allow</code> into the line and <a href="learning.html">let it learn</a>. If you use <code>--careful</code>, leave it out.</p>
 <p>For <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span>, <a href="learning.html#from-your-own-examples">learn from the string</a> with <code>--harmless</code> and name the file in
-<code>SITO_WEIGHTS</code>.</p>
+<code>SITO_LEARNED_WEIGHTS_FILE</code>.</p>
 <p>If it stands behind a name such as <code>password</code> or <code>api_key</code>, learning doesn't help, because the network isn't asked. <code>sito learn</code> says so. Keep the
 comment in the line, or <a href="always.html#names-that-sito-knows">switch the names off</a>.</p>
 <h2 id="the-hook-does-nothing">The <span class="term" tabindex="0" data-term="hook" aria-describedby="note-hook">hook</span> does nothing<a class="to" href="#the-hook-does-nothing" aria-label="Link to this part">#</a></h2>
@@ -89,7 +89,7 @@ create and approve pull requests</em>. See <a href="learning.html#on-github">Lea
 </tr>
 <tr>
 <td><code>this isn't a file with weights of sito</code></td>
-<td><code>SITO_WEIGHTS</code> names something else</td>
+<td><code>SITO_LEARNED_WEIGHTS_FILE</code> names something else</td>
 </tr>
 <tr>
 <td><code>.sito/always.txt: line 3 makes no sense. …</code></td>
@@ -112,7 +112,7 @@ create and approve pull requests</em>. See <a href="learning.html#on-github">Lea
 <td>Weights change nothing about these. Keep <code>sito:allow</code> in the line</td>
 </tr>
 <tr>
-<td><code>SITO_NAMES can only be off</code></td>
+<td><code>SITO_BUILT_IN_SECRET_NAMES can only be off</code></td>
 <td>Any other value stops a scan. <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> goes on with the names</td>
 </tr>
 <tr>

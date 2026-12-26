@@ -121,9 +121,9 @@ def names(data, work, public):
         with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:
             file.write(always)
             file.flush()
-            os.environ.update(SITO_ALWAYS=file.name, SITO_NAMES="" if known else "off")
+            os.environ.update(SITO_ALWAYS_SECRET_FILE=file.name, SITO_BUILT_IN_SECRET_NAMES="" if known else "off")
             rows = {(file, first) for file, first, _ in SCANNERS["sito scan"](place)}
-            del os.environ["SITO_ALWAYS"], os.environ["SITO_NAMES"]
+            del os.environ["SITO_ALWAYS_SECRET_FILE"], os.environ["SITO_BUILT_IN_SECRET_NAMES"]
         front = f"{place.name}/" if front is None else front
         return {(front + file, line) for file, line in rows}
 

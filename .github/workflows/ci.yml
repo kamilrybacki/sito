@@ -101,7 +101,7 @@ jobs:
         env:
           SITO_JUDGE_URL: http://127.0.0.1:8765/v1
           SITO_JUDGE_MODEL: made-up
-          SITO_JUDGE_KEY: made-up-key
+          SITO_JUDGE_API_KEY: made-up-key
       - if: github.event_name == 'push'
         run: |
           test "${{ steps.learn.outputs.changed }}" = true

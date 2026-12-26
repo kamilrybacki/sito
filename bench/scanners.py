@@ -18,7 +18,7 @@ SITO = os.environ.get("SITO", str(Path(__file__).parent.parent / "target/release
 
 def run(command, folder, okay=(0,), **more):
     # Nothing that sito has learned somewhere counts here.
-    environment = {**os.environ, "SITO_WEIGHTS": "", "NO_COLOR": "1"}
+    environment = {**os.environ, "SITO_LEARNED_WEIGHTS_FILE": "", "NO_COLOR": "1"}
     done = subprocess.run(command, cwd=folder, capture_output=True, text=True, errors="replace", env=environment, **more)
     if okay is not None and done.returncode not in okay:
         raise RuntimeError(f"{command[0]}: {done.returncode}: {done.stderr[-600:]}")

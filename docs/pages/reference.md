@@ -29,15 +29,24 @@
 
 | Variable | What it does |
 |---|---|
-| `SITO_WEIGHTS` | a file with learned weights, for all commands but `sito learn`. If it's empty, only the weights in the program are used. If it isn't set, `sito scan` uses `.sito/weights.bin` |
-| `SITO_ALWAYS` | a file with what is [always secret](always.md). It counts together with `.sito/always.txt` |
-| `SITO_NAMES` | `off`, so that sito forgets [what passwords and keys are called](always.md#names-that-sito-knows). Your own list still counts |
+| `SITO_LEARNED_WEIGHTS_FILE` | a file with learned weights, for all commands but `sito learn`. If it's empty, only the weights in the program are used. If it isn't set, `sito scan` uses `.sito/weights.bin` |
+| `SITO_ALWAYS_SECRET_FILE` | a file with what is [always secret](always.md). It counts together with `.sito/always.txt` |
+| `SITO_BUILT_IN_SECRET_NAMES` | `off`, so that sito forgets [what passwords and keys are called](always.md#names-that-sito-knows). Your own list still counts |
 | `SITO_JUDGE_URL` | a server with the chat API of OpenAI, for `sito learn` |
 | `SITO_JUDGE_MODEL` | the name of its model |
-| `SITO_JUDGE_KEY` | its key |
+| `SITO_JUDGE_API_KEY` | its key |
 
-An empty `SITO_ALWAYS`, `SITO_NAMES` or `SITO_JUDGE_…` counts as not set. When it masks, sito also looks for [variables of your own](always.md#what-counts-as-the-name)
+An empty `SITO_ALWAYS_SECRET_FILE`, `SITO_BUILT_IN_SECRET_NAMES` or `SITO_JUDGE_…` counts as not set. When it masks, sito also looks for [variables of your own](always.md#what-counts-as-the-name)
 that have a name for secrets, such as `DB_PASSWORD`.
+
+Up to version 1.4, four of them had shorter names. These still work. If both are set, the new one counts:
+
+| New name | Old name |
+|---|---|
+| `SITO_LEARNED_WEIGHTS_FILE` | `SITO_WEIGHTS` |
+| `SITO_ALWAYS_SECRET_FILE` | `SITO_ALWAYS` |
+| `SITO_BUILT_IN_SECRET_NAMES` | `SITO_NAMES` |
+| `SITO_JUDGE_API_KEY` | `SITO_JUDGE_KEY` |
 
 ## Exit codes
 

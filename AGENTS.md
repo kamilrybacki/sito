@@ -9,9 +9,9 @@ in [Working on sito](docs/pages/development.md).
 - **No secret in any output.** `scan` prints four characters at most and never more than a quarter, `.sito/labels.csv` has only numbers, `.sito/always.txt` has only names, and error messages name
   a line and not what is in it.
 - **Whoever opens a pull request can't teach sito to overlook it.** Its scan uses the weights of the other branch. For the same
-  reason masking only uses learned weights that somebody has named in `SITO_WEIGHTS`.
+  reason masking only uses learned weights that somebody has named in `SITO_LEARNED_WEIGHTS_FILE`.
 - **`.sito/always.txt` can only add secrets.** That's why masking uses it without being told, and why a broken one must not stop it. Names that sito knows
-  by itself can only be taken away with `SITO_NAMES=off`, by whoever runs it.
+  by itself can only be taken away with `SITO_BUILT_IN_SECRET_NAMES=off`, by whoever runs it.
 - **Weights from a file are never trusted.** They have to pass all cases and both laws each time they are read.
 - **The numbers in the documentation were measured.** After a change of the network, of `src/piece.rs`, `src/known.rs` or `src/common.rs` run
   `./teach.sh CredData` and `python3 docs/source/measure.py target/release/sito`, and write down what they say, in `docs/pages/` and in

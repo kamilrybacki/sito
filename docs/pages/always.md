@@ -48,7 +48,7 @@ project, write it down.
 If this is too much for a project, switch it off. Then only known formats, the network and your own list are left:
 
 ```console
-$ SITO_NAMES=off sito scan
+$ SITO_BUILT_IN_SECRET_NAMES=off sito scan
 0 secrets found
 ```
 
@@ -151,10 +151,10 @@ sito: replaced 1 secret
 
 ## A list for all your projects
 
-`.sito/always.txt` belongs to the current folder. Name another file in `SITO_ALWAYS`, and it counts everywhere, together with that one:
+`.sito/always.txt` belongs to the current folder. Name another file in `SITO_ALWAYS_SECRET_FILE`, and it counts everywhere, together with that one:
 
 ```sh
-export SITO_ALWAYS=~/.sito-always.txt
+export SITO_ALWAYS_SECRET_FILE=~/.sito-always.txt
 ```
 
 A list can have up to 1,000 lines. Those that begin with `#` are comments. If a line makes no sense, `sito scan` stops and says which one it is, so

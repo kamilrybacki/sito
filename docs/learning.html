@@ -142,7 +142,7 @@ none does. With <code>--harmless</code> it takes all strings in the line.</p>
 <p><code>sito scan</code> looks for <code>.sito/</code> in the current folder, so call it at the top of the repository.</p>
 <p><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> doesn't use the weights by itself, because a folder that you cloned could bring weights that let secrets through.
 If you trust it, name the file:</p>
-<figure class="code"><pre tabindex="0"><code>export SITO_WEIGHTS=.sito/weights.bin
+<figure class="code"><pre tabindex="0"><code>export SITO_LEARNED_WEIGHTS_FILE=.sito/weights.bin
 </code></pre><button type="button">Copy</button></figure>
 <h2 id="what-new-weights-have-to-pass">What new weights have to pass<a class="to" href="#what-new-weights-have-to-pass" aria-label="Link to this part">#</a></h2>
 <p>New weights are only stored if they</p>

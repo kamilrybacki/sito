@@ -119,7 +119,7 @@ fn with_list(name: &str, list: &str, arguments: &[&str], input: &str) -> Output 
     let mut child = Command::new(env!("CARGO_BIN_EXE_sito"))
         .args(arguments)
         .current_dir(&folder)
-        .env("SITO_ALWAYS", "more.txt")
+        .env("SITO_ALWAYS_SECRET_FILE", "more.txt")
         .env("DOOR_PIN", "open sesame")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -160,7 +160,7 @@ fn passwords_are_known_by_their_name() {
     let run = |names: &str, arguments: &[&str], input: &str| {
         let mut child = Command::new(env!("CARGO_BIN_EXE_sito"))
             .args(arguments)
-            .env("SITO_NAMES", names)
+            .env("SITO_BUILT_IN_SECRET_NAMES", names)
             .env("PWD", r"C:\work\shop")
             .env("PGPASSWORD", "sunrise-over-gdynia")
             .stdin(Stdio::piped())
@@ -185,11 +185,55 @@ fn passwords_are_known_by_their_name() {
     // A typing mistake stops a scan. Masking goes on, because a leak would be worse.
     let output = run("no", &[], log);
     assert!(text(&output.stdout).starts_with(expected));
-    assert!(text(&output.stderr).contains("SITO_NAMES"));
+    assert!(text(&output.stderr).contains("SITO_BUILT_IN_SECRET_NAMES"));
     assert_eq!(
         run("no", &["scan", "Cargo.toml"], "").status.code(),
         Some(2)
     );
+}
+
+/// Up to version 1.4, the variables had shorter names. Nobody's setup may stop working because of that.
+#[test]
+fn old_names_of_variables_still_count() {
+    let folder = std::env::temp_dir().join(format!("sito-old-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("list.txt"), "PIN =\n").unwrap();
+    std::fs::write(folder.join("broken.bin"), "nothing").unwrap();
+    let run = |variables: &[(&str, &str)]| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_sito"))
+            .current_dir(&folder)
+            .envs(variables.iter().copied())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        // It doesn't read stdin if something is wrong with the weights.
+        let input = b"PIN=4711 DB_PASSWORD=kitten-7";
+        let _ = child.stdin.take().unwrap().write_all(input);
+        let output = child.wait_with_output().unwrap();
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let (none, all) = (
+        "PIN=4711 DB_PASSWORD=[secret]",
+        "PIN=[secret] DB_PASSWORD=[secret]",
+    );
+    assert_eq!(run(&[("SITO_ALWAYS", "list.txt")]), all);
+    assert_eq!(run(&[("SITO_ALWAYS_SECRET_FILE", "list.txt")]), all);
+    assert_eq!(
+        run(&[("SITO_NAMES", "off")]),
+        "PIN=4711 DB_PASSWORD=kitten-7"
+    );
+    assert_eq!(run(&[("SITO_WEIGHTS", "broken.bin")]), "");
+    // The new name counts, even if it's empty. The action relies on that for pull requests.
+    for (old, value, new) in [
+        ("SITO_ALWAYS", "list.txt", "SITO_ALWAYS_SECRET_FILE"),
+        ("SITO_NAMES", "off", "SITO_BUILT_IN_SECRET_NAMES"),
+        ("SITO_WEIGHTS", "broken.bin", "SITO_LEARNED_WEIGHTS_FILE"),
+    ] {
+        assert_eq!(run(&[(old, value), (new, "")]), none, "{old}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 #[test]

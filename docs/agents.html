@@ -122,7 +122,7 @@ without it. Say so in your README.</p>
 <h3 id="secrets-that-sito-doesnt-know">Secrets that sito doesn't know<a class="to" href="#secrets-that-sito-doesnt-know" aria-label="Link to this part">#</a></h3>
 <p>Passwords and keys are found <a href="always.html#names-that-sito-knows">by their name</a>, and the values of variables such as <code>DB_PASSWORD</code> wherever they stand. A PIN or a door
 code looks like any other number. Write down what yours are called, in <code>.sito/always.txt</code> of the project. For all projects at once, write
-them into another file and name it in <code>SITO_ALWAYS</code> where you start Claude Code.</p>
+them into another file and name it in <code>SITO_ALWAYS_SECRET_FILE</code> where you start Claude Code.</p>
 <h2 id="other-agents">Other agents<a class="to" href="#other-agents" aria-label="Link to this part">#</a></h2>
 <p>If an agent has <span class="term" tabindex="0" data-term="hook" aria-describedby="note-hook">hooks</span> that can change the output of a tool, but in another format, write a small script around
 <code>sito</code>. If it has none, there are two ways that always work:</p>

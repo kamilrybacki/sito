@@ -47,25 +47,27 @@ case "$SITO_EVENT" in
     pull_request | pull_request_target)
         # Whoever opens a pull request must not bring weights that let their own secrets through. So the
         # ones of the other branch count. An empty name stands for the weights in the program.
-        export SITO_WEIGHTS=""
+        export SITO_LEARNED_WEIGHTS_FILE=""
         if [ -n "$base" ] && git cat-file -e "$base:.sito/weights.bin" 2>/dev/null; then
-            SITO_WEIGHTS=$(mktemp)
-            git cat-file blob "$base:.sito/weights.bin" >"$SITO_WEIGHTS"
+            SITO_LEARNED_WEIGHTS_FILE=$(mktemp)
+            git cat-file blob "$base:.sito/weights.bin" >"$SITO_LEARNED_WEIGHTS_FILE"
         fi
         # The list of what is always secret can only add something, so new lines count as well. But taking one
         # away in the same pull request changes nothing.
         if [ -n "$base" ] && git cat-file -e "$base:.sito/always.txt" 2>/dev/null; then
             always=$(mktemp)
-            [ -z "${SITO_ALWAYS:-}" ] || cat "$SITO_ALWAYS" >"$always"
+            # Up to version 1.4, it had the shorter name.
+            own=${SITO_ALWAYS_SECRET_FILE-${SITO_ALWAYS:-}}
+            [ -z "$own" ] || cat "$own" >"$always"
             git cat-file blob "$base:.sito/always.txt" >>"$always"
-            export SITO_ALWAYS=$always
+            export SITO_ALWAYS_SECRET_FILE=$always
         fi
         ;;
 esac
 
 # ---- the scan
 
-[ "$SITO_BY_NAME" != false ] || export SITO_NAMES=off
+[ "$SITO_BY_NAME" != false ] || export SITO_BUILT_IN_SECRET_NAMES=off
 arguments=(scan --github)
 [ "$SITO_CAREFUL" != true ] || arguments+=(--careful)
 [ -z "$since" ] || arguments+=(--since "$since")
