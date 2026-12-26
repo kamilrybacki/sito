@@ -33,6 +33,7 @@ To catch it earlier, use the [hook for Git](scan.md#before-every-commit), too.
 | `skip` | nothing | files or folders to leave out, one per line |
 | `changes-only` | `true` | looks only at lines that a push or a pull request adds. `false` looks at all files |
 | `careful` | `false` | finds more, with [more false alarms](measurements.md) |
+| `names` | `true` | finds what stands behind a name such as `db_password`, [however short it is](always.md#names-that-sito-knows). `false` leaves that to the network and the known formats |
 | `fail` | `true` | `false` only marks the lines and lets the job go on |
 
 The output `secrets` says how many there are. This leaves out two paths and prints a message of your own instead of failing:
@@ -92,16 +93,16 @@ their own change.
 
 ## Missed secrets
 
-What is [always secret](always.md) in `.sito/always.txt` also counts here. That's how you make the action find passwords. The list of the other branch
+What is [always secret](always.md) in `.sito/always.txt` also counts here. The list of the other branch
 counts in every pull request, even if the pull request changes the file.
 
 ## Which version you get
 
-`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.3.0`, or the commit that belongs to it. The
+`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.4.0`, or the commit that belongs to it. The
 [releases](https://github.com/kamilrybacki/sito/releases) show it next to the tag:
 
 ```yaml
-- uses: kamilrybacki/sito@<commit> # v1.3.0
+- uses: kamilrybacki/sito@<commit> # v1.4.0
 ```
 
 The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no

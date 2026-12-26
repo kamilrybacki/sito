@@ -100,7 +100,7 @@ Git doesn't make this commit.
 - **It misses a secret.** Put `sito:secret` into the line. Then it's found, whatever it looks like.
 
 If the same kind of thing comes up again and again, run `sito learn`. It [learns from these comments](learning.md), so that you don't need them any more.
-To find short passwords, too, [tell it what they're called](always.md#start-with-your-passwords).
+If something always is a secret in your project, such as what stands behind `DOOR_CODE`, [write its name down](always.md).
 
 ## Where to go next
 

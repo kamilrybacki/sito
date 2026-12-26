@@ -1,7 +1,6 @@
 # What it finds
 
-In [real projects](benchmark.md), masking finds 88% of random keys and tokens, but only 11% of short passwords, unless you
-[tell it what they're called](always.md). Read [what gets through](#what-gets-through) before you rely on it.
+In [real projects](benchmark.md), masking finds 89% of random keys and tokens and 79% of short passwords. Read [what gets through](#what-gets-through) before you rely on it.
 
 ## Known formats
 
@@ -9,47 +8,138 @@ These are found by ordinary code, wherever they stand:
 
 | From | What it begins with |
 |---|---|
+| 1Password | `ops_eyJ` |
+| Adafruit | `aio_` |
+| Adobe | `p8e-` |
+| age | `AGE-SECRET-KEY-` |
+| Alibaba Cloud | `LTAI` |
 | Anthropic | `sk-ant-` |
-| AWS | `AKIA`, `ASIA` |
+| Apify | `apify_api_` |
+| Atlassian and Bitbucket | `ATATT3`, `ATBB`, `BBDC-` |
+| Authress | `authress_` |
+| AWS | `AKIA`, `ASIA`, `ABSK` |
 | Brevo | `xkeysib-` |
+| Buildkite | `bkua_`, `bkpat_` |
+| Cal.com | `cal_live_` |
+| Cartesia | `sk_car_` |
+| Cerebras | `csk-` |
+| CircleCI | `CCIPAT_`, `CCIPRJ_` |
+| Clojars | `CLOJARS_` |
+| Cloudflare | `cfat_`, `cfk_`, `cfut_`, `cfoat_` |
+| CockroachDB | `CCDB1_` |
 | crates.io | `cio` |
 | Databricks | `dapi` |
-| DigitalOcean | `dop_v1_`, `doo_v1_` |
-| Docker Hub | `dckr_pat_` |
+| Daytona | `dtn_` |
+| Defined Networking | `dnkey-` |
+| Deno | `ddp_`, `ddo_` |
+| DigitalOcean | `dop_v1_`, `doo_v1_`, `dor_v1_`, `dos_v1_` |
+| Discord | what stands at the end of `discord.com/api/webhooks/` or `discordapp.com/api/webhooks/` |
+| Docker | `dckr_pat_`, `dckr_oat_`, `SWMKEY-1-`, `SWMTKN-1-` |
+| Doppler | `dp.pt.`, `dp.st.`, `dp.ct.`, `dp.sa.`, `dp.scim.`, `dp.audit.` |
+| Duffel | `duffel_live_`, `duffel_test_` |
+| Dynatrace | `dt0c01.` |
+| E2B | `e2b_` |
+| EasyPost | `EZAK`, `EZTK` |
+| Elastic | `essu_` |
 | Figma | `figd_` |
+| Firecrawl | `fc-` |
+| Flutterwave | `FLWSECK-`, `FLWSECK_TEST-` |
+| Fly.io | `fm1a_`, `fm1r_`, `fm2_`, `fo1_` |
+| Frame.io | `fio-u-` |
 | GitHub | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_` |
-| GitLab | `glpat-`, `gldt-`, `glrt-` |
-| Google | `AIza`, `GOCSPX-` |
-| Grafana | `glsa_` |
+| GitLab | `glpat-`, `gldt-`, `glrt-`, `glrtr-`, `glcbt-`, `gljsrt-`, `glptt-`, `glft-`, `glimt-`, `glagent-`, `glwt-`, `glsoat-`, `glffct-`, `glhcat-`, `gloas-`, `GR1348941` |
+| Google | `AIza`, `GOCSPX-`, `ya29.` |
+| Grafana | `glsa_`, `glc_` |
 | Groq | `gsk_` |
-| HashiCorp Vault | `hvs.`, `hvb.` |
-| Hugging Face | `hf_` |
+| HashiCorp Vault | `hvs.`, `hvb.`, `hvr.` |
+| Heroku | `HRKU-AA` |
+| Hugging Face | `hf_`, `api_org_` |
+| Infracost | `ico-` |
+| Intra 42 | `s-s4t2af-`, `s-s4t2ud-` |
+| Ionic | `ion_` |
+| JFrog | `AKCp` |
+| Jina | `jina_` |
+| Labelbox | `lbx_` |
+| LangSmith | `lsv2_pt_`, `lsv2_sk_` |
+| Lichess | `lip_` |
 | Linear | `lin_api_` |
+| LlamaCloud | `llx-` |
+| MailerSend | `mlsn.` |
 | Mailgun | `key-` and 32 hexadecimal digits |
+| Mercury | `mercury_production_` |
+| Mergify | `mergify_application_key_` |
+| MongoDB | `mdb_sa_sk_` |
 | NATS | `S` and 57 more characters in Base32. Public keys of NATS stay |
+| Neon | `napi_` |
+| New Relic | `NRAK-`, `NRII-` |
 | Notion | `ntn_` |
 | npm | `npm_` |
+| NuGet | `oy2` |
+| NVIDIA | `nvapi-` |
+| Nylas | `nyk_` |
+| OneSignal | `os_v2_app_`, `os_v2_org_` |
 | OpenAI and others | `sk-`, `sk-proj-` |
+| Packagist | `packagist_acs_`, `packagist_out_`, `packagist_ort_` |
+| Perplexity | `pplx-` |
+| Pinecone | `pcsk_` |
+| Pinterest | `pina_` |
+| PlanetScale | `pscale_oauth_`, `pscale_pw_`, `pscale_tkn_` |
+| Polar | `polar_oat_`, `polar_pat_`, `polar_at_` |
+| PostHog | `phx_` |
+| Postman | `PMAK-`, `PMAT-` |
+| Prefect | `pnu_`, `pnb_` |
 | Pulumi | `pul-` |
 | PyPI | `pypi-AgEI` |
+| Ramp | `ramp_sec_` |
+| Razorpay | `rzp_live_` |
+| ReadMe | `rdme_` |
+| Render | `rnd_` |
 | Replicate | `r8_` |
+| Resend | `re_` |
+| Rootly | `rootly_` |
 | RubyGems | `rubygems_` |
+| Samsara | `samsara_api_` |
+| Scalingo | `tk-us-` |
 | SendGrid | `SG.` |
-| Sentry | `sntrys_` |
-| Shopify | `shpat_`, `shpss_` |
-| Slack | `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-`, `xapp-` |
-| Stripe | `sk_live_`, `rk_live_`, `sk_test_`, `whsec_` |
+| Sentry | `sntrys_`, `sntryu_` |
+| SettleMint | `sm_aat_`, `sm_pat_`, `sm_sat_` |
+| Shippo | `shippo_live_`, `shippo_test_` |
+| Shopify | `shpat_`, `shpss_`, `shpca_`, `shppa_` |
+| Slack | `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-`, `xapp-`, `xoxc-`, `xoxd-`, `xoxe-`, and what stands at the end of `hooks.slack.com/services/`, `hooks.slack.com/workflows/` or `hooks.slack.com/triggers/` |
+| SonarQube | `squ_`, `sqp_`, `sqa_` |
+| Sourcegraph | `sgp_` |
+| Square | `sq0atp-`, `sq0csp-` |
+| Stripe | `sk_live_`, `rk_live_`, `sk_test_`, `whsec_`, `rk_test_`, `sk_prod_`, `rk_prod_` |
+| Supabase | `sb_secret_`, `sbp_` |
 | Tailscale | `tskey-` |
-| age | `AGE-SECRET-KEY-` |
+| Tavily | `tvly-` |
+| Telegram | a number, a colon and `AA`. The number stays |
+| Together | `tgp_v1_` |
+| Tuist | `tuist_` |
+| Unkey | `unkey_` |
+| UpCloud | `ucat_` |
+| Val Town | `vtwn_` |
+| Vercel | `vcp_`, `vci_`, `vca_`, `vcr_`, `vck_` |
+| W&B | `wandb_v1_` |
+| WakaTime | `waka_` |
+| xAI | `xai-` |
+| Xendit | `xnd_production_` |
+| Zuplo | `zpka_` |
 | web tokens | `eyJ` for JWT, `v2.local.`, `v2.public.`, `v4.local.`, `v4.public.` for PASETO |
 
 What follows has to be long enough and to contain a digit, so `sk-learn-is-a-library` stays.
 
-Three more things need no network:
+Most services say themselves how their keys begin. The others come from the rules of [gitleaks](https://github.com/gitleaks/gitleaks),
+[betterleaks](https://github.com/betterleaks/betterleaks), [Nosey Parker](https://github.com/praetorian-inc/noseyparker) and
+[Kingfisher](https://github.com/mongodb/kingfisher). Beginnings that also stand in ordinary code were left out, such as `ABIA` from AWS.
+
+Four more things need no network:
 
 - **Private keys**, from `-----BEGIN … PRIVATE KEY-----` to the end. Certificates and public keys stay.
 - **Passwords in addresses**, such as `redis://:hunter2@cache`, from 3 characters. Placeholders like `${DB_PASSWORD}` and `***` stay.
 - **What follows `Bearer` or `Basic`**, from 20 characters.
+- **What stands behind a name for passwords or keys**, such as `DB_PASSWORD` or `api_key`, unless it's an example or a part of code.
+  [Names that sito knows](always.md#names-that-sito-knows) has the list.
 
 ## Everything else
 
@@ -58,7 +148,7 @@ most. Here are 10,000 random strings of 32 characters for each case, and how man
 
 | In front of the string | Letters and digits | Hexadecimal |
 |---|---|---|
-| `password:` | 99.6% | 99.8% |
+| `password:` | 100.0% | 100.0% |
 | `TOKEN=` | 99.6% | 99.9% |
 | `Authorization: Bearer` | 99.6% | 99.6% |
 | `https://example.com/?token=` | 76.1% | 37.5% |
@@ -68,7 +158,7 @@ most. Here are 10,000 random strings of 32 characters for each case, and how man
 | `commit` | 0.5% | 0.0% |
 | `sha256:` | 0.0% | 0.0% |
 
-And this is how much the length matters, behind `api_key=`:
+`password:` is one of the names that sito knows, so the network isn't even asked. Where it is, the length matters. This is behind `token=`:
 
 | Length | Letters and digits | Hexadecimal |
 |---|---|---|
@@ -84,45 +174,49 @@ picture look at the [measurements](measurements.md) on real projects.
 ## What gets through
 
 - **A secret with a name that says nothing.** `value: 9fKq2LxT7vRb0WmZ3nYc` stays, as the table shows.
-- **Passwords outside of addresses that are short or made of words.** `hunter2` looks like any other word, and
-  `correct-horse-battery-staple` like any other name.
+- **A short password without a name in front.** In `the password is hunter2`, nothing says where it begins.
+- **A password that looks like an example.** `admin123`, `changeme` and `secret` stand in the documentation of half the world, so they stay. If one of
+  them is real, change it, no matter what sito says.
+- **A password of a single word in code**, such as `password = swordfish`. It could be the name of something else. In quotes, in `PASSWORD=swordfish`
+  and in YAML it's found.
 - **Strings without a digit**, or with nothing but digits, such as a PIN.
-- **UUIDs**, even though some services use them as keys, and identifiers such as `customer_3481935`.
+- **UUIDs**, unless they're called a key or a password, and identifiers such as `customer_3481935`.
 - **Bare hexadecimal strings.** Without a name, a key can't be told from a commit.
 - **Secrets inside of something else**: an image, an archive, a text in Base64.
 - **A secret on two lines**, unless it's a private key.
 
 ```text title="missed.txt"
 value: 9fKq2LxT7vRb0WmZ3nYc
-password = hunter2
-password: correct-horse-battery-staple
-api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
+the password is hunter2
+password = swordfish
+admin_password: admin123
+door_code: 4711
 ```
 
 ```console
 $ sito < missed.txt
 value: 9fKq2LxT7vRb0WmZ3nYc
-password = hunter2
-password: correct-horse-battery-staple
-api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
+the password is hunter2
+password = swordfish
+admin_password: admin123
+door_code: 4711
 ```
 
-All of this you can [point out](always.md), and then it's found. Four names in a file are enough for most passwords:
+Most of this you can [point out](always.md), and then it's found:
 
 ```text title=".sito/always.txt"
+door_code =
 password =
-passwd =
-pwd =
-passphrase =
 ```
 
 ```console
 $ sito < missed.txt
 value: 9fKq2LxT7vRb0WmZ3nYc
+the password is hunter2
 password = [secret]
-password: [secret-6c12]
-api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
-sito: replaced 2 secrets
+admin_password: [secret]
+door_code: [secret]
+sito: replaced 3 secrets
 ```
 
 Still, use it as a safety net and not as permission to put secrets into logs.

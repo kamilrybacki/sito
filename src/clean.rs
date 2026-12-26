@@ -127,7 +127,7 @@ impl Cleaner {
             replaced: 0,
             sure,
             guesser,
-            always: Always::default(),
+            always: Always::empty(),
             above: None,
         };
         for value in always.values() {

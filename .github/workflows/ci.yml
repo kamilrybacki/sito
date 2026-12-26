@@ -60,6 +60,15 @@ jobs:
         uses: ./
         with: { path: try, changes-only: "false" }
       - run: test "${{ steps.fails.outcome }}" = failure
+      # A short password is only found by its name.
+      - run: mkdir names && echo 'DB_PASSWORD=kitten-7' > names/a.env
+      - id: named
+        uses: ./
+        with: { path: names, changes-only: "false", fail: "false" }
+      - id: unnamed
+        uses: ./
+        with: { path: names, changes-only: "false", names: "false" }
+      - run: test "${{ steps.named.outputs.secrets }}${{ steps.unnamed.outputs.secrets }}" = 10
       # Learning, with a judge that finds everything harmless.
       - name: Start the judge
         run: |

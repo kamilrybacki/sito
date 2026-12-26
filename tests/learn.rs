@@ -109,6 +109,25 @@ fn it_learns_from_comments() {
     assert_eq!(folder.read(".sito/labels.csv"), labels);
 }
 
+/// Weights change nothing about what is found by its name, so it must not look as if they did.
+#[test]
+fn it_says_when_a_comment_has_to_stay() {
+    let folder = Folder::new("named");
+    folder.write(
+        "a.rs",
+        &format!(
+            "{} sito:allow\nlet password = \"sunrise77\"; // sito:allow",
+            HARMLESS[1]
+        ),
+    );
+    let report = folder.sito(&["learn"], &[], "").stdout;
+    let expected = "1 string stands behind a name for secrets, where the network isn't asked. Keep the comments";
+    assert!(text(&report).contains(expected), "{}", text(&report));
+    let output = folder.sito(&["learn", "--harmless"], &[], "password: sunrise77");
+    assert!(!output.status.success());
+    assert!(text(&output.stderr).contains("Put `sito:allow`"));
+}
+
 #[test]
 fn it_doesnt_learn_to_overlook_keys() {
     let folder = Folder::new("vectors");

@@ -18,14 +18,14 @@
 
 ## Correct it
 
-- [Always secret](https://kamilrybacki.github.io/sito/pages/always.md): Sito guesses, and it misses things: a PIN, a short password, a UUID. You can tell it what is secret, whatever it looks like. There are three ways to say so
+- [Always secret](https://kamilrybacki.github.io/sito/pages/always.md): Sito guesses, and it misses things: a PIN, a UUID, a key with a name that says nothing. You can tell it what is secret, whatever it looks like. There are three ways to say so
 - [Learning](https://kamilrybacki.github.io/sito/pages/learning.md): Every project has strings that look like keys and aren't, and maybe a key that looks like nothing. You can teach both to sito. It learns on your machine, within a few seconds, and keeps the result in the folder .sito/ .
 - [A language model as judge](https://kamilrybacki.github.io/sito/pages/judge.md): sito learn can ask a language model about strings that it isn't sure about. This is optional. Without it, nothing leaves your machine.
 
 ## Understand it
 
 - [How it works](https://kamilrybacki.github.io/sito/pages/how-it-works.md): Text goes through three steps. Two are ordinary code. The third is a neural network, small enough to be compiled into the program.
-- [What it finds](https://kamilrybacki.github.io/sito/pages/what-it-finds.md): In real projects, masking finds 88% of random keys and tokens, but only 11% of short passwords, unless you tell it what they're called. Read what gets through before you rely on it.
+- [What it finds](https://kamilrybacki.github.io/sito/pages/what-it-finds.md): In real projects, masking finds 89% of random keys and tokens and 79% of short passwords. Read what gets through before you rely on it.
 - [Compared with others](https://kamilrybacki.github.io/sito/pages/benchmark.md): Sito and eight other scanners on public data that anybody can download. Sito is in it twice, because it does two things. When it scans , it says where secrets are, as the others do. When it masks , it takes them out of a text, and is more careful. In short
 - [Measurements](https://kamilrybacki.github.io/sito/pages/measurements.md): All numbers here were measured, most of them on projects that sito hadn't seen before. You can repeat them. Compared with others has the results next to those of eight other scanners.
 - [Security](https://kamilrybacki.github.io/sito/pages/security.md): What sito protects you from, what it doesn't, and what it does with your data.

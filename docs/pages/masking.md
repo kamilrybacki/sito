@@ -74,7 +74,8 @@ exit code 4
 
 - It's made for text. Bytes that aren't UTF-8 are replaced by `�`, so don't send an archive or an image through it.
 - `sito:allow` has no effect here. It's a comment for [`sito scan`](scan.md). `sito:secret` does count, and so does what is
-  [always secret](always.md) in the current folder.
+  [always secret](always.md) in the current folder. A name that raises false alarms can only be switched off
+  [together with all others](always.md#names-that-sito-knows).
 - It doesn't use the weights that a repository has [learned](learning.md) unless you name the file in `SITO_WEIGHTS`.
   [Security](security.md#weights-from-somebody-else) says why.
 

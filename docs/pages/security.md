@@ -12,6 +12,9 @@ It collects no statistics and doesn't look for updates. The action downloads the
 The sieve on the start page of the [website](https://kamilrybacki.github.io/sito/) runs in your browser. The page tells the browser not
 to connect to any other address.
 
+Behind `| sito` and in the hook, it reads the variables of its environment. If one is called `DB_PASSWORD` or the like, its value is taken out wherever it
+stands. The value isn't printed or stored.
+
 ## What it writes down
 
 - `sito scan` prints the length of a secret and how it begins, a quarter of it at most and never more than four characters.
@@ -29,8 +32,7 @@ for short ones.
 
 Sito prevents accidents. It's no lock:
 
-- It misses about one in eight random keys and, unless you [tell it what they're called](always.md), [most short
-  passwords](what-it-finds.md#what-gets-through).
+- It misses about one in nine random keys and one in five short passwords. [What gets through](what-it-finds.md#what-gets-through) says which ones.
 - Somebody who wants to get a secret past it can encode it.
 - An [agent](agents.md#its-no-lock) can use a secret without printing it.
 - A secret that was pushed stays in the history. Replace it where it comes from.

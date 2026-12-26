@@ -38,7 +38,7 @@ $ sito scan src
 ## What it refuses to learn
 
 Sito only sees the [16 numbers](how-it-works.md#3-the-network) that describe a string. For it, `KEY: &str = "3f78…"` from a standard and
-`password: "3f78…"` from your configuration are the same. If it learned to overlook one, it would overlook the other.
+`token: "3f78…"` from your configuration are the same. If it learned to overlook one, it would overlook the other.
 
 So it compares every string that somebody calls harmless with 2,400 random keys of common shapes. If the string looks just like one of
 them, it stays out of the training. The comment in its line still works, and `--skip` leaves out whole files with such strings.
@@ -46,7 +46,7 @@ them, it stays out of the training. The comment in its line still works, and `--
 What it does learn are strings that are different in some way: names of types, paths, identifiers. This is what `sito scan` reports
 after lessons with names such as `RsaPkcs1KeyParserV2`. For each case, it got 1,000 new strings, ten times:
 
-| Lessons | names of types | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |
+| Lessons | names of types | `token: "4f…"` | `auth_key=4f…` | `token: "x7Kq…"` |
 |---|---|---|---|---|
 | 0 | 18% | 87% | 100% | 100% |
 | 1 | 18% | 87% | 100% | 99% |
@@ -119,6 +119,9 @@ Delete the line from `.sito/labels.csv`, delete `.sito/weights.bin` and run `sit
 **Look at new lines that say `no` before you merge them.** They say what sito will overlook.
 
 ## What it can't learn
+
+What stands behind a [name that sito knows](always.md#names-that-sito-knows), such as `password`, is found without the network. New weights change nothing about
+that, so keep `sito:allow` there. `sito learn` says how many of these comments there are.
 
 The network only decides about strings that have at least 16 characters, among them a letter and a digit, and no
 [known format](what-it-finds.md#known-formats). For anything else, `sito:allow` still keeps `sito scan` quiet, but it teaches nothing. A secret

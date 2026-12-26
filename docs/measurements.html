@@ -53,8 +53,8 @@ others, with 1,059 secrets and 8,931 other strings:</p>
 <td>2,274</td>
 </tr>
 <tr>
-<td>Sito without the network</td>
-<td>20.5%</td>
+<td>Sito without the network and without names</td>
+<td>20.6%</td>
 <td>5</td>
 </tr>
 <tr>
@@ -75,13 +75,14 @@ others, with 1,059 secrets and 8,931 other strings:</p>
 <text x="0" y="52">Telling name and entropy above 3</text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--w)" d="M0 62h122.3v8H0z"/><text x="158" y="71">83.8%</text><path fill="var(--w)" d="M236 62h26.8v8H236z"/><text x="274.8" y="71">417</text>
 <text x="0" y="102">Telling name and entropy above 4</text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--w)" d="M0 112h68.3v8H0z"/><text x="158" y="121">46.8%</text><path fill="var(--w)" d="M236 112h6.1v8H236z"/><text x="254.1" y="121">95</text>
 <text x="0" y="152">detect-secrets 1.5.0</text><path fill="var(--l)" d="M0 162h146v8H0z"/><path fill="var(--w)" d="M0 162h78.3v8H0z"/><text x="158" y="171">53.6%</text><path fill="var(--w)" d="M236 162h146.0v8H236z"/><text x="394.0" y="171">2,274</text>
-<text x="0" y="202">Sito without the network</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h29.9v8H0z"/><text x="158" y="221">20.5%</text><path fill="var(--w)" d="M236 212h1.5v8H236z"/><text x="249.5" y="221">5</text>
+<text x="0" y="202">Sito without the network and without names</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h30.1v8H0z"/><text x="158" y="221">20.6%</text><path fill="var(--w)" d="M236 212h1.5v8H236z"/><text x="249.5" y="221">5</text>
 <text class="b" x="0" y="252">sito, <tspan class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</tspan></text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--g)" d="M0 262h122.8v8H0z"/><text class="b" x="158" y="271">84.1%</text><path fill="var(--i)" d="M236 262h9.9v8H236z"/><text class="b" x="257.9" y="271">154</text>
 <text class="b" x="0" y="302">sito, <tspan class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</tspan></text><path fill="var(--l)" d="M0 312h146v8H0z"/><path fill="var(--g)" d="M0 312h131.8v8H0z"/><text class="b" x="158" y="321">90.3%</text><path fill="var(--i)" d="M236 312h14.9v8H236z"/><text class="b" x="262.9" y="321">232</text>
 </svg>
 </figure>
 <p>The first two rows are the usual rule: a name like <code>password</code> or <code>token</code>, followed by a string that is random enough. The fourth is what
-sito finds by <a href="what-it-finds.html#known-formats">known formats</a> alone. Most secrets have none. <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> is more careful than
+sito finds by <a href="what-it-finds.html#known-formats">known formats</a> alone. The last two are formats and network together, still without the
+<a href="always.html#names-that-sito-knows">names that sito knows</a>. What these add is in <a href="benchmark.html#with-and-without-names">Compared with others</a>. Most secrets have none. <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> is more careful than
 <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span>, because a leak is worse than a word too many.</p>
 <h3 id="how-to-read-this">How to read this<a class="to" href="#how-to-read-this" aria-label="Link to this part">#</a></h3>
 <ul>
@@ -93,7 +94,8 @@ sito finds by <a href="what-it-finds.html#known-formats">known formats</a> alone
   may do worse.</li>
 </ul>
 <h2 id="on-code-without-secrets">On code without secrets<a class="to" href="#on-code-without-secrets" aria-label="Link to this part">#</a></h2>
-<p>In 446 MB of source code from 429 Rust packages, <code>sito scan</code> complains about 392 strings. That's less than one per megabyte.</p>
+<p>In 391 MB of source code from 491 Rust packages, <code>sito scan</code> complains about 448 strings. That's about one per megabyte. 8 of them only because of a
+<a href="always.html#names-that-sito-knows">name for secrets</a>.</p>
 <h2 id="speed">Speed<a class="to" href="#speed" aria-label="Link to this part">#</a></h2>
 <p><code>sito scan</code> reads at least 20 MB per second on one core. A call of the <a href="agents.html"><span data-term="hook" aria-describedby="note-hook">hook</span></a> takes about 2 milliseconds, most of it for starting
 the program.</p>
@@ -135,13 +137,13 @@ changed in all packages that no lesson came from. ×0.90 means a tenth fewer:</p
 <td data-l="scanning, in the middle">×0.90</td>
 <td data-l="at worst">×1.27</td>
 <td data-l="masking, in the middle">×0.88</td>
-<td data-l="at worst">×0.95</td>
+<td data-l="at worst">×0.96</td>
 </tr>
 <tr>
 <td>25</td>
 <td data-l="learned">98%</td>
-<td data-l="scanning, in the middle">×0.88</td>
-<td data-l="at worst">×1.19</td>
+<td data-l="scanning, in the middle">×0.87</td>
+<td data-l="at worst">×1.18</td>
 <td data-l="masking, in the middle">×0.65</td>
 <td data-l="at worst">×0.89</td>
 </tr>
@@ -156,7 +158,7 @@ git clone https://github.com/Samsung/CredData
 (cd CredData &amp;&amp; pip install -r requirements.txt &amp;&amp; python download_data.py --jobs 4)
 ./teach.sh CredData
 </code></pre><button type="button">Copy</button></figure>
-<p>The download takes a while, the training 20 seconds. <code>teach.sh</code> trains the network again and prints the rows of sito and those of the
+<p>The download takes a while, the training a minute. <code>teach.sh</code> trains the network again from its labels and prints the rows of sito and those of the
 usual rule. For learning, give it a folder with packages of source code, for example the one where Cargo keeps them:</p>
 <figure class="code"><pre tabindex="0"><code>cargo run --release --features tune --bin teach -- lessons ~/.cargo/registry/src/index.crates.io-*
 </code></pre><button type="button">Copy</button></figure><div id="notes" hidden><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p><p id="note-hook">A place where Claude Code hands over a text before it goes to the model. There, <code>sito hook</code> masks the secrets in it.</p></div></article><nav class="turn" aria-label="Other pages"><a href="benchmark.html">Before: Compared with others</a><a href="security.html">Next: Security</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/measurements.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#on-real-projects">On real projects</a><a class="in" href="#how-to-read-this">How to read this</a><a href="#on-code-without-secrets">On code without secrets</a><a href="#speed">Speed</a><a href="#what-learning-costs">What learning costs</a><a href="#repeat-it">Repeat it</a></nav></div></div>

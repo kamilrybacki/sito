@@ -10,6 +10,9 @@ Many keys say what they are. `ghp_` begins a token for GitHub, `-----BEGIN PRIVA
 `postgres://app:kT9vLm2x@db` the password stands between the colon and the `@`. Ordinary code looks for these.
 [What it finds](what-it-finds.md#known-formats) has the whole list.
 
+A name in front can say it, too. What stands behind `DB_PASSWORD` is a password, if it's a value that somebody could use and not an example, a text or a
+piece of code. [These are the names](always.md#names-that-sito-knows).
+
 ## 2. What's left
 
 Everything else is cut into strings: letters, digits, `_`, `-`, `+` and `/` in a row, from 16 to 512 characters, among them at least one letter

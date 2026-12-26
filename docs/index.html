@@ -137,8 +137,8 @@ sito scan --staged    <span class="c"># before a commit</span>
 <figure class="drawing" style="margin-top:28px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" id="scanners" role="img" aria-label="Random secrets found and false alarms of each method. The same numbers are in the table.">
 <style>#scanners{--i:#000;--s:#5d6265;--l:#e6e8e9;--w:#8b9195;--g:#c2922a;font:400 15px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}@media(prefers-color-scheme:dark){#scanners{--i:#fff;--s:#a4a9ac;--l:#26292b;--w:#71777b;--g:#d9ab45}}#scanners text{fill:var(--i)}#scanners .h{fill:var(--s)}#scanners .b{font-weight:650}</style>
 <text class="h" x="0" y="15">Random secrets found</text><text class="h" x="236" y="15">False alarms</text>
-<text class="b" x="0" y="52">sito, <tspan class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</tspan></text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--g)" d="M0 62h127.9v8H0z"/><text class="b" x="158" y="71">87.6%</text><path fill="var(--i)" d="M236 62h19.3v8H236z"/><text class="b" x="267.3" y="71">478</text>
-<text class="b" x="0" y="102">sito, <tspan class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</tspan></text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--g)" d="M0 112h118.7v8H0z"/><text class="b" x="158" y="121">81.3%</text><path fill="var(--i)" d="M236 112h13.4v8H236z"/><text class="b" x="261.4" y="121">332</text>
+<text class="b" x="0" y="52">sito, <tspan class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</tspan></text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--g)" d="M0 62h130.2v8H0z"/><text class="b" x="158" y="71">89.2%</text><path fill="var(--i)" d="M236 62h24.0v8H236z"/><text class="b" x="272.0" y="71">593</text>
+<text class="b" x="0" y="102">sito, <tspan class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</tspan></text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--g)" d="M0 112h123.4v8H0z"/><text class="b" x="158" y="121">84.5%</text><path fill="var(--i)" d="M236 112h18.1v8H236z"/><text class="b" x="266.1" y="121">447</text>
 <text x="0" y="152">detect-secrets</text><path fill="var(--l)" d="M0 162h146v8H0z"/><path fill="var(--w)" d="M0 162h75.3v8H0z"/><text x="158" y="171">51.6%</text><path fill="var(--w)" d="M236 162h146.0v8H236z"/><text x="394.0" y="171">3,612</text>
 <text x="0" y="202">gitleaks</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h66.6v8H0z"/><text x="158" y="221">45.6%</text><path fill="var(--w)" d="M236 212h2.0v8H236z"/><text x="250.0" y="221">50</text>
 <text x="0" y="252">betterleaks</text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--w)" d="M0 262h63.5v8H0z"/><text x="158" y="271">43.5%</text><path fill="var(--w)" d="M236 262h11.4v8H236z"/><text x="259.4" y="271">282</text>
@@ -149,18 +149,18 @@ sito scan --staged    <span class="c"># before a commit</span>
 <text x="0" y="502">secretlint</text><path fill="var(--l)" d="M0 512h146v8H0z"/><path fill="var(--w)" d="M0 512h0.7v8H0z"/><text x="158" y="521">0.5%</text><path fill="var(--w)" d="M236 512h1.5v8H236z"/><text x="249.5" y="521">22</text>
 </svg>
 </figure>
-<p>For short passwords, others are better, until you <a href="always.html#start-with-your-passwords">tell it what they’re called</a>. <a href="benchmark.html">Compared with others</a> has all the results, also on logs, on what agents see and on ordinary code. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
+<p>It also finds four of five short passwords, because it <a href="always.html#names-that-sito-knows">knows what they’re called</a>. <a href="benchmark.html">Compared with others</a> has all the results, also on logs, on what agents see and on ordinary code. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
 </div>
 </section></div>
 
 <div class="wrap rule"><section class="row">
 <h2>What gets through</h2>
 <div class="text">
-<p>It misses about one in eight random keys. Use it as a safety net and not as permission to put secrets into logs. By itself, it leaves these in the text:</p>
+<p>It misses about one in nine random keys. Use it as a safety net and not as permission to put secrets into logs. By itself, it leaves these in the text:</p>
 <ul class="holes">
 <li>A key with a name that says nothing, as in <code>value: 9fKq…</code></li>
-<li>A password such as <code>hunter2</code>, unless it’s in an address</li>
-<li>A UUID, even if a service uses it as a key</li>
+<li>A PIN or a door code, unless you say what it’s called</li>
+<li>A password that looks like an example, such as <code>admin123</code></li>
 <li>A secret in an image, an archive or in Base64</li>
 </ul>
 <p><a href="what-it-finds.html">What it finds</a> has the known formats and measured numbers for the rest. The first three you can point out. Put <code>sito:secret</code> into a line, or write down which names are <a href="always.html">always secret</a>.</p>

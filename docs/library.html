@@ -26,7 +26,7 @@
 <figure class="code"><pre tabindex="0"><code>[dependencies]
 sito = { git = "https://github.com/kamilrybacki/sito" }
 </code></pre><button type="button">Copy</button></figure>
-<p>It isn't on crates.io. For a fixed version, add <code>tag = "v1.3.0"</code>.</p>
+<p>It isn't on crates.io. For a fixed version, add <code>tag = "v1.4.0"</code>.</p>
 <h2 id="take-secrets-out">Take secrets out<a class="to" href="#take-secrets-out" aria-label="Link to this part">#</a></h2>
 <figure class="code"><pre tabindex="0"><code><span class="k">use</span> sito::clean::Cleaner;
 
@@ -63,16 +63,20 @@ characters:</p>
 <span class="k">assert_eq</span>!(&amp;text[found[0].clone()], "9fKq2LxT7vRb0WmZ3nYc");
 </code></pre><button type="button">Copy</button></figure>
 <h2 id="with-names-of-your-own">With names of your own<a class="to" href="#with-names-of-your-own" aria-label="Link to this part">#</a></h2>
-<p><code>Always</code> is the list of what is <a href="always.html">always secret</a>. <code>parse</code> also returns which lines made no sense:</p>
+<p><code>Always</code> is the list of what is <a href="always.html">always secret</a>. <code>Always::default()</code> has the names that sito knows by itself, <code>Always::empty()</code> has none. <code>parse</code>
+only has those in the text, and also returns which lines made no sense:</p>
 <figure class="code"><pre tabindex="0"><code><span class="k">use</span> sito::always::Always;
 <span class="k">use</span> sito::clean::{CAREFUL, Cleaner};
 <span class="k">use</span> sito::weights::Guesser;
 
-<span class="k">let</span> (always, wrong) = Always::parse("DOOR_CODE =\nacme_live_*\n");
+<span class="k">let</span> (list, wrong) = Always::parse("DOOR_CODE =\nacme_live_*\n");
 <span class="k">assert</span>!(wrong.is_empty());
+<span class="k">let</span> <span class="k">mut</span> always = Always::default();
+always.extend(list);
 
 <span class="k">let</span> <span class="k">mut</span> cleaner = Cleaner::new(CAREFUL, Guesser::default(), always);
 <span class="k">assert_eq</span>!(cleaner.clean("door code: 4711", false), "door code: [secret]");
+<span class="k">assert_eq</span>!(cleaner.clean("DB_PASSWORD=kitten-7", false), "DB_PASSWORD=[secret]");
 </code></pre><button type="button">Copy</button></figure>
 <h2 id="with-learned-weights">With learned weights<a class="to" href="#with-learned-weights" aria-label="Link to this part">#</a></h2>
 <p><code>Guesser::load</code> reads what a repository <a href="learning.html">has learned</a> and checks it. It returns <code>None</code> if the file only has weights for
@@ -83,7 +87,9 @@ another version of sito.</p>
 <span class="k">use</span> sito::weights::Guesser;
 
 <span class="k">let</span> learned = Guesser::load(Path::new(".sito/weights.bin"))?;
-<span class="k">let</span> (always, _) = Always::load(Path::new(".sito/always.txt"))?;
+<span class="k">let</span> (list, _) = Always::load(Path::new(".sito/always.txt"))?;
+<span class="k">let</span> <span class="k">mut</span> always = Always::default();
+always.extend(list);
 <span class="k">let</span> <span class="k">mut</span> cleaner = Cleaner::new(CAREFUL, learned.unwrap_or_default(), always);
 </code></pre><button type="button">Copy</button></figure>
 <h2 id="look-inside">Look inside<a class="to" href="#look-inside" aria-label="Link to this part">#</a></h2>

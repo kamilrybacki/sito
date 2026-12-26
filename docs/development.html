@@ -50,11 +50,15 @@ cargo run -- scan examples
 </tr>
 <tr>
 <td><a href="https://github.com/kamilrybacki/sito/blob/main/src/always.rs"><code>src/always.rs</code></a></td>
-<td>what is secret because somebody said so</td>
+<td>what is secret because of its name, or because somebody said so</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/common.rs"><code>src/common.rs</code></a></td>
+<td>the names that sito knows, and what people write in place of a secret</td>
 </tr>
 <tr>
 <td><a href="https://github.com/kamilrybacki/sito/blob/main/src/clean.rs"><code>src/clean.rs</code></a></td>
-<td>puts the four together and <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span> what they find</td>
+<td>puts it all together and <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span> what they find</td>
 </tr>
 <tr>
 <td><a href="https://github.com/kamilrybacki/sito/blob/main/src/scan.rs"><code>src/scan.rs</code></a></td>
@@ -100,22 +104,30 @@ cargo run -- scan examples
 </table></div>
 <p><a href="https://github.com/kamilrybacki/sito/blob/main/AGENTS.md"><code>AGENTS.md</code></a> has the checks that CI runs and what has to stay true.</p>
 <h2 id="add-a-format">Add a format<a class="to" href="#add-a-format" aria-label="Link to this part">#</a></h2>
-<p>If a service has keys that begin with something of their own, add a line to <code>PREFIXES</code> in <code>src/known.rs</code>: the beginning, and how many
+<p>If a service has keys that begin with something of their own, add it to <code>PREFIXES</code> in <code>src/known.rs</code>: the beginning, and how many
 characters follow at least. Add the service to <a href="what-it-finds.html#known-formats">Known formats</a>, too. A test compares the two.</p>
 <p>Take a beginning that is long enough, or many characters behind it. <code>cio</code> alone would find <em>cioccolato</em>, with 32 more characters it
 doesn't.</p>
+<h2 id="add-a-name">Add a name<a class="to" href="#add-a-name" aria-label="Link to this part">#</a></h2>
+<p>What passwords are called stands in <code>src/common.rs</code>, and <a href="always.html#names-that-sito-knows">Names that sito knows</a> has the same list. A test compares the two. Count before you
+add one: how many secrets does it find in real projects, and how much else stands behind it? <code>token</code> and <code>key</code> aren't on the list for that reason.
+<a href="benchmark.html#with-and-without-names">With and without names</a> says how the others were chosen.</p>
 <h2 id="train-it-again">Train it again<a class="to" href="#train-it-again" aria-label="Link to this part">#</a></h2>
-<p>After a change in <code>src/piece.rs</code>, <code>src/known.rs</code> or the network, the labels have to be made again:</p>
+<p>After a change in <code>src/known.rs</code>, measure again. After one in <code>src/piece.rs</code> or the network, the labels have to be made again, too. That's what <code>new</code> is for:</p>
 <figure class="code"><pre tabindex="0"><code>./teach.sh CredData
+./teach.sh CredData new
 </code></pre><button type="button">Copy</button></figure>
 <p><a href="measurements.html#repeat-it">Measurements</a> says how to get CredData. Write the new numbers into the documentation.</p>
+<p><strong>New labels are a draw.</strong> Large projects have more strings than are needed, and it matters which ones become labels. Of nine networks that only
+differed in that, the loudest raised nearly four times as many alarms in ordinary code as the quietest, and the quietest found less than the one in the program. So compare a new
+network with the old one, and only keep it if it's better.</p>
 <h2 id="the-documentation">The documentation<a class="to" href="#the-documentation" aria-label="Link to this part">#</a></h2>
 <p>The pages are in <a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages"><code>docs/pages/</code></a>. You can read them on GitHub, and <code>docs/source/build.py</code> makes the website from them:</p>
 <figure class="code"><pre tabindex="0"><code>pip install -r docs/source/requirements.txt
 python3 docs/source/build.py
 </code></pre><button type="button">Copy</button></figure>
 <p><code>cargo test</code> runs every example that begins with <code>$</code> and compares what it prints. A block with a <code>title</code> becomes a file with that name for
-the examples below it. The examples of secrets are made up. Please don't use real ones, also not old ones.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="library.html">Before: Rust library</a><span></span></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/development.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#where-things-are">Where things are</a><a href="#add-a-format">Add a format</a><a href="#train-it-again">Train it again</a><a href="#the-documentation">The documentation</a></nav></div></div>
+the examples below it. The examples of secrets are made up. Please don't use real ones, also not old ones.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="library.html">Before: Rust library</a><span></span></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/development.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#where-things-are">Where things are</a><a href="#add-a-format">Add a format</a><a href="#add-a-name">Add a name</a><a href="#train-it-again">Train it again</a><a href="#the-documentation">The documentation</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

@@ -120,7 +120,8 @@ rules under <code>deny</code> keep such files out. Add a line for each kind of f
 <p>The same settings work in <code>.claude/settings.json</code> in a repository. Everybody then needs sito, because with <code>onFailure</code> nothing works
 without it. Say so in your README.</p>
 <h3 id="secrets-that-sito-doesnt-know">Secrets that sito doesn't know<a class="to" href="#secrets-that-sito-doesnt-know" aria-label="Link to this part">#</a></h3>
-<p>A short password or a PIN looks like any other word. Write down <a href="always.html">what they're called</a>, in <code>.sito/always.txt</code> of the project. For all projects at once, write
+<p>Passwords and keys are found <a href="always.html#names-that-sito-knows">by their name</a>, and the values of variables such as <code>DB_PASSWORD</code> wherever they stand. A PIN or a door
+code looks like any other number. Write down what yours are called, in <code>.sito/always.txt</code> of the project. For all projects at once, write
 them into another file and name it in <code>SITO_ALWAYS</code> where you start Claude Code.</p>
 <h2 id="other-agents">Other agents<a class="to" href="#other-agents" aria-label="Link to this part">#</a></h2>
 <p>If an agent has <span class="term" tabindex="0" data-term="hook" aria-describedby="note-hook">hooks</span> that can change the output of a tool, but in another format, write a small script around

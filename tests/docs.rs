@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use sito::known::{addresses, formats};
+
 fn root() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
 }
@@ -125,13 +127,8 @@ fn code(page: &str) -> BTreeSet<&str> {
 
 #[test]
 fn every_known_format_is_listed() {
-    let source = read("src/known.rs");
-    let tables = &source[..source.find("fn is_part").unwrap()];
-    let formats: Vec<_> = (tables.lines())
-        .filter_map(|line| line.trim().strip_prefix("(\"")?.split_once('"'))
-        .map(|(beginning, _)| beginning)
-        .collect();
-    assert!(formats.len() > 50);
+    let formats: Vec<_> = formats().chain(addresses()).collect();
+    assert!(formats.len() > 200);
     let page = read("docs/pages/what-it-finds.md");
     let listed = code(&page);
     let missing: Vec<_> = (formats.iter())
@@ -140,6 +137,27 @@ fn every_known_format_is_listed() {
     assert!(
         missing.is_empty(),
         "missing in what-it-finds.md: {missing:?}"
+    );
+}
+
+#[test]
+fn every_known_name_is_listed() {
+    let page = read("docs/pages/always.md");
+    let listed = code(&page);
+    for name in sito::common::PASSWORDS.iter().chain(sito::common::KEYS) {
+        let name = name.trim_start_matches('*');
+        assert!(listed.contains(name), "missing in always.md: {name}");
+    }
+}
+
+/// So that nobody counts wrong when a format is added.
+#[test]
+fn the_number_of_beginnings_is_right() {
+    let count = formats().count();
+    let page = read("docs/pages/benchmark.md");
+    assert!(
+        page.contains(&format!("it knows {count} beginnings of keys")),
+        "{count}"
     );
 }
 

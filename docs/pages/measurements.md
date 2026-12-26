@@ -14,14 +14,15 @@ others, with 1,059 secrets and 8,931 other strings:
 | Telling name and entropy above 3 | 83.8% | 417 |
 | Telling name and entropy above 4 | 46.8% | 95 |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 53.6% | 2,274 |
-| Sito without the network | 20.5% | 5 |
+| Sito without the network and without names | 20.6% | 5 |
 | sito, scanning | 84.1% | 154 |
 | sito, masking | 90.3% | 232 |
 
 ![Masking finds 90.3 percent with 232 false alarms, detect-secrets 53.6 percent with 2,274](../images/measurements.svg)
 
 The first two rows are the usual rule: a name like `password` or `token`, followed by a string that is random enough. The fourth is what
-sito finds by [known formats](what-it-finds.md#known-formats) alone. Most secrets have none. Masking is more careful than
+sito finds by [known formats](what-it-finds.md#known-formats) alone. The last two are formats and network together, still without the
+[names that sito knows](always.md#names-that-sito-knows). What these add is in [Compared with others](benchmark.md#with-and-without-names). Most secrets have none. Masking is more careful than
 scanning, because a leak is worse than a word too many.
 
 ### How to read this
@@ -35,7 +36,8 @@ scanning, because a leak is worse than a word too many.
 
 ## On code without secrets
 
-In 446 MB of source code from 429 Rust packages, `sito scan` complains about 392 strings. That's less than one per megabyte.
+In 391 MB of source code from 491 Rust packages, `sito scan` complains about 448 strings. That's about one per megabyte. 8 of them only because of a
+[name for secrets](always.md#names-that-sito-knows).
 
 ## Speed
 
@@ -52,8 +54,8 @@ changed in all packages that no lesson came from. ×0.90 means a tenth fewer:
 |---|---|---|---|---|---|
 | 1 | 100% | ×1.02 | ×1.14 | ×1.02 | ×1.12 |
 | 3 | 100% | ×0.98 | ×1.07 | ×0.92 | ×0.98 |
-| 9 | 100% | ×0.90 | ×1.27 | ×0.88 | ×0.95 |
-| 25 | 98% | ×0.88 | ×1.19 | ×0.65 | ×0.89 |
+| 9 | 100% | ×0.90 | ×1.27 | ×0.88 | ×0.96 |
+| 25 | 98% | ×0.87 | ×1.18 | ×0.65 | ×0.89 |
 
 So a few lessons help with the strings that they are about, and more of them also help elsewhere. In version 1.1.1, the same test gave up
 to twelve times as many false alarms.
@@ -69,7 +71,7 @@ git clone https://github.com/Samsung/CredData
 ./teach.sh CredData
 ```
 
-The download takes a while, the training 20 seconds. `teach.sh` trains the network again and prints the rows of sito and those of the
+The download takes a while, the training a minute. `teach.sh` trains the network again from its labels and prints the rows of sito and those of the
 usual rule. For learning, give it a folder with packages of source code, for example the one where Cargo keeps them:
 
 ```sh

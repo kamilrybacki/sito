@@ -12,6 +12,7 @@ use std::io::Read;
 use std::ops::Range;
 use std::path::Path;
 
+use crate::common::{KEYS, PASSWORDS, is_harmless};
 use crate::piece::{Look, SECRET_WORDS};
 
 /// In a line of a file, for a secret that sito doesn't recognize.
@@ -47,21 +48,103 @@ pub enum Care {
     Told,
 }
 
-/// Names and beginnings that people have written down.
-#[derive(Clone, Debug, Default, PartialEq)]
+/// Who says that a name is one for secrets, and so how much is believed about the value behind it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Origin {
+    /// Somebody who knows this project.
+    List,
+    /// [`PASSWORDS`]. Values that everybody knows are none.
+    Passwords,
+    /// [`KEYS`]. The value has to look random, too.
+    Keys,
+}
+
+impl Origin {
+    /// Names that sito knows by itself stand in every kind of code. There, an agent would see too many
+    /// names of values as secrets, so masking takes no more than a scan reports.
+    fn care(self, care: Care) -> Care {
+        match self {
+            Self::List => care,
+            Self::Passwords | Self::Keys => Care::Scan,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Name {
+    /// Only letters and digits, in small letters.
+    letters: Vec<char>,
+    /// Counts for `PGPASSWORD`, too, where no new word begins.
+    anywhere: bool,
+    origin: Origin,
+}
+
+impl Name {
+    fn new(name: &str, origin: Origin) -> Self {
+        let anywhere = name.trim_start().starts_with('*');
+        let letters = folded(name);
+        Self {
+            letters,
+            anywhere,
+            origin,
+        }
+    }
+
+    /// A bit for its last letter. All that aren't ASCII share one.
+    fn last(&self) -> u128 {
+        self.letters.last().map_or(0, |letter| bit(*letter))
+    }
+
+    /// Whether there's enough to it.
+    fn fits(&self) -> bool {
+        self.letters.len() >= SHORTEST && self.letters.iter().any(|c| c.is_alphabetic())
+    }
+}
+
+/// Names and beginnings that people have written down, and the names that sito knows by itself.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Always {
-    /// Only their letters and digits, in small letters.
-    names: Vec<Vec<char>>,
+    names: Vec<Name>,
+    /// The last letters of all names, one bit for each in ASCII. Most names in a text end differently.
+    last: u128,
     beginnings: Vec<String>,
     /// Values of variables with such a name.
     values: Vec<String>,
 }
 
+impl Default for Always {
+    /// The names that sito knows by itself.
+    fn default() -> Self {
+        let mut always = Self::empty();
+        let names = |names: &[&str], origin| -> Vec<_> {
+            names.iter().map(|name| Name::new(name, origin)).collect()
+        };
+        always.names.extend(names(PASSWORDS, Origin::Passwords));
+        always.names.extend(names(KEYS, Origin::Keys));
+        always.last = always
+            .names
+            .iter()
+            .map(Name::last)
+            .fold(0, |all, one| all | one);
+        always
+    }
+}
+
 impl Always {
+    /// Nothing is secret by its name.
+    pub fn empty() -> Self {
+        Self {
+            names: Vec::new(),
+            last: 0,
+            beginnings: Vec::new(),
+            values: Vec::new(),
+        }
+    }
+
     /// Reads the list. Lines that make no sense are left out, and the second part says which ones they are,
     /// but not what's in them, because it could be a secret.
     pub fn parse(text: &str) -> (Self, Vec<String>) {
-        let (mut always, mut wrong) = (Self::default(), Vec::new());
+        let (mut always, mut wrong) = (Self::empty(), Vec::new());
         for (line, number) in text.lines().zip(1..) {
             let line = line.trim();
             if line.is_empty() || line.starts_with('#') {
@@ -74,7 +157,7 @@ impl Always {
             let fits = match (line.strip_suffix('='), line.strip_suffix('*')) {
                 (Some(name), _) => {
                     always.add(name);
-                    is_name(&folded(name))
+                    Name::new(name, Origin::List).fits()
                 }
                 (_, Some(beginning)) => {
                     let fits = beginning.len() >= SHORTEST && beginning.bytes().all(is_part);
@@ -98,7 +181,7 @@ impl Always {
     pub fn load(file: &Path) -> Result<(Self, Vec<String>), String> {
         // Not what a link leads to. In a folder from somebody else, that could be anything.
         let Ok(about) = fs::symlink_metadata(file) else {
-            return Ok(Default::default());
+            return Ok((Self::empty(), Vec::new()));
         };
         if !about.is_file() || about.len() > LARGEST {
             return Err("this isn't a list of names".to_owned());
@@ -111,17 +194,19 @@ impl Always {
 
     /// Adds a name. Returns whether that's news, and not too short.
     pub fn add(&mut self, name: &str) -> bool {
-        let name = folded(name);
-        let news = is_name(&name) && !self.names.contains(&name);
+        let name = Name::new(name, Origin::List);
+        let news = name.fits() && !self.names.contains(&name);
         if news {
+            self.last |= name.last();
             self.names.push(name);
         }
         news
     }
 
-    /// Adds everything from another list.
+    /// Adds everything from another list. What it says counts for more.
     pub fn extend(&mut self, other: Self) {
-        self.names.extend(other.names);
+        self.last |= other.last;
+        self.names.splice(0..0, other.names);
         self.beginnings.extend(other.beginnings);
         self.values.extend(other.values);
     }
@@ -129,7 +214,8 @@ impl Always {
     /// Looks for names on the list among variables. What they contain is a secret even where no name stands.
     pub fn look_up(&mut self, variables: impl Iterator<Item = (String, String)>) {
         for (name, value) in variables {
-            if self.name(&name) && !is_filled_in(value.trim()) {
+            let origin = self.name(&name);
+            if origin.is_some_and(|origin| believes(origin, value.trim())) {
                 let lines = value.lines().map(str::trim);
                 let rare = lines.filter(|line| line.chars().count() >= RARE);
                 self.values.extend(rare.map(str::to_owned));
@@ -142,20 +228,40 @@ impl Always {
         &self.values
     }
 
-    /// Whether this text ends with a name on the list.
-    fn name(&self, before: &str) -> bool {
+    /// Whether this text ends with a name for secrets, and who says so.
+    fn name(&self, before: &str) -> Option<Origin> {
         // `DOOR_CODE_2` is one more of them.
-        let plain = before.trim_end_matches(|c: char| c.is_ascii_digit());
-        let plain = plain.trim_end_matches(['_', '-']);
-        let ends = |name: &Vec<char>| ends_with(before, name) || ends_with(plain, name);
-        self.names.iter().any(ends)
+        let digits = before
+            .bytes()
+            .next_back()
+            .is_some_and(|byte| byte.is_ascii_digit());
+        let plain = if digits {
+            let plain = before.trim_end_matches(|c: char| c.is_ascii_digit());
+            plain.trim_end_matches(['_', '-'])
+        } else {
+            before
+        };
+        let last = |text: &str| {
+            text.chars()
+                .next_back()
+                .map_or(0, |letter| bit(small(letter)))
+        };
+        let (whole, less) = (last(before), if digits { last(plain) } else { 0 });
+        if self.last & (whole | less) == 0 {
+            return None;
+        }
+        let ends = |name: &&Name| {
+            let end = name.last();
+            end & whole != 0 && ends_with(before, name) || end & less != 0 && ends_with(plain, name)
+        };
+        self.names.iter().find(ends).map(|name| name.origin)
     }
 
     /// The last line of a text, if it says what the next one is about: `name: DOOR_CODE`.
     pub fn announced(&self, text: &str) -> Option<String> {
         let line = text.trim_end().rsplit('\n').next()?;
         let name = line.trim_end_matches(['"', '\'', ',', ' ']);
-        self.name(name).then(|| format!("{line}\n"))
+        self.name(name).map(|_| format!("{line}\n"))
     }
 
     /// Everything in a text that is on the list or has the comment. `escaped` is for JSON.
@@ -173,8 +279,10 @@ impl Always {
             for place in &places {
                 let before = &text[..place.name];
                 if place.from >= done
-                    && (self.name(before) || owner(before).is_some_and(|owner| self.name(owner)))
-                    && let Some(value) = place.value(text, care)
+                    && let Some(origin) = (self.name(before))
+                        .or_else(|| owner(before).and_then(|owner| self.name(owner)))
+                    && let Some(value) = place.value(text, origin.care(care))
+                    && believes(origin, &text[value.clone()])
                 {
                     done = value.end;
                     found.push(value);
@@ -196,23 +304,31 @@ impl Always {
 /// `DOOR_CODE`, `door-code`, `doorCode` and `door code` are the same.
 fn folded(name: &str) -> Vec<char> {
     let letters = name.chars().filter(|c| c.is_alphanumeric());
-    letters.flat_map(char::to_lowercase).collect()
+    letters.map(small).collect()
 }
 
-/// Whether there's enough to a folded name.
-fn is_name(name: &[char]) -> bool {
-    name.len() >= SHORTEST && name.iter().any(|c| c.is_alphabetic())
+fn bit(letter: char) -> u128 {
+    1 << u32::from(letter).min(127)
+}
+
+fn small(letter: char) -> char {
+    letter.to_lowercase().next().unwrap_or(letter)
+}
+
+/// Whether a value can be a secret, if the name in front of it comes from there.
+fn believes(origin: Origin, value: &str) -> bool {
+    !is_filled_in(value) && (origin == Origin::List || !is_harmless(value, origin == Origin::Keys))
 }
 
 /// Whether `before` ends with a name, and the name starts where a word starts.
-fn ends_with(before: &str, name: &[char]) -> bool {
+fn ends_with(before: &str, name: &Name) -> bool {
     let mut letters = before.char_indices().rev();
     let (mut start, mut first) = (before.len(), ' ');
-    for wanted in name.iter().rev() {
+    for wanted in name.letters.iter().rev() {
         loop {
             match letters.next() {
                 Some((at, letter)) if letter.is_alphanumeric() => {
-                    if !letter.to_lowercase().eq([*wanted]) {
+                    if small(letter) != *wanted {
                         return false;
                     }
                     (start, first) = (at, letter);
@@ -227,7 +343,8 @@ fn ends_with(before: &str, name: &[char]) -> bool {
         return true;
     };
     // `prodDoorCode`, or the letter of an escape such as `\n`.
-    !last.is_alphanumeric()
+    name.anywhere
+        || !last.is_alphanumeric()
         || first.is_uppercase() && !last.is_uppercase()
         || "nrt".contains(last) && is_escaped(before, start - 1)
 }
@@ -425,14 +542,19 @@ fn value(text: &str, place: &Place, end: usize, care: Care) -> Option<Range<usiz
     let name = last_word(&text[..place.name]);
     let checked = |value: Range<usize>| fits(&text[value.clone()], name, care).then_some(value);
     let strong = STRONG.contains(&place.sign);
+    // "Pass `x2` in the second argument" is no password.
+    if place.sign == b' ' && name.eq_ignore_ascii_case("pass") {
+        return None;
+    }
     if place.sign == b'>' {
         let length = text[from..end].find('<')?;
         let closed = text[from + length..].starts_with("</");
         return checked(from..from + length).filter(|_| closed);
     }
     if let Some(quoted) = quoted(text, from, end) {
-        // `get_cookie("user")` asks for something.
-        let sure = strong || care != Care::Scan || has_digit(&text[quoted.clone()]);
+        // `get_cookie("user")` asks for something, but `PASSWORD 'fish'` is SQL.
+        let sql = place.sign == b' ' && name.chars().all(|c| c.is_ascii_uppercase());
+        let sure = strong || sql || care != Care::Scan || has_digit(&text[quoted.clone()]);
         return checked(quoted).filter(|_| sure);
     }
     if !strong {
@@ -533,7 +655,10 @@ fn bare(text: &str, place: &Place, part: Range<usize>, care: Care) -> Option<Ran
     };
     let length = rest.find(ends).unwrap_or(rest.len());
     let value = rest[..length].trim_end_matches(|c| !simple && ",;)]}.:>".contains(c));
-    let code = is_code(value) || rest[length..].starts_with('<');
+    // `WRONG_PASSWORD: WIN32_ERROR = 86`
+    let behind = rest[length..].trim_start();
+    let typed = place.sign == b':' && behind.starts_with('=') && !behind.starts_with("==");
+    let code = is_code(value) || rest[length..].starts_with('<') || typed;
     if !fits(value, last_word(name), care) || is_kind(value) || code && !simple {
         return None;
     }
@@ -570,7 +695,8 @@ fn is_kind(value: &str) -> bool {
     const KINDS: &str = "any async auto await bool boolean byte bytes char chars default double float \
                          function int integer lambda new not number object optional option password \
                          required return secret secretstr self str string text this typeof value values varchar";
-    let value = value.trim_matches(['?', '!']);
+    // C has `__u32`.
+    let value = value.trim_matches(['?', '!']).trim_start_matches('_');
     let number = value.trim_end_matches(|c: char| c.is_ascii_digit());
     let sized = ["i", "u", "f", "int", "uint", "float"];
     KINDS
@@ -579,12 +705,13 @@ fn is_kind(value: &str) -> bool {
         || number.len() < value.len() && sized.iter().any(|kind| number.eq_ignore_ascii_case(kind))
 }
 
-/// `read(…)`, `codes[0]`, `&code`, `Code::new`, `config.code`
+/// `read(…)`, `codes[0]`, `vec![…]`, `&code`, `Code::new`, `config.code`
 fn is_code(value: &str) -> bool {
     let rest = value.trim_start_matches(|c: char| c.is_alphanumeric() || "_.:".contains(c));
     let named = value.starts_with(|c: char| c.is_alphabetic() || c == '_');
     named
         && (rest.starts_with(['(', '[', '{', '<'])
+            || rest.starts_with("![")
             || rest.starts_with("->")
             || value.contains("::"))
         || value.starts_with(['&', '*', '(', '[', '|', '!'])
@@ -943,6 +1070,57 @@ mod tests {
                 assert!(found(&always, text, false, careful).is_empty(), "{text}");
             }
         }
+    }
+
+    #[test]
+    fn what_passwords_and_keys_are_called_is_known() {
+        let always = Always::default();
+        for text in [
+            "db_password = \"kitten-7\"",
+            "PGPASSWORD=kitten-7 psql shop",
+            "smtp-passwd: kitten-7",
+            "{\"rootPass\": \"kitten-7\"}",
+            "CREATE USER shop PASSWORD 'kitten-7'",
+            "hasło: kitten-7",
+            "パスワード=kitten-7",
+        ] {
+            for careful in [false, true] {
+                assert_eq!(found(&always, text, false, careful), ["kitten-7"], "{text}");
+            }
+        }
+        for text in [
+            "api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff",
+            "SECRET_KEY = 'x7kq9mpz2wv4'",
+        ] {
+            assert_eq!(found(&always, text, false, false).len(), 1, "{text}");
+        }
+        for text in [
+            "PWD=/home/me/shop",
+            "password: changeme",
+            "password = input(\"Password: \")",
+            "\"password\": \"Enter your password\"",
+            "\"password\": \"Hasło\"",
+            "secret: my-secret",
+            "secret: SecP256r1MLKEM768Secret",
+            "    pub log_passwd: __u32,",
+            "pub const ERROR_WRONG_PASSWORD: WIN32_ERROR = 1323u32;",
+            "let secret = vec![42u8; $length];",
+            "// Pass `val2` in the last argument.",
+            "the secret key `sk=(rho, K, s1, s2)`",
+            "compass=north7",
+            "token=kitten-7",
+        ] {
+            for careful in [false, true] {
+                assert!(found(&always, text, false, careful).is_empty(), "{text}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_star_in_front_stands_for_anything() {
+        let text = "outdoor_code=4711";
+        assert!(found(&always("door_code ="), text, false, false).is_empty());
+        assert_eq!(found(&always("*door_code ="), text, false, false), ["4711"]);
     }
 
     #[test]

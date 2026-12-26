@@ -7,7 +7,7 @@ Everything the program does is also a library. Add it to your `Cargo.toml`:
 sito = { git = "https://github.com/kamilrybacki/sito" }
 ```
 
-It isn't on crates.io. For a fixed version, add `tag = "v1.3.0"`.
+It isn't on crates.io. For a fixed version, add `tag = "v1.4.0"`.
 
 ## Take secrets out
 
@@ -61,18 +61,22 @@ assert_eq!(&text[found[0].clone()], "9fKq2LxT7vRb0WmZ3nYc");
 
 ## With names of your own
 
-`Always` is the list of what is [always secret](always.md). `parse` also returns which lines made no sense:
+`Always` is the list of what is [always secret](always.md). `Always::default()` has the names that sito knows by itself, `Always::empty()` has none. `parse`
+only has those in the text, and also returns which lines made no sense:
 
 ```rust
 use sito::always::Always;
 use sito::clean::{CAREFUL, Cleaner};
 use sito::weights::Guesser;
 
-let (always, wrong) = Always::parse("DOOR_CODE =\nacme_live_*\n");
+let (list, wrong) = Always::parse("DOOR_CODE =\nacme_live_*\n");
 assert!(wrong.is_empty());
+let mut always = Always::default();
+always.extend(list);
 
 let mut cleaner = Cleaner::new(CAREFUL, Guesser::default(), always);
 assert_eq!(cleaner.clean("door code: 4711", false), "door code: [secret]");
+assert_eq!(cleaner.clean("DB_PASSWORD=kitten-7", false), "DB_PASSWORD=[secret]");
 ```
 
 ## With learned weights
@@ -87,7 +91,9 @@ use sito::clean::{CAREFUL, Cleaner};
 use sito::weights::Guesser;
 
 let learned = Guesser::load(Path::new(".sito/weights.bin"))?;
-let (always, _) = Always::load(Path::new(".sito/always.txt"))?;
+let (list, _) = Always::load(Path::new(".sito/always.txt"))?;
+let mut always = Always::default();
+always.extend(list);
 let mut cleaner = Cleaner::new(CAREFUL, learned.unwrap_or_default(), always);
 # Ok::<(), String>(())
 ```

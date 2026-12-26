@@ -15,8 +15,9 @@ cargo run -- scan examples
 | [`src/known.rs`](../../src/known.rs) | secrets with a known format |
 | [`src/piece.rs`](../../src/piece.rs) | cuts text into strings and describes them in 16 numbers |
 | [`src/guess.rs`](../../src/guess.rs) | the network, its cases and its rules |
-| [`src/always.rs`](../../src/always.rs) | what is secret because somebody said so |
-| [`src/clean.rs`](../../src/clean.rs) | puts the four together and masks what they find |
+| [`src/always.rs`](../../src/always.rs) | what is secret because of its name, or because somebody said so |
+| [`src/common.rs`](../../src/common.rs) | the names that sito knows, and what people write in place of a secret |
+| [`src/clean.rs`](../../src/clean.rs) | puts it all together and masks what they find |
 | [`src/scan.rs`](../../src/scan.rs) | files, folders and commits |
 | [`src/hook.rs`](../../src/hook.rs) | the format of Claude Code |
 | [`src/learn.rs`](../../src/learn.rs) | learning, and what new weights have to pass |
@@ -32,21 +33,32 @@ cargo run -- scan examples
 
 ## Add a format
 
-If a service has keys that begin with something of their own, add a line to `PREFIXES` in `src/known.rs`: the beginning, and how many
+If a service has keys that begin with something of their own, add it to `PREFIXES` in `src/known.rs`: the beginning, and how many
 characters follow at least. Add the service to [Known formats](what-it-finds.md#known-formats), too. A test compares the two.
 
 Take a beginning that is long enough, or many characters behind it. `cio` alone would find *cioccolato*, with 32 more characters it
 doesn't.
 
+## Add a name
+
+What passwords are called stands in `src/common.rs`, and [Names that sito knows](always.md#names-that-sito-knows) has the same list. A test compares the two. Count before you
+add one: how many secrets does it find in real projects, and how much else stands behind it? `token` and `key` aren't on the list for that reason.
+[With and without names](benchmark.md#with-and-without-names) says how the others were chosen.
+
 ## Train it again
 
-After a change in `src/piece.rs`, `src/known.rs` or the network, the labels have to be made again:
+After a change in `src/known.rs`, measure again. After one in `src/piece.rs` or the network, the labels have to be made again, too. That's what `new` is for:
 
 ```sh
 ./teach.sh CredData
+./teach.sh CredData new
 ```
 
 [Measurements](measurements.md#repeat-it) says how to get CredData. Write the new numbers into the documentation.
+
+**New labels are a draw.** Large projects have more strings than are needed, and it matters which ones become labels. Of nine networks that only
+differed in that, the loudest raised nearly four times as many alarms in ordinary code as the quietest, and the quietest found less than the one in the program. So compare a new
+network with the old one, and only keep it if it's better.
 
 ## The documentation
 

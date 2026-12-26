@@ -48,7 +48,7 @@ const KEY: &amp;str = "3f786850e387550fdab836ed7e6dc881"; <span class="c">// sit
 </code></pre><button type="button">Copy</button></figure>
 <h2 id="what-it-refuses-to-learn">What it refuses to learn<a class="to" href="#what-it-refuses-to-learn" aria-label="Link to this part">#</a></h2>
 <p>Sito only sees the <a href="how-it-works.html#3-the-network">16 numbers</a> that describe a string. For it, <code>KEY: &amp;str = "3f78…"</code> from a standard and
-<code>password: "3f78…"</code> from your configuration are the same. If it learned to overlook one, it would overlook the other.</p>
+<code>token: "3f78…"</code> from your configuration are the same. If it learned to overlook one, it would overlook the other.</p>
 <p>So it compares every string that somebody calls harmless with 2,400 random keys of common shapes. If the string looks just like one of
 them, it stays out of the training. The comment in its line still works, and <code>--skip</code> leaves out whole files with such strings.</p>
 <p>What it does learn are strings that are different in some way: names of types, paths, identifiers. This is what <code>sito scan</code> reports
@@ -58,9 +58,9 @@ after lessons with names such as <code>RsaPkcs1KeyParserV2</code>. For each case
 <tr>
 <th>Lessons</th>
 <th>names of types</th>
-<th><code>password: "4f…"</code></th>
-<th><code>api_key=4f…</code></th>
-<th><code>password: "x7Kq…"</code></th>
+<th><code>token: "4f…"</code></th>
+<th><code>auth_key=4f…</code></th>
+<th><code>token: "x7Kq…"</code></th>
 </tr>
 </thead>
 <tbody>
@@ -161,6 +161,8 @@ works.</p>
 <p>Delete the line from <code>.sito/labels.csv</code>, delete <code>.sito/weights.bin</code> and run <code>sito learn</code> again. To start over, delete the folder.</p>
 <p><strong>Look at new lines that say <code>no</code> before you merge them.</strong> They say what sito will overlook.</p>
 <h2 id="what-it-cant-learn">What it can't learn<a class="to" href="#what-it-cant-learn" aria-label="Link to this part">#</a></h2>
+<p>What stands behind a <a href="always.html#names-that-sito-knows">name that sito knows</a>, such as <code>password</code>, is found without the network. New weights change nothing about
+that, so keep <code>sito:allow</code> there. <code>sito learn</code> says how many of these comments there are.</p>
 <p>The network only decides about strings that have at least 16 characters, among them a letter and a digit, and no
 <a href="what-it-finds.html#known-formats">known format</a>. For anything else, <code>sito:allow</code> still keeps <code>sito scan</code> quiet, but it teaches nothing. A secret
 of another kind needs a <a href="always.html">name</a>.</p>

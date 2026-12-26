@@ -1,7 +1,7 @@
 # Always secret
 
-Sito guesses, and it misses things: a PIN, a short password, a UUID. You can tell it what is secret, whatever it looks like. There are three ways
-to say so:
+Sito guesses, and it misses things: a PIN, a UUID, a key with a name that says nothing. You can tell it what is secret, whatever it looks like. There are
+three ways to say so:
 
 | You write | Where | What it does |
 |---|---|---|
@@ -11,27 +11,15 @@ to say so:
 
 They count when sito scans and when it masks, also in Claude Code and in the GitHub Action.
 
-## Start with your passwords
+## Names that sito knows
 
-By itself, sito finds few passwords that are short or made of words:
+You don't have to say what passwords are called. Sito finds them by their name, however short they are:
 
 ```ini title="app.conf"
 db_password = "hunter2"
+admin_password = "changeme"
+login_label = "Password:"
 door_code = "4711"
-```
-
-```console
-$ sito scan
-0 secrets found
-```
-
-That changes when you tell it what passwords are called. These four names fit most projects:
-
-```text title=".sito/always.txt"
-password =
-passwd =
-pwd =
-passphrase =
 ```
 
 ```console
@@ -40,8 +28,31 @@ app.conf:1: h… (7 characters)
 1 secret found
 ```
 
-In real projects, sito then finds [70% of the short passwords and words](benchmark.md#with-four-names) instead of 11%. It also raises more false
-alarms, 587 instead of 332.
+These are the names. `_`, `-`, spaces and capital letters make no difference, and something may stand in front, as in `PGPASSWORD` or `smtpPassword`:
+
+| Name | What has to stand behind it |
+|---|---|
+| `password`, `passwd`, `pwd`, `passphrase`, `pass`, `dbpass`, `userpass`, `rootpass`, `adminpass`, `psw` | anything that somebody could use as a password |
+| `passwort`, `kennwort`, `contraseña`, `contrasena`, `senha`, `mot de passe`, `hasło`, `haslo`, `wachtwoord`, `lösenord`, `salasana`, `heslo`, `jelszó`, `şifre`, `пароль`, `密码`, `密碼`, `パスワード`, `비밀번호` | the same |
+| `secret`, `api key`, `secret key`, `access key`, `encryption key`, `secret token` | something that looks random |
+
+In code, most of what stands behind such a name is no secret. So sito leaves out what people write in place of one, such as `changeme`, `test`,
+`<your password>` or `123456`. It also leaves out texts, paths, versions, translations and names of other values. In
+[real projects](benchmark.md#with-and-without-names), it finds 79% of short passwords this way, and 11% without. That costs a third more false alarms.
+
+**A real password such as `admin123` gets through**, because it looks like an example.
+
+`token` and `key` aren't on the list. Too much that's harmless has these names, so the network decides there. If one of them always means a secret in your
+project, write it down.
+
+If this is too much for a project, switch it off. Then only known formats, the network and your own list are left:
+
+```console
+$ SITO_NAMES=off sito scan
+0 secrets found
+```
+
+In the GitHub Action, that's [`names: "false"`](github-action.md#settings).
 
 ## A single line
 
@@ -49,16 +60,20 @@ Put `sito:secret` into the line, in a comment. This is the opposite of [`sito:al
 
 ```ini title="app.conf"
 db_password = "hunter2"
+admin_password = "changeme"
+login_label = "Password:"
 door_code = "4711"  # sito:secret
 ```
 
 ```console
 $ sito scan
 app.conf:1: h… (7 characters)
-app.conf:2: 4… (4 characters)
+app.conf:4: 4… (4 characters)
 2 secrets found
 $ sito < app.conf
 db_password = "[secret]"
+admin_password = "changeme"
+login_label = "Password:"
 door_code = "[secret]"  # sito:secret
 sito: replaced 2 secrets
 ```
@@ -119,15 +134,18 @@ https://example.com/open?door_code=[secret]&now=1
 sito: replaced 1 secret
 ```
 
-`outdoor_code` and `door_codes` are other names. What only says where the value comes from stays, such as `${DOOR_CODE}`, `os.environ["DOOR_CODE"]`,
+`outdoor_code` and `door_codes` are other names. With a star in front, `*door_code =` also fits `OUTDOOR_CODE`. What only says where the value comes from stays, such as `${DOOR_CODE}`, `os.environ["DOOR_CODE"]`,
 `<your code>` or a type.
 
-When you mask, sito also looks for variables with such a name in its environment. If `DOOR_CODE` is one of them and its value has at least 7
+When you mask, sito also looks for variables with such a name in its environment, or with one that it knows by itself. If the value has at least 7
 characters, it's taken out wherever it stands, even where no name is near:
 
 ```console
 $ echo 'opened with swordfish' | DOOR_CODE=swordfish sito
 opened with [secret]
+sito: replaced 1 secret
+$ echo 'login with swordfish failed' | DB_PASSWORD=swordfish sito
+login with [secret] failed
 sito: replaced 1 secret
 ```
 
@@ -143,6 +161,8 @@ A list can have up to 1,000 lines. Those that begin with `#` are comments. If a 
 that a typing mistake doesn't look like a clean result. Masking leaves that line out and goes on.
 
 ## What it still misses
+
+This is about names on your own list. Behind [those that sito knows](#names-that-sito-knows), it's more careful, also when you mask.
 
 - **A value of one or two characters.**
 - **A word without quotes and without a digit**, as in `password = swordfish`, when you scan. In code, that's usually the name of something else. In

@@ -49,6 +49,8 @@ a folder that somebody else made could contain weights that let secrets through.
 What is always secret stands in .sito/always.txt, one per line, or in the file that SITO_ALWAYS names:
   DOOR_CODE =     whatever stands behind this name
   acme_live_*     whatever begins like this
+
+Sito knows what passwords and keys are usually called, such as DB_PASSWORD. With SITO_NAMES=off it doesn't.
 ";
 /// Lines to wait for the end of a private key.
 const LONGEST_KEY: usize = 200;
@@ -99,23 +101,28 @@ fn guesser(otherwise: Option<PathBuf>) -> Result<Guesser, String> {
     }))
 }
 
-/// What is always secret, by the list in the current folder and by the file that `SITO_ALWAYS` names. `complain` gets
-/// what is wrong with the one in the folder.
+/// What is always secret, by the names that sito knows, by the list in the current folder and by the file that
+/// `SITO_ALWAYS` names. `complain` gets what is wrong, unless it's with that file.
 fn always(mut complain: impl FnMut(String) -> Result<(), String>) -> Result<Always, String> {
     let file = Path::new(FOLDER).join(FILE);
     let name = |file: &Path, why: &str| format!("{}: {why}", file.display());
-    let mut always = match Always::load(&file) {
-        Ok((always, wrong)) => {
-            if let Some(why) = wrong.first() {
-                complain(name(&file, why))?;
-            }
-            always
-        }
-        Err(why) => {
-            complain(name(&file, &why))?;
+    let mut always = match std::env::var("SITO_NAMES").as_deref() {
+        Ok("off") => Always::empty(),
+        Ok("") | Err(_) => Always::default(),
+        Ok(_) => {
+            complain("SITO_NAMES can only be `off`".to_owned())?;
             Always::default()
         }
     };
+    match Always::load(&file) {
+        Ok((list, wrong)) => {
+            if let Some(why) = wrong.first() {
+                complain(name(&file, why))?;
+            }
+            always.extend(list);
+        }
+        Err(why) => complain(name(&file, &why))?,
+    }
     if let Some(file) = std::env::var_os("SITO_ALWAYS").filter(|file| !file.is_empty()) {
         let file = PathBuf::from(file);
         let text =

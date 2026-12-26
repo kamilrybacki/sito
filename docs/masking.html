@@ -73,7 +73,8 @@ Bash and Zsh, <code>pipefail</code> keeps it:</p>
 <ul>
 <li>It's made for text. Bytes that aren't UTF-8 are replaced by <code>�</code>, so don't send an archive or an image through it.</li>
 <li><code>sito:allow</code> has no effect here. It's a comment for <a href="scan.html"><code>sito scan</code></a>. <code>sito:secret</code> does count, and so does what is
-  <a href="always.html">always secret</a> in the current folder.</li>
+  <a href="always.html">always secret</a> in the current folder. A name that raises false alarms can only be switched off
+  <a href="always.html#names-that-sito-knows">together with all others</a>.</li>
 <li>It doesn't use the weights that a repository has <a href="learning.html">learned</a> unless you name the file in <code>SITO_WEIGHTS</code>.
   <a href="security.html#weights-from-somebody-else">Security</a> says why.</li>
 </ul>

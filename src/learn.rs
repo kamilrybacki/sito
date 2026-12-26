@@ -498,7 +498,14 @@ impl Learning<'_> {
 
         let mut missed = Vec::new();
         let news = match &self.told {
-            Some((lines, secret)) => told(lines, *secret, &old, &mut notebook, &mut missed)?,
+            Some((lines, secret)) => told(
+                lines,
+                *secret,
+                &self.always,
+                &old,
+                &mut notebook,
+                &mut missed,
+            )?,
             None => self.look_around(&old, &mut notebook, &mut missed)?,
         };
         if notebook.is_empty() && !missed.is_empty() {
@@ -568,7 +575,7 @@ impl Learning<'_> {
 
     /// Writes down the names of secrets that sito would still miss.
     fn remember(&self, missed: &[Missed], guesser: &Guesser) -> Result<String, Box<dyn Error>> {
-        let (mut always, mut new) = (self.always.clone(), Always::default());
+        let (mut always, mut new) = (self.always.clone(), Always::empty());
         let (mut names, mut unclear) = (Vec::new(), String::new());
         for Missed { place, line, above } in missed {
             let mut problem = |why: &str| unclear += &format!("  {place}: {why}\n");
@@ -705,7 +712,7 @@ impl Learning<'_> {
         missed: &mut Vec<Missed>,
     ) -> Result<String, Box<dyn Error>> {
         let guesser = Guesser::with(old.clone());
-        let (mut allowed, mut marked) = (0, 0);
+        let (mut allowed, mut marked, mut named) = (0, 0, 0);
         let mut unclear = Vec::new();
         self.scan.texts(|name, text| {
             if text.contains(always::COMMENT) {
@@ -728,6 +735,17 @@ impl Learning<'_> {
                     }
                     missed.push(line);
                 }
+            }
+            if text.contains(ALLOW) {
+                let line = |at: usize| {
+                    let start = text[..at].rfind('\n').map_or(0, |at| at + 1);
+                    text[start..].lines().next().unwrap_or_default()
+                };
+                let found = self.always.find(text, false, Care::Scan).into_iter();
+                let lines = found.map(|place| line(place.start));
+                named += lines
+                    .filter(|line| line.contains(ALLOW) && before_comment(line).is_none())
+                    .count();
             }
             for (piece, look) in questions(text, false) {
                 let start = text[..piece.start].rfind('\n').map_or(0, |at| at + 1);
@@ -756,6 +774,9 @@ impl Learning<'_> {
             "{} from `{ALLOW}` comments.\n",
             plural(allowed, "new string")
         );
+        if named > 0 {
+            report += &format!("{}\n", by_name(named, "Keep the comments there."));
+        }
         if !missed.is_empty() {
             let news = plural(marked, "new string");
             report += &format!("{news} from `{}` comments.\n", always::COMMENT);
@@ -783,17 +804,25 @@ impl Learning<'_> {
     }
 }
 
+/// Weights change nothing about what is found by its name.
+fn by_name(count: usize, advice: &str) -> String {
+    let stand = if count == 1 { "stands" } else { "stand" };
+    let strings = plural(count, "string");
+    format!("{strings} {stand} behind a name for secrets, where the network isn't asked. {advice}")
+}
+
 /// Learns from lines that somebody typed or piped in.
 fn told(
     lines: &str,
     secret: bool,
+    always: &Always,
     old: &WeightArtifact,
     notebook: &mut Notebook,
     missed: &mut Vec<Missed>,
 ) -> Result<String, String> {
     let guesser = Guesser::with(old.clone());
     let mut new = 0;
-    let mut seen = 0;
+    let (mut seen, mut named) = (0, 0);
     for line in lines.lines().filter(|line| !line.trim().is_empty()) {
         let looks: Vec<_> = if secret {
             let line = Missed::new("stdin".to_owned(), line);
@@ -803,6 +832,7 @@ fn told(
             missed.push(line);
             looks
         } else {
+            named += always.find(line, false, Care::Scan).len();
             let found = questions(line, false).into_iter();
             found.map(|(_, look)| look).collect()
         };
@@ -811,6 +841,10 @@ fn told(
             let lesson = Lesson::new(Source::Person, "stdin", &look, secret);
             new += usize::from(notebook.add(lesson));
         }
+    }
+    let advice = format!("Put `{ALLOW}` into the line where it is.");
+    if seen == 0 && named > 0 {
+        return Err(by_name(named, &advice));
     }
     if seen == 0 {
         return Err(
@@ -821,7 +855,11 @@ fn told(
                 .to_owned(),
         );
     }
-    Ok(format!("{} from you.\n", plural(new, "new string")))
+    let mut report = format!("{} from you.\n", plural(new, "new string"));
+    if named > 0 {
+        report += &format!("{}\n", by_name(named, &advice));
+    }
+    Ok(report)
 }
 
 /// What the judge gets to see of a line.

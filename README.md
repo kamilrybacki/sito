@@ -43,7 +43,7 @@ The [releases](https://github.com/kamilrybacki/sito/releases) have finished prog
 
 **Correct** it when it's wrong:
 
-- [It misses something](docs/pages/always.md): put the comment `sito:secret` into the line, or a name such as `DB_PASSWORD =` into `.sito/always.txt`
+- [It misses something](docs/pages/always.md): put the comment `sito:secret` into the line, or a name such as `DOOR_CODE =` into `.sito/always.txt`
 - It reports something harmless: put the comment `sito:allow` into the line
 - [It should know that by itself](docs/pages/learning.md): `sito learn` learns from these comments, if you want with a [language model as judge](docs/pages/judge.md)
 
@@ -52,7 +52,7 @@ history.
 
 ## How well it works
 
-Keys with a known format, web tokens, private keys and passwords in addresses are found by ordinary code. The hard part is a random
+Keys with a known format, web tokens, private keys, and passwords with a name in front are found by ordinary code. The hard part is a random
 string that could be a key or just a hash. That's decided by a [neural network of 1204 bytes](docs/pages/how-it-works.md), made with
 [Kintsugi](https://github.com/kamilrybacki/kintsugi) and compiled into the program.
 
@@ -61,17 +61,17 @@ in them:
 
 | | Random keys found | False alarms |
 |---|---|---|
-| **sito, masking** | **87.6%** | **478** |
-| **sito, scanning** | **81.3%** | **332** |
+| **sito, masking** | **89.2%** | **593** |
+| **sito, scanning** | **84.5%** | **447** |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 51.6% | 3,612 |
 | [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1 | 45.6% | 50 |
 | [betterleaks](https://github.com/betterleaks/betterleaks) 2.0.3 | 43.5% | 282 |
 
-Of short passwords, sito only finds 11% by itself, and detect-secrets 59%. Once you [tell it what they're called](docs/pages/always.md#start-with-your-passwords), it's 70%, with 587 false alarms.
+Of short passwords it finds 79%, because it [knows what they're called](docs/pages/always.md#names-that-sito-knows). The next best is detect-secrets with 59%.
 [Compared with others](docs/pages/benchmark.md) has eight scanners, more data and everything that's needed to repeat it.
 
-**It misses about one in eight random keys, and most short passwords that you don't point out.** A key with a name that says nothing and a UUID stay in the text,
-too. Read
+**It misses about one in nine random keys and one in five short passwords.** A key with a name that says nothing and a password such as `admin123`, which looks
+like an example, stay in the text. Read
 [what gets through](docs/pages/what-it-finds.md#what-gets-through) before you rely on it.
 
 ## More

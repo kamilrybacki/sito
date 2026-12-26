@@ -27,8 +27,6 @@ import examples
 from scanners import SCANNERS, SITO, scan
 
 RESULTS = Path(__file__).parent / "results.json"
-# What passwords are called in most projects.
-COMMON = ["password", "passwd", "pwd", "passphrase"]
 
 
 def every(folder):
@@ -112,20 +110,20 @@ def creddata(data, work):
 
 
 def names(data, work, public):
-    """What .sito/always.txt is worth. First with some common names in it, then as people use it: in each project,
+    """What names are worth. First without and with those that sito knows by itself, then as people use .sito/always.txt: in each project,
     one line with a secret that was missed goes to `sito learn --secret`, and only the name that it writes down is used. Which line
     it is, is drawn ten times. Needs what the parts `leaky`, `projects`, `npm` and `pypi` have put into the folder `work`."""
     folder, secrets, unclear = marked(data, work)
     lines = lambda secret: {(secret[0], line) for line in range(secret[1], secret[2] + 1)}
     real = {line for secret in secrets for line in lines(secret)}
 
-    def found(place, always, front=None):
+    def found(place, always="", front=None, known=True):
         with tempfile.NamedTemporaryFile("w", suffix=".txt") as file:
             file.write(always)
             file.flush()
-            os.environ["SITO_ALWAYS"] = file.name
+            os.environ.update(SITO_ALWAYS=file.name, SITO_NAMES="" if known else "off")
             rows = {(file, first) for file, first, _ in SCANNERS["sito scan"](place)}
-            del os.environ["SITO_ALWAYS"]
+            del os.environ["SITO_ALWAYS"], os.environ["SITO_NAMES"]
         front = f"{place.name}/" if front is None else front
         return {(front + file, line) for file, line in rows}
 
@@ -133,8 +131,8 @@ def names(data, work, public):
         kinds = Counter(secret[-1] for secret in secrets if lines(secret) & rows)
         return {"found": dict(kinds), "alarms": len(rows - real - unclear)}
 
-    before, common = found(folder, "", ""), "".join(f"{name} =\n" for name in COMMON)
-    result = {"none": count(before), "common": count(found(folder, common, ""))}
+    before = found(folder, front="")
+    result = {"without": count(found(folder, front="", known=False)), "with": count(before)}
     told, rounds = Counter(), 10
     for project in sorted(folder.iterdir()):
         missed = [secret for secret in secrets if secret[0].startswith(project.name + "/") and secret[1] == secret[2] and not lines(secret) & before]
@@ -152,13 +150,13 @@ def names(data, work, public):
                         found=sum(bool(lines(secret) & new) for secret in others), alarms=len(new - real - unclear))
     result["told"] = {what: number if what in ("projects", "lines") else round(number / rounds, 1) for what, number in told.items()}
 
-    # The same common names elsewhere.
+    # The same elsewhere.
     risk = {row[0]: int(row[1]) for row in (line.split(",") for line in (public / "leaky-repo/.leaky-meta/secrets.csv").read_text().splitlines()
                                             if line and line[0] != "#")}
-    for always, name in [("", "none"), (common, "common")]:
-        rows = Counter(file for file, _ in found(work / "leaky", always, ""))
+    for known, name in [(False, "without"), (True, "with")]:
+        rows = Counter(file for file, _ in found(work / "leaky", front="", known=known))
         result[name]["leaky"] = sum(min(rows[file], count) for file, count in risk.items())
-        rows = [found(work / part, always, "") for part in ("projects", "npm", "pypi")]
+        rows = [found(work / part, front="", known=known) for part in ("projects", "npm", "pypi")]
         result[name]["code"] = sum(map(len, rows))
     return {"secrets": dict(Counter(kind for *_, kind in secrets)), **result}
 

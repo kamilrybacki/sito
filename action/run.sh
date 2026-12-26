@@ -65,6 +65,7 @@ esac
 
 # ---- the scan
 
+[ "$SITO_BY_NAME" != false ] || export SITO_NAMES=off
 arguments=(scan --github)
 [ "$SITO_CAREFUL" != true ] || arguments+=(--careful)
 [ -z "$since" ] || arguments+=(--since "$since")

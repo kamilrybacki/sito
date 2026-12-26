@@ -71,6 +71,11 @@ and in every copy that somebody has made.</p>
 <td data-l="What it does">finds more, with <a href="measurements.html">more false alarms</a></td>
 </tr>
 <tr>
+<td><code>names</code></td>
+<td data-l="Default"><code>true</code></td>
+<td data-l="What it does">finds what stands behind a name such as <code>db_password</code>, <a href="always.html#names-that-sito-knows">however short it is</a>. <code>false</code> leaves that to the network and the known formats</td>
+</tr>
+<tr>
 <td><code>fail</code></td>
 <td data-l="Default"><code>true</code></td>
 <td data-l="What it does"><code>false</code> only marks the lines and lets the job go on</td>
@@ -139,12 +144,12 @@ jobs:
 <p>In a pull request, it uses what the other branch has learned, not what the pull request brings. So nobody can teach it to overlook
 their own change.</p>
 <h2 id="missed-secrets">Missed secrets<a class="to" href="#missed-secrets" aria-label="Link to this part">#</a></h2>
-<p>What is <a href="always.html">always secret</a> in <code>.sito/always.txt</code> also counts here. That's how you make the action find passwords. The list of the other branch
+<p>What is <a href="always.html">always secret</a> in <code>.sito/always.txt</code> also counts here. The list of the other branch
 counts in every pull request, even if the pull request changes the file.</p>
 <h2 id="which-version-you-get">Which version you get<a class="to" href="#which-version-you-get" aria-label="Link to this part">#</a></h2>
-<p><code>v1</code> always points to the newest version 1. For a fixed one, use a tag such as <code>v1.3.0</code>, or the commit that belongs to it. The
+<p><code>v1</code> always points to the newest version 1. For a fixed one, use a tag such as <code>v1.4.0</code>, or the commit that belongs to it. The
 <a href="https://github.com/kamilrybacki/sito/releases">releases</a> show it next to the tag:</p>
-<figure class="code"><pre tabindex="0"><code>- uses: kamilrybacki/sito@&lt;commit&gt; <span class="c"># v1.3.0</span>
+<figure class="code"><pre tabindex="0"><code>- uses: kamilrybacki/sito@&lt;commit&gt; <span class="c"># v1.4.0</span>
 </code></pre><button type="button">Copy</button></figure>
 <p>The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no
 finished program, it compiles one, which takes about half a minute and needs Cargo.</p>

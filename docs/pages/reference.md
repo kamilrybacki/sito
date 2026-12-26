@@ -31,11 +31,13 @@
 |---|---|
 | `SITO_WEIGHTS` | a file with learned weights, for all commands but `sito learn`. If it's empty, only the weights in the program are used. If it isn't set, `sito scan` uses `.sito/weights.bin` |
 | `SITO_ALWAYS` | a file with what is [always secret](always.md). It counts together with `.sito/always.txt` |
+| `SITO_NAMES` | `off`, so that sito forgets [what passwords and keys are called](always.md#names-that-sito-knows). Your own list still counts |
 | `SITO_JUDGE_URL` | a server with the chat API of OpenAI, for `sito learn` |
 | `SITO_JUDGE_MODEL` | the name of its model |
 | `SITO_JUDGE_KEY` | its key |
 
-An empty `SITO_ALWAYS` or `SITO_JUDGE_…` counts as not set. When it masks, sito also looks for [variables of your own](always.md#what-counts-as-the-name) whose names are on the list.
+An empty `SITO_ALWAYS`, `SITO_NAMES` or `SITO_JUDGE_…` counts as not set. When it masks, sito also looks for [variables of your own](always.md#what-counts-as-the-name)
+that have a name for secrets, such as `DB_PASSWORD`.
 
 ## Exit codes
 
@@ -78,6 +80,7 @@ One entry per line, at most 1,000. Empty lines and those that begin with `#` don
 | Line | What it finds |
 |---|---|
 | `DOOR_CODE =` | the value behind this name. At least 3 letters or digits. Case, spaces, `_`, `-` and `.` make no difference, and something may stand in front, as in `PROD_DOOR_CODE` |
+| `*DOOR_CODE =` | the same, also where no new word begins, as in `OUTDOORCODE` |
 | `acme_live_*` | words that begin exactly like this, with at least 3 more characters |
 
 ### `labels.csv`
@@ -110,7 +113,7 @@ its version, sito says so and uses the ones in the program.
 | Length of a string that the network looks at | 16 to 512 characters |
 | Text in front of it that counts | 45 bytes, in the same line |
 | Password in an address | from 3 characters |
-| Value behind a name that is always secret | from 3 characters |
+| Value behind a name for secrets | from 3 characters |
 | Value of a variable with such a name | from 7 characters |
 | Files in a folder | up to 5,000,000 bytes |
 | Lines that masking waits for the end of a private key | 200 |

@@ -47,6 +47,8 @@
 <p>Many keys say what they are. <code>ghp_</code> begins a token for GitHub, <code>-----BEGIN PRIVATE KEY-----</code> begins what it says, and in
 <code>postgres://app:kT9vLm2x@db</code> the password stands between the colon and the <code>@</code>. Ordinary code looks for these.
 <a href="what-it-finds.html#known-formats">What it finds</a> has the whole list.</p>
+<p>A name in front can say it, too. What stands behind <code>DB_PASSWORD</code> is a password, if it's a value that somebody could use and not an example, a text or a
+piece of code. <a href="always.html#names-that-sito-knows">These are the names</a>.</p>
 <h2 id="2-whats-left">2. What's left<a class="to" href="#2-whats-left" aria-label="Link to this part">#</a></h2>
 <p>Everything else is cut into strings: letters, digits, <code>_</code>, <code>-</code>, <code>+</code> and <code>/</code> in a row, from 16 to 512 characters, among them at least one letter
 and one digit. In an address, each step of the path is a string of its own.</p>

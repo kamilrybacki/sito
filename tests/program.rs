@@ -154,6 +154,44 @@ fn what_is_marked_counts_everywhere() {
     assert_eq!(text(&output.stdout), expected);
 }
 
+/// Sito knows what passwords are called, and that `PWD` is something else. Only `off` changes that.
+#[test]
+fn passwords_are_known_by_their_name() {
+    let run = |names: &str, arguments: &[&str], input: &str| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_sito"))
+            .args(arguments)
+            .env("SITO_NAMES", names)
+            .env("PWD", r"C:\work\shop")
+            .env("PGPASSWORD", "sunrise-over-gdynia")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let _ = child.stdin.take().unwrap().write_all(input.as_bytes());
+        child.wait_with_output().unwrap()
+    };
+    let log = "DB_PASSWORD=kitten-7\nhasło: \"kotek7\"\npassword=changeme\nin C:\\work\\shop\n\
+               psql: sunrise-over-gdynia\n";
+    let expected = "DB_PASSWORD=[secret]\nhasło: \"[secret]\"\npassword=changeme\nin C:\\work\\shop\n\
+                    psql: [secret-";
+    let output = run("", &[], log);
+    assert!(
+        text(&output.stdout).starts_with(expected),
+        "{}",
+        text(&output.stdout)
+    );
+    assert_eq!(text(&run("off", &[], log).stdout), log);
+    // A typing mistake stops a scan. Masking goes on, because a leak would be worse.
+    let output = run("no", &[], log);
+    assert!(text(&output.stdout).starts_with(expected));
+    assert!(text(&output.stderr).contains("SITO_NAMES"));
+    assert_eq!(
+        run("no", &["scan", "Cargo.toml"], "").status.code(),
+        Some(2)
+    );
+}
+
 #[test]
 fn a_broken_list_stops_a_scan_but_not_masking() {
     // Somebody took it for a list of secrets.

@@ -27,7 +27,8 @@
 <li><strong>The output goes to stderr.</strong> <code>program | sito</code> only sees stdout. Use <code>program 2&gt;&amp;1 | sito</code>.</li>
 <li><strong>The name says nothing.</strong> <code>value: 9fKq…</code> stays, <code>api_key: 9fKq…</code> goes. See
   <a href="what-it-finds.html#what-gets-through">what gets through</a>.</li>
-<li><strong>It's shorter than 16 characters</strong>, or has no digit.</li>
+<li><strong>It's shorter than 16 characters</strong>, or has no digit, and the name isn't one <a href="always.html#names-that-sito-knows">that sito knows</a>.</li>
+<li><strong>It looks like an example</strong>, such as <code>changeme</code> or <code>admin123</code>.</li>
 <li><strong>It's a UUID</strong>, or a hexadecimal string without a name.</li>
 </ul>
 <p>In all of these cases, you can write down what is <a href="always.html">always secret</a>.</p>
@@ -36,6 +37,8 @@
 <p>For <code>sito scan</code>, put <code>sito:allow</code> into the line and <a href="learning.html">let it learn</a>. If you use <code>--careful</code>, leave it out.</p>
 <p>For <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span>, <a href="learning.html#from-your-own-examples">learn from the string</a> with <code>--harmless</code> and name the file in
 <code>SITO_WEIGHTS</code>.</p>
+<p>If it stands behind a name such as <code>password</code> or <code>api_key</code>, learning doesn't help, because the network isn't asked. <code>sito learn</code> says so. Keep the
+comment in the line, or <a href="always.html#names-that-sito-knows">switch the names off</a>.</p>
 <h2 id="the-hook-does-nothing">The <span class="term" tabindex="0" data-term="hook" aria-describedby="note-hook">hook</span> does nothing<a class="to" href="#the-hook-does-nothing" aria-label="Link to this part">#</a></h2>
 <ol>
 <li>Is sito where Claude Code can find it? Run <code>which sito</code>. If only your own shell knows the folder, write the whole path into the
@@ -103,6 +106,14 @@ create and approve pull requests</em>. See <a href="learning.html#on-github">Lea
 <tr>
 <td><code>there is nothing to learn from in these lines</code></td>
 <td>The string is too short, has no digit, or has a known format, and there's no name in front of it. See <a href="learning.html#what-it-cant-learn">what it can't learn</a></td>
+</tr>
+<tr>
+<td><code>… behind a name for secrets, where the network isn't asked</code></td>
+<td>Weights change nothing about these. Keep <code>sito:allow</code> in the line</td>
+</tr>
+<tr>
+<td><code>SITO_NAMES can only be off</code></td>
+<td>Any other value stops a scan. <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> goes on with the names</td>
 </tr>
 <tr>
 <td><code>… of them can't be told from a random key</code></td>

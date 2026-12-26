@@ -6,9 +6,9 @@
 <!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>What it finds: sito</title>
-<meta name="description" content="In real projects, masking finds 88% of random keys and tokens, but only 11% of short passwords, unless you tell it what they&#x27;re called. Read what gets through before you rely on it.">
+<meta name="description" content="In real projects, masking finds 89% of random keys and tokens and 79% of short passwords. Read what gets through before you rely on it.">
 <meta property="og:title" content="What it finds: sito">
-<meta property="og:description" content="In real projects, masking finds 88% of random keys and tokens, but only 11% of short passwords, unless you tell it what they&#x27;re called. Read what gets through before you rely on it.">
+<meta property="og:description" content="In real projects, masking finds 89% of random keys and tokens and 79% of short passwords. Read what gets through before you rely on it.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
@@ -22,8 +22,7 @@
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
 <div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Correct it</h2><a href="always.html">Always secret</a><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html" aria-current="page">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="what-it-finds">What it finds</h1>
-<p>In <a href="benchmark.html">real projects</a>, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span> finds 88% of random keys and tokens, but only 11% of short passwords, unless you
-<a href="always.html">tell it what they're called</a>. Read <a href="#what-gets-through">what gets through</a> before you rely on it.</p>
+<p>In <a href="benchmark.html">real projects</a>, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span> finds 89% of random keys and tokens and 79% of short passwords. Read <a href="#what-gets-through">what gets through</a> before you rely on it.</p>
 <h2 id="known-formats">Known formats<a class="to" href="#known-formats" aria-label="Link to this part">#</a></h2>
 <p>These are found by ordinary code, wherever they stand:</p>
 <div class="table"><table class="stack">
@@ -35,16 +34,80 @@
 </thead>
 <tbody>
 <tr>
+<td>1Password</td>
+<td><code>ops_eyJ</code></td>
+</tr>
+<tr>
+<td>Adafruit</td>
+<td><code>aio_</code></td>
+</tr>
+<tr>
+<td>Adobe</td>
+<td><code>p8e-</code></td>
+</tr>
+<tr>
+<td>age</td>
+<td><code>AGE-SECRET-KEY-</code></td>
+</tr>
+<tr>
+<td>Alibaba Cloud</td>
+<td><code>LTAI</code></td>
+</tr>
+<tr>
 <td>Anthropic</td>
 <td><code>sk-ant-</code></td>
 </tr>
 <tr>
+<td>Apify</td>
+<td><code>apify_api_</code></td>
+</tr>
+<tr>
+<td>Atlassian and Bitbucket</td>
+<td><code>ATATT3</code>, <code>ATBB</code>, <code>BBDC-</code></td>
+</tr>
+<tr>
+<td>Authress</td>
+<td><code>authress_</code></td>
+</tr>
+<tr>
 <td>AWS</td>
-<td><code>AKIA</code>, <code>ASIA</code></td>
+<td><code>AKIA</code>, <code>ASIA</code>, <code>ABSK</code></td>
 </tr>
 <tr>
 <td>Brevo</td>
 <td><code>xkeysib-</code></td>
+</tr>
+<tr>
+<td>Buildkite</td>
+<td><code>bkua_</code>, <code>bkpat_</code></td>
+</tr>
+<tr>
+<td>Cal.com</td>
+<td><code>cal_live_</code></td>
+</tr>
+<tr>
+<td>Cartesia</td>
+<td><code>sk_car_</code></td>
+</tr>
+<tr>
+<td>Cerebras</td>
+<td><code>csk-</code></td>
+</tr>
+<tr>
+<td>CircleCI</td>
+<td><code>CCIPAT_</code>, <code>CCIPRJ_</code></td>
+</tr>
+<tr>
+<td>Clojars</td>
+<td><code>CLOJARS_</code></td>
+</tr>
+<tr>
+<td>Cloudflare</td>
+<td><code>cfat_</code>, <code>cfk_</code>, <code>cfut_</code>, <code>cfoat_</code></td>
+</tr>
+<tr>
+<td>CockroachDB</td>
+<td><code>CCDB1_</code></td>
 </tr>
 <tr>
 <td>crates.io</td>
@@ -55,16 +118,72 @@
 <td><code>dapi</code></td>
 </tr>
 <tr>
-<td>DigitalOcean</td>
-<td><code>dop_v1_</code>, <code>doo_v1_</code></td>
+<td>Daytona</td>
+<td><code>dtn_</code></td>
 </tr>
 <tr>
-<td>Docker Hub</td>
-<td><code>dckr_pat_</code></td>
+<td>Defined Networking</td>
+<td><code>dnkey-</code></td>
+</tr>
+<tr>
+<td>Deno</td>
+<td><code>ddp_</code>, <code>ddo_</code></td>
+</tr>
+<tr>
+<td>DigitalOcean</td>
+<td><code>dop_v1_</code>, <code>doo_v1_</code>, <code>dor_v1_</code>, <code>dos_v1_</code></td>
+</tr>
+<tr>
+<td>Discord</td>
+<td>what stands at the end of <code>discord.com/api/webhooks/</code> or <code>discordapp.com/api/webhooks/</code></td>
+</tr>
+<tr>
+<td>Docker</td>
+<td><code>dckr_pat_</code>, <code>dckr_oat_</code>, <code>SWMKEY-1-</code>, <code>SWMTKN-1-</code></td>
+</tr>
+<tr>
+<td>Doppler</td>
+<td><code>dp.pt.</code>, <code>dp.st.</code>, <code>dp.ct.</code>, <code>dp.sa.</code>, <code>dp.scim.</code>, <code>dp.audit.</code></td>
+</tr>
+<tr>
+<td>Duffel</td>
+<td><code>duffel_live_</code>, <code>duffel_test_</code></td>
+</tr>
+<tr>
+<td>Dynatrace</td>
+<td><code>dt0c01.</code></td>
+</tr>
+<tr>
+<td>E2B</td>
+<td><code>e2b_</code></td>
+</tr>
+<tr>
+<td>EasyPost</td>
+<td><code>EZAK</code>, <code>EZTK</code></td>
+</tr>
+<tr>
+<td>Elastic</td>
+<td><code>essu_</code></td>
 </tr>
 <tr>
 <td>Figma</td>
 <td><code>figd_</code></td>
+</tr>
+<tr>
+<td>Firecrawl</td>
+<td><code>fc-</code></td>
+</tr>
+<tr>
+<td>Flutterwave</td>
+<td><code>FLWSECK-</code>, <code>FLWSECK_TEST-</code></td>
+</tr>
+<tr>
+<td>Fly.io</td>
+<td><code>fm1a_</code>, <code>fm1r_</code>, <code>fm2_</code>, <code>fo1_</code></td>
+</tr>
+<tr>
+<td>Frame.io</td>
+<td><code>fio-u-</code></td>
 </tr>
 <tr>
 <td>GitHub</td>
@@ -72,15 +191,15 @@
 </tr>
 <tr>
 <td>GitLab</td>
-<td><code>glpat-</code>, <code>gldt-</code>, <code>glrt-</code></td>
+<td><code>glpat-</code>, <code>gldt-</code>, <code>glrt-</code>, <code>glrtr-</code>, <code>glcbt-</code>, <code>gljsrt-</code>, <code>glptt-</code>, <code>glft-</code>, <code>glimt-</code>, <code>glagent-</code>, <code>glwt-</code>, <code>glsoat-</code>, <code>glffct-</code>, <code>glhcat-</code>, <code>gloas-</code>, <code>GR1348941</code></td>
 </tr>
 <tr>
 <td>Google</td>
-<td><code>AIza</code>, <code>GOCSPX-</code></td>
+<td><code>AIza</code>, <code>GOCSPX-</code>, <code>ya29.</code></td>
 </tr>
 <tr>
 <td>Grafana</td>
-<td><code>glsa_</code></td>
+<td><code>glsa_</code>, <code>glc_</code></td>
 </tr>
 <tr>
 <td>Groq</td>
@@ -88,23 +207,87 @@
 </tr>
 <tr>
 <td>HashiCorp Vault</td>
-<td><code>hvs.</code>, <code>hvb.</code></td>
+<td><code>hvs.</code>, <code>hvb.</code>, <code>hvr.</code></td>
+</tr>
+<tr>
+<td>Heroku</td>
+<td><code>HRKU-AA</code></td>
 </tr>
 <tr>
 <td>Hugging Face</td>
-<td><code>hf_</code></td>
+<td><code>hf_</code>, <code>api_org_</code></td>
+</tr>
+<tr>
+<td>Infracost</td>
+<td><code>ico-</code></td>
+</tr>
+<tr>
+<td>Intra 42</td>
+<td><code>s-s4t2af-</code>, <code>s-s4t2ud-</code></td>
+</tr>
+<tr>
+<td>Ionic</td>
+<td><code>ion_</code></td>
+</tr>
+<tr>
+<td>JFrog</td>
+<td><code>AKCp</code></td>
+</tr>
+<tr>
+<td>Jina</td>
+<td><code>jina_</code></td>
+</tr>
+<tr>
+<td>Labelbox</td>
+<td><code>lbx_</code></td>
+</tr>
+<tr>
+<td>LangSmith</td>
+<td><code>lsv2_pt_</code>, <code>lsv2_sk_</code></td>
+</tr>
+<tr>
+<td>Lichess</td>
+<td><code>lip_</code></td>
 </tr>
 <tr>
 <td>Linear</td>
 <td><code>lin_api_</code></td>
 </tr>
 <tr>
+<td>LlamaCloud</td>
+<td><code>llx-</code></td>
+</tr>
+<tr>
+<td>MailerSend</td>
+<td><code>mlsn.</code></td>
+</tr>
+<tr>
 <td>Mailgun</td>
 <td><code>key-</code> and 32 hexadecimal digits</td>
 </tr>
 <tr>
+<td>Mercury</td>
+<td><code>mercury_production_</code></td>
+</tr>
+<tr>
+<td>Mergify</td>
+<td><code>mergify_application_key_</code></td>
+</tr>
+<tr>
+<td>MongoDB</td>
+<td><code>mdb_sa_sk_</code></td>
+</tr>
+<tr>
 <td>NATS</td>
 <td><code>S</code> and 57 more characters in Base32. Public keys of NATS stay</td>
+</tr>
+<tr>
+<td>Neon</td>
+<td><code>napi_</code></td>
+</tr>
+<tr>
+<td>New Relic</td>
+<td><code>NRAK-</code>, <code>NRII-</code></td>
 </tr>
 <tr>
 <td>Notion</td>
@@ -115,8 +298,60 @@
 <td><code>npm_</code></td>
 </tr>
 <tr>
+<td>NuGet</td>
+<td><code>oy2</code></td>
+</tr>
+<tr>
+<td>NVIDIA</td>
+<td><code>nvapi-</code></td>
+</tr>
+<tr>
+<td>Nylas</td>
+<td><code>nyk_</code></td>
+</tr>
+<tr>
+<td>OneSignal</td>
+<td><code>os_v2_app_</code>, <code>os_v2_org_</code></td>
+</tr>
+<tr>
 <td>OpenAI and others</td>
 <td><code>sk-</code>, <code>sk-proj-</code></td>
+</tr>
+<tr>
+<td>Packagist</td>
+<td><code>packagist_acs_</code>, <code>packagist_out_</code>, <code>packagist_ort_</code></td>
+</tr>
+<tr>
+<td>Perplexity</td>
+<td><code>pplx-</code></td>
+</tr>
+<tr>
+<td>Pinecone</td>
+<td><code>pcsk_</code></td>
+</tr>
+<tr>
+<td>Pinterest</td>
+<td><code>pina_</code></td>
+</tr>
+<tr>
+<td>PlanetScale</td>
+<td><code>pscale_oauth_</code>, <code>pscale_pw_</code>, <code>pscale_tkn_</code></td>
+</tr>
+<tr>
+<td>Polar</td>
+<td><code>polar_oat_</code>, <code>polar_pat_</code>, <code>polar_at_</code></td>
+</tr>
+<tr>
+<td>PostHog</td>
+<td><code>phx_</code></td>
+</tr>
+<tr>
+<td>Postman</td>
+<td><code>PMAK-</code>, <code>PMAT-</code></td>
+</tr>
+<tr>
+<td>Prefect</td>
+<td><code>pnu_</code>, <code>pnb_</code></td>
 </tr>
 <tr>
 <td>Pulumi</td>
@@ -127,12 +362,44 @@
 <td><code>pypi-AgEI</code></td>
 </tr>
 <tr>
+<td>Ramp</td>
+<td><code>ramp_sec_</code></td>
+</tr>
+<tr>
+<td>Razorpay</td>
+<td><code>rzp_live_</code></td>
+</tr>
+<tr>
+<td>ReadMe</td>
+<td><code>rdme_</code></td>
+</tr>
+<tr>
+<td>Render</td>
+<td><code>rnd_</code></td>
+</tr>
+<tr>
 <td>Replicate</td>
 <td><code>r8_</code></td>
 </tr>
 <tr>
+<td>Resend</td>
+<td><code>re_</code></td>
+</tr>
+<tr>
+<td>Rootly</td>
+<td><code>rootly_</code></td>
+</tr>
+<tr>
 <td>RubyGems</td>
 <td><code>rubygems_</code></td>
+</tr>
+<tr>
+<td>Samsara</td>
+<td><code>samsara_api_</code></td>
+</tr>
+<tr>
+<td>Scalingo</td>
+<td><code>tk-us-</code></td>
 </tr>
 <tr>
 <td>SendGrid</td>
@@ -140,27 +407,99 @@
 </tr>
 <tr>
 <td>Sentry</td>
-<td><code>sntrys_</code></td>
+<td><code>sntrys_</code>, <code>sntryu_</code></td>
+</tr>
+<tr>
+<td>SettleMint</td>
+<td><code>sm_aat_</code>, <code>sm_pat_</code>, <code>sm_sat_</code></td>
+</tr>
+<tr>
+<td>Shippo</td>
+<td><code>shippo_live_</code>, <code>shippo_test_</code></td>
 </tr>
 <tr>
 <td>Shopify</td>
-<td><code>shpat_</code>, <code>shpss_</code></td>
+<td><code>shpat_</code>, <code>shpss_</code>, <code>shpca_</code>, <code>shppa_</code></td>
 </tr>
 <tr>
 <td>Slack</td>
-<td><code>xoxb-</code>, <code>xoxp-</code>, <code>xoxa-</code>, <code>xoxr-</code>, <code>xoxs-</code>, <code>xapp-</code></td>
+<td><code>xoxb-</code>, <code>xoxp-</code>, <code>xoxa-</code>, <code>xoxr-</code>, <code>xoxs-</code>, <code>xapp-</code>, <code>xoxc-</code>, <code>xoxd-</code>, <code>xoxe-</code>, and what stands at the end of <code>hooks.slack.com/services/</code>, <code>hooks.slack.com/workflows/</code> or <code>hooks.slack.com/triggers/</code></td>
+</tr>
+<tr>
+<td>SonarQube</td>
+<td><code>squ_</code>, <code>sqp_</code>, <code>sqa_</code></td>
+</tr>
+<tr>
+<td>Sourcegraph</td>
+<td><code>sgp_</code></td>
+</tr>
+<tr>
+<td>Square</td>
+<td><code>sq0atp-</code>, <code>sq0csp-</code></td>
 </tr>
 <tr>
 <td>Stripe</td>
-<td><code>sk_live_</code>, <code>rk_live_</code>, <code>sk_test_</code>, <code>whsec_</code></td>
+<td><code>sk_live_</code>, <code>rk_live_</code>, <code>sk_test_</code>, <code>whsec_</code>, <code>rk_test_</code>, <code>sk_prod_</code>, <code>rk_prod_</code></td>
+</tr>
+<tr>
+<td>Supabase</td>
+<td><code>sb_secret_</code>, <code>sbp_</code></td>
 </tr>
 <tr>
 <td>Tailscale</td>
 <td><code>tskey-</code></td>
 </tr>
 <tr>
-<td>age</td>
-<td><code>AGE-SECRET-KEY-</code></td>
+<td>Tavily</td>
+<td><code>tvly-</code></td>
+</tr>
+<tr>
+<td>Telegram</td>
+<td>a number, a colon and <code>AA</code>. The number stays</td>
+</tr>
+<tr>
+<td>Together</td>
+<td><code>tgp_v1_</code></td>
+</tr>
+<tr>
+<td>Tuist</td>
+<td><code>tuist_</code></td>
+</tr>
+<tr>
+<td>Unkey</td>
+<td><code>unkey_</code></td>
+</tr>
+<tr>
+<td>UpCloud</td>
+<td><code>ucat_</code></td>
+</tr>
+<tr>
+<td>Val Town</td>
+<td><code>vtwn_</code></td>
+</tr>
+<tr>
+<td>Vercel</td>
+<td><code>vcp_</code>, <code>vci_</code>, <code>vca_</code>, <code>vcr_</code>, <code>vck_</code></td>
+</tr>
+<tr>
+<td>W&amp;B</td>
+<td><code>wandb_v1_</code></td>
+</tr>
+<tr>
+<td>WakaTime</td>
+<td><code>waka_</code></td>
+</tr>
+<tr>
+<td>xAI</td>
+<td><code>xai-</code></td>
+</tr>
+<tr>
+<td>Xendit</td>
+<td><code>xnd_production_</code></td>
+</tr>
+<tr>
+<td>Zuplo</td>
+<td><code>zpka_</code></td>
 </tr>
 <tr>
 <td>web tokens</td>
@@ -169,11 +508,16 @@
 </tbody>
 </table></div>
 <p>What follows has to be long enough and to contain a digit, so <code>sk-learn-is-a-library</code> stays.</p>
-<p>Three more things need no network:</p>
+<p>Most services say themselves how their keys begin. The others come from the rules of <a href="https://github.com/gitleaks/gitleaks">gitleaks</a>,
+<a href="https://github.com/betterleaks/betterleaks">betterleaks</a>, <a href="https://github.com/praetorian-inc/noseyparker">Nosey Parker</a> and
+<a href="https://github.com/mongodb/kingfisher">Kingfisher</a>. Beginnings that also stand in ordinary code were left out, such as <code>ABIA</code> from AWS.</p>
+<p>Four more things need no network:</p>
 <ul>
 <li><strong>Private keys</strong>, from <code>-----BEGIN … PRIVATE KEY-----</code> to the end. Certificates and public keys stay.</li>
 <li><strong>Passwords in addresses</strong>, such as <code>redis://:hunter2@cache</code>, from 3 characters. Placeholders like <code>${DB_PASSWORD}</code> and <code>***</code> stay.</li>
 <li><strong>What follows <code>Bearer</code> or <code>Basic</code></strong>, from 20 characters.</li>
+<li><strong>What stands behind a name for passwords or keys</strong>, such as <code>DB_PASSWORD</code> or <code>api_key</code>, unless it's an example or a part of code.
+  <a href="always.html#names-that-sito-knows">Names that sito knows</a> has the list.</li>
 </ul>
 <h2 id="everything-else">Everything else<a class="to" href="#everything-else" aria-label="Link to this part">#</a></h2>
 <p>The <a href="how-it-works.html#3-the-network">network</a> decides about other strings of 16 or more characters. What stands in front of a string matters
@@ -189,8 +533,8 @@ most. Here are 10,000 random strings of 32 characters for each case, and how man
 <tbody>
 <tr>
 <td><code>password:</code></td>
-<td>99.6%</td>
-<td>99.8%</td>
+<td>100.0%</td>
+<td>100.0%</td>
 </tr>
 <tr>
 <td><code>TOKEN=</code></td>
@@ -234,7 +578,7 @@ most. Here are 10,000 random strings of 32 characters for each case, and how man
 </tr>
 </tbody>
 </table></div>
-<p>And this is how much the length matters, behind <code>api_key=</code>:</p>
+<p><code>password:</code> is one of the names that sito knows, so the network isn't even asked. Where it is, the length matters. This is behind <code>token=</code>:</p>
 <div class="table"><table class="numbers">
 <thead>
 <tr>
@@ -276,37 +620,41 @@ picture look at the <a href="measurements.html">measurements</a> on real project
 <h2 id="what-gets-through">What gets through<a class="to" href="#what-gets-through" aria-label="Link to this part">#</a></h2>
 <ul>
 <li><strong>A secret with a name that says nothing.</strong> <code>value: 9fKq2LxT7vRb0WmZ3nYc</code> stays, as the table shows.</li>
-<li><strong>Passwords outside of addresses that are short or made of words.</strong> <code>hunter2</code> looks like any other word, and
-  <code>correct-horse-battery-staple</code> like any other name.</li>
+<li><strong>A short password without a name in front.</strong> In <code>the password is hunter2</code>, nothing says where it begins.</li>
+<li><strong>A password that looks like an example.</strong> <code>admin123</code>, <code>changeme</code> and <code>secret</code> stand in the documentation of half the world, so they stay. If one of
+  them is real, change it, no matter what sito says.</li>
+<li><strong>A password of a single word in code</strong>, such as <code>password = swordfish</code>. It could be the name of something else. In quotes, in <code>PASSWORD=swordfish</code>
+  and in YAML it's found.</li>
 <li><strong>Strings without a digit</strong>, or with nothing but digits, such as a PIN.</li>
-<li><strong>UUIDs</strong>, even though some services use them as keys, and identifiers such as <code>customer_3481935</code>.</li>
+<li><strong>UUIDs</strong>, unless they're called a key or a password, and identifiers such as <code>customer_3481935</code>.</li>
 <li><strong>Bare hexadecimal strings.</strong> Without a name, a key can't be told from a commit.</li>
 <li><strong>Secrets inside of something else</strong>: an image, an archive, a text in Base64.</li>
 <li><strong>A secret on two lines</strong>, unless it's a private key.</li>
 </ul>
 <figure class="code"><figcaption>missed.txt</figcaption><pre tabindex="0"><code>value: 9fKq2LxT7vRb0WmZ3nYc
-password = hunter2
-password: correct-horse-battery-staple
-api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
+the password is hunter2
+password = swordfish
+admin_password: admin123
+door_code: 4711
 </code></pre><button type="button">Copy</button></figure>
 <figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito &lt; missed.txt</span>
 <span class="out">value: 9fKq2LxT7vRb0WmZ3nYc</span>
-<span class="out">password = hunter2</span>
-<span class="out">password: correct-horse-battery-staple</span>
-<span class="out">api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff</span>
+<span class="out">the password is hunter2</span>
+<span class="out">password = swordfish</span>
+<span class="out">admin_password: admin123</span>
+<span class="out">door_code: 4711</span>
 </code></pre><button type="button">Copy</button></figure>
-<p>All of this you can <a href="always.html">point out</a>, and then it's found. Four names in a file are enough for most passwords:</p>
-<figure class="code"><figcaption>.sito/always.txt</figcaption><pre tabindex="0"><code>password =
-passwd =
-pwd =
-passphrase =
+<p>Most of this you can <a href="always.html">point out</a>, and then it's found:</p>
+<figure class="code"><figcaption>.sito/always.txt</figcaption><pre tabindex="0"><code>door_code =
+password =
 </code></pre><button type="button">Copy</button></figure>
 <figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito &lt; missed.txt</span>
 <span class="out">value: 9fKq2LxT7vRb0WmZ3nYc</span>
+<span class="out">the password is hunter2</span>
 <span class="out">password = [secret]</span>
-<span class="out">password: <span class="caught">[secret-6c12]</span></span>
-<span class="out">api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff</span>
-<span class="out">sito: replaced 2 secrets</span>
+<span class="out">admin_password: [secret]</span>
+<span class="out">door_code: [secret]</span>
+<span class="out">sito: replaced 3 secrets</span>
 </code></pre><button type="button">Copy</button></figure>
 <p>Still, use it as a safety net and not as permission to put secrets into logs.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="how-it-works.html">Before: How it works</a><a href="benchmark.html">Next: Compared with others</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/what-it-finds.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#known-formats">Known formats</a><a href="#everything-else">Everything else</a><a href="#what-gets-through">What gets through</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>

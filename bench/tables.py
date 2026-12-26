@@ -59,11 +59,11 @@ def tests(results):
 
 
 def names(results):
-    """The four names, and what one line is worth that somebody points out."""
+    """The names that sito knows, and what one line is worth that somebody points out."""
     part, risk = results["names"], results["leaky"]["lines"]
     secrets = part["secrets"]
     yield f"| | random strings ({secrets['random']:,}) | short ones and words ({secrets['short or words']:,}) | false alarms | planted secrets ({risk}) | alarms in ordinary code |"
-    for row, name in [("none", "sito, scanning"), ("common", "with the four names")]:
+    for row, name in [("without", "sito, scanning without names"), ("with", "with names, as it does by default")]:
         one = part[row]
         found = " | ".join(share(one["found"][kind], secrets[kind]) for kind in ("random", "short or words"))
         yield f"| {name} | {found} | {one['alarms']:,} | {one['leaky']} | {one['code']:,} |"

@@ -5,7 +5,8 @@
 - **The output goes to stderr.** `program | sito` only sees stdout. Use `program 2>&1 | sito`.
 - **The name says nothing.** `value: 9fKq…` stays, `api_key: 9fKq…` goes. See
   [what gets through](what-it-finds.md#what-gets-through).
-- **It's shorter than 16 characters**, or has no digit.
+- **It's shorter than 16 characters**, or has no digit, and the name isn't one [that sito knows](always.md#names-that-sito-knows).
+- **It looks like an example**, such as `changeme` or `admin123`.
 - **It's a UUID**, or a hexadecimal string without a name.
 
 In all of these cases, you can write down what is [always secret](always.md).
@@ -18,6 +19,9 @@ For `sito scan`, put `sito:allow` into the line and [let it learn](learning.md).
 
 For masking, [learn from the string](learning.md#from-your-own-examples) with `--harmless` and name the file in
 `SITO_WEIGHTS`.
+
+If it stands behind a name such as `password` or `api_key`, learning doesn't help, because the network isn't asked. `sito learn` says so. Keep the
+comment in the line, or [switch the names off](always.md#names-that-sito-knows).
 
 ## The hook does nothing
 
@@ -61,6 +65,8 @@ create and approve pull requests*. See [Learning on GitHub](learning.md#on-githu
 | `` `value` can stand in front of anything … `` | A name like this would find half of your project. Use one that says more, or leave the comment in the line |
 | `the file is cut off` | `.sito/weights.bin` is damaged. Take it from Git again, or delete it and run `sito learn` |
 | `there is nothing to learn from in these lines` | The string is too short, has no digit, or has a known format, and there's no name in front of it. See [what it can't learn](learning.md#what-it-cant-learn) |
+| `… behind a name for secrets, where the network isn't asked` | Weights change nothing about these. Keep `sito:allow` in the line |
+| `SITO_NAMES can only be off` | Any other value stops a scan. Masking goes on with the names |
 | `… of them can't be told from a random key` | These strings look like real keys, so sito [doesn't learn them](learning.md#what-it-refuses-to-learn). Keep the comments |
 | `The old weights stay: …` | Your lessons contradict each other or what sito knows. Look for a wrong line in `.sito/labels.csv` |
 | `SITO_JUDGE_URL needs SITO_JUDGE_MODEL, too` | Set both or none |

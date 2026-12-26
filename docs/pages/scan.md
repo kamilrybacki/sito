@@ -96,7 +96,7 @@ Everywhere else, download the program and call it yourself. This works in every 
 
 ```sh
 name=sito-x86_64-unknown-linux-musl.tar.gz
-release=https://github.com/kamilrybacki/sito/releases/download/v1.3.0
+release=https://github.com/kamilrybacki/sito/releases/download/v1.4.0
 curl -sSfLO "$release/$name"
 curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
 tar -xzf "$name" ./sito

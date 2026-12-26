@@ -1,75 +1,76 @@
 //! Secrets that say what they are, and long strings that say they are none. No network needed.
 
 use std::ops::Range;
+use std::sync::LazyLock;
 
-/// How a kind of key begins, and how long the rest is at least.
-const PREFIXES: [(&str, usize); 48] = [
-    // Cloud
-    ("AKIA", 16),
-    ("ASIA", 16),
-    ("AIza", 35),
-    ("GOCSPX-", 28),
-    ("dop_v1_", 64),
-    ("doo_v1_", 64),
-    ("dapi", 32),
-    // Code
-    ("ghp_", 36),
-    ("gho_", 36),
-    ("ghu_", 36),
-    ("ghs_", 36),
-    ("ghr_", 36),
-    ("github_pat_", 40),
-    ("glpat-", 20),
-    ("gldt-", 20),
-    ("glrt-", 20),
-    ("npm_", 36),
-    ("pypi-AgEI", 50),
-    ("rubygems_", 48),
-    ("dckr_pat_", 24),
-    ("cio", 32),
-    // Models
-    ("sk-ant-", 20),
-    ("sk-proj-", 20),
-    ("sk-", 32),
-    ("hf_", 30),
-    ("gsk_", 40),
-    ("r8_", 37),
-    // Money
-    ("sk_live_", 20),
-    ("rk_live_", 20),
-    ("sk_test_", 20),
-    ("whsec_", 24),
-    ("shpat_", 32),
-    ("shpss_", 32),
-    // Chat and mail
-    ("xoxb-", 20),
-    ("xoxp-", 20),
-    ("xoxa-", 20),
-    ("xoxr-", 20),
-    ("xoxs-", 20),
-    ("xapp-", 20),
-    ("xkeysib-", 64),
-    // Servers
-    ("tskey-", 20),
-    ("AGE-SECRET-KEY-", 50),
-    ("sntrys_", 40),
-    ("glsa_", 32),
-    ("lin_api_", 40),
-    ("ntn_", 40),
-    ("figd_", 36),
-    ("pul-", 40),
-];
+/// How a kind of key begins, and how long the rest is at least. Most services say so in their documentation. The others are in
+/// the rules of gitleaks and betterleaks (MIT) or of Nosey Parker and Kingfisher (Apache 2.0).
+///
+/// This is one text because a compiler puts strings right behind each other. In the program, `sk_live_` and what follows then
+/// looked like a key to other scanners.
+const PREFIXES: &str = "
+    # Cloud
+    AKIA 16, ASIA 16, ABSK 100, LTAI 17, AIza 35, GOCSPX- 28, dop_v1_ 64, doo_v1_ 64, dor_v1_ 64, dos_v1_ 64, dapi 32,
+    cfat_ 40, cfk_ 40, cfut_ 40, cfoat_ 40, vcp_ 24, vci_ 24, vca_ 24, vcr_ 24, vck_ 24, fm1a_ 100, fm1r_ 100,
+    fm2_ 100, fo1_ 43, HRKU-AA 58, rnd_ 28, tk-us- 48, ucat_ 24,
+    # Code
+    ghp_ 36, gho_ 36, ghu_ 36, ghs_ 36, ghr_ 36, github_pat_ 40, glpat- 20, gldt- 20, glrt- 20, glrtr- 20, glcbt- 20,
+    gljsrt- 20, glptt- 40, glft- 20, glimt- 25, glagent- 40, glwt- 20, glsoat- 20, glffct- 20, glhcat- 20, gloas- 60,
+    GR1348941 20, ATATT3 60, ATBB 28, BBDC- 32, npm_ 36, pypi-AgEI 50, rubygems_ 48, cio 32, CLOJARS_ 60, oy2 43,
+    packagist_acs_ 60, packagist_out_ 60, packagist_ort_ 60, dckr_pat_ 24, dckr_oat_ 32, AKCp 65, CCIPAT_ 60,
+    CCIPRJ_ 60, bkua_ 40, bkpat_ 50, mergify_application_key_ 40, sgp_ 40, squ_ 40, sqp_ 40, sqa_ 40, tuist_ 45,
+    ico- 32, ddp_ 36, ddo_ 36, vtwn_ 20, waka_ 36,
+    # Models
+    sk-ant- 20, sk-proj- 20, sk- 32, hf_ 30, api_org_ 34, gsk_ 40, r8_ 37, pplx- 48, xai- 70, nvapi- 60, csk- 48,
+    tgp_v1_ 43, jina_ 60, tvly- 32, fc- 32, llx- 44, lsv2_pt_ 43, lsv2_sk_ 43, wandb_v1_ 70, e2b_ 40, dtn_ 64,
+    lbx_ 43, sk_car_ 20,
+    # Money
+    sk_live_ 20, rk_live_ 20, sk_test_ 20, rk_test_ 20, sk_prod_ 20, rk_prod_ 20, whsec_ 24, shpat_ 32, shpss_ 32,
+    shpca_ 32, shppa_ 32, sq0atp- 22, sq0csp- 43, rzp_live_ 14, FLWSECK- 12, FLWSECK_TEST- 12, xnd_production_ 50,
+    mercury_production_ 50, ramp_sec_ 48, polar_oat_ 20, polar_pat_ 20, polar_at_ 20, duffel_live_ 43,
+    duffel_test_ 43, shippo_live_ 40, shippo_test_ 40, EZAK 54, EZTK 54,
+    # Chat and mail
+    xoxb- 20, xoxp- 20, xoxa- 20, xoxr- 20, xoxs- 20, xoxc- 60, xoxd- 60, xoxe- 60, xapp- 20, xkeysib- 64, re_ 33,
+    nyk_ 60, os_v2_app_ 100, os_v2_org_ 100, samsara_api_ 26,
+    # Servers and data
+    tskey- 20, AGE-SECRET-KEY- 50, SWMKEY-1- 40, SWMTKN-1- 70, sntrys_ 40, sntryu_ 60, glsa_ 32, glc_ 32, NRAK- 27,
+    NRII- 32, phx_ 41, rootly_ 60, essu_ 60, napi_ 60, pscale_oauth_ 32, pscale_pw_ 32, pscale_tkn_ 32, mdb_sa_sk_ 40,
+    CCDB1_ 60, pcsk_ 60, sb_secret_ 31, sbp_ 40,
+    # Everything else
+    lin_api_ 40, ntn_ 40, figd_ 36, pul- 40, PMAK- 59, PMAT- 26, apify_api_ 34, aio_ 28, p8e- 32, authress_ 56,
+    cal_live_ 32, dnkey- 80, fio-u- 64, ion_ 42, lip_ 20, pina_ 20, pnu_ 36, pnb_ 36, rdme_ 70, s-s4t2af- 64,
+    s-s4t2ud- 64, sm_aat_ 16, sm_pat_ 16, sm_sat_ 16, unkey_ 20, zpka_ 41, ops_eyJ 200,
+";
 
 /// Tokens in parts, separated by dots: the beginning, and how many characters follow at least.
-const DOTTED: [(&str, usize); 8] = [
+const DOTTED: &[(&str, usize)] = &[
     ("eyJ", 30),
     ("hvs.", 24),
     ("hvb.", 24),
+    ("hvr.", 24),
     ("SG.", 60),
     ("v2.local.", 32),
     ("v2.public.", 32),
     ("v4.local.", 32),
     ("v4.public.", 32),
+    ("dt0c01.", 80),
+    ("dp.pt.", 40),
+    ("dp.st.", 40),
+    ("dp.ct.", 40),
+    ("dp.sa.", 40),
+    ("dp.scim.", 40),
+    ("dp.audit.", 40),
+    ("mlsn.", 60),
+    ("ya29.", 20),
+];
+
+/// Addresses with a key in the last step of the path, and how long that is at least.
+const ADDRESSES: &[(&str, usize)] = &[
+    ("hooks.slack.com/services/", 20),
+    ("hooks.slack.com/workflows/", 20),
+    ("hooks.slack.com/triggers/", 20),
+    ("discord.com/api/webhooks/", 60),
+    ("discordapp.com/api/webhooks/", 60),
 ];
 
 fn is_part(byte: u8) -> bool {
@@ -94,6 +95,9 @@ pub fn known(text: &str, escaped: bool) -> Vec<Range<usize>> {
             continue;
         }
         if !is_part(bytes[at]) {
+            if bytes[at] == b':' {
+                found.extend(bot(bytes, at));
+            }
             at += 1;
             continue;
         }
@@ -126,13 +130,63 @@ pub fn known(text: &str, escaped: bool) -> Vec<Range<usize>> {
     found
 }
 
+/// The entries of [`PREFIXES`].
+fn prefixes() -> impl Iterator<Item = (&'static str, usize)> {
+    let lines = PREFIXES
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.starts_with('#'));
+    let entries = lines
+        .flat_map(|line| line.split(','))
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty());
+    entries.map(|entry| {
+        let (prefix, least) = entry.split_once(' ').expect("a beginning and a length");
+        (prefix, least.parse().expect("a length"))
+    })
+}
+
+/// How all the keys begin that need no network.
+pub fn formats() -> impl Iterator<Item = &'static str> {
+    prefixes()
+        .chain(DOTTED.iter().copied())
+        .map(|(beginning, _)| beginning)
+}
+
+/// The addresses in front of a key.
+pub fn addresses() -> impl Iterator<Item = &'static str> {
+    ADDRESSES.iter().map(|(address, _)| *address)
+}
+
+/// The beginnings with the same first letter as this word. There are too many to compare all of them each time.
+fn beginnings(word: &str) -> impl Iterator<Item = &'static (&'static str, usize)> {
+    static SORTED: LazyLock<Vec<Vec<(&str, usize)>>> = LazyLock::new(|| {
+        let mut sorted = vec![Vec::new(); 128];
+        for entry in prefixes() {
+            sorted[usize::from(entry.0.as_bytes()[0])].push(entry);
+        }
+        sorted
+    });
+    let first = word.bytes().next().map(usize::from);
+    first
+        .and_then(|first| SORTED.get(first))
+        .into_iter()
+        .flatten()
+}
+
 fn starts_a_key(word: &str) -> bool {
     let mailgun = word.strip_prefix("key-");
     let hex = |rest: &str| rest.len() == 32 && rest.bytes().all(|b| b.is_ascii_hexdigit());
     mailgun.is_some_and(hex)
-        || PREFIXES.iter().any(|(prefix, least)| {
+        || beginnings(word).any(|(prefix, least)| {
             word.strip_prefix(prefix).is_some_and(|key| {
-                key.len() >= *least && key.bytes().any(|byte| byte.is_ascii_digit())
+                // `re_export_the_names_of_2_modules` is a name. In keys, lines are rare.
+                let lines = key
+                    .bytes()
+                    .filter(|byte| matches!(byte, b'_' | b'-'))
+                    .count();
+                let has_digit = key.bytes().any(|byte| byte.is_ascii_digit());
+                key.len() >= *least && has_digit && 6 * lines <= key.len()
             })
         })
 }
@@ -166,13 +220,43 @@ fn dotted(text: &str, start: usize) -> Option<usize> {
     (whole && long && token.bytes().any(|b| b.is_ascii_digit())).then_some(start + token.len())
 }
 
-/// The password in `scheme://user:password@host`.
+/// The key in the address of a webhook, which begins without its `https://` here.
+fn webhook(address: &str) -> Option<Range<usize>> {
+    let (host, least) = (ADDRESSES.iter()).find(|(host, _)| address.starts_with(host))?;
+    let path = &address.as_bytes()[host.len()..];
+    let length = path
+        .iter()
+        .take_while(|byte| is_part(**byte) || **byte == b'/')
+        .count();
+    let end = host.len() + length;
+    let key = address[..end].rsplit('/').next().unwrap_or_default();
+    (key.len() >= *least).then(|| end - key.len()..end)
+}
+
+/// The key of a bot for Telegram, `1234567890:AA…`, if this is its colon. The number in front is no secret.
+fn bot(bytes: &[u8], colon: usize) -> Option<Range<usize>> {
+    const LENGTH: usize = 35;
+    let key = &bytes[colon + 1..];
+    if !key.starts_with(b"AA") {
+        return None;
+    }
+    let number = (bytes[..colon].iter().rev())
+        .take_while(|byte| byte.is_ascii_digit())
+        .count();
+    let length = key.iter().take_while(|byte| is_part(**byte)).count();
+    ((8..=10).contains(&number) && length == LENGTH).then(|| colon + 1..colon + 1 + LENGTH)
+}
+
+/// The password in `scheme://user:password@host`, and the key in the address of a webhook.
 fn passwords(text: &str) -> Vec<Range<usize>> {
     let mut found = Vec::new();
     for (at, _) in text.match_indices("://") {
         let from = at + 3;
         let ends = |c: char| c.is_whitespace() || "/\"'`<>\\,;".contains(c);
         let host = &text[from..];
+        if let Some(key) = webhook(host) {
+            found.push(from + key.start..from + key.end);
+        }
         let host = &host[..host.find(ends).unwrap_or(host.len())];
         let Some(end) = host.rfind('@') else {
             continue;

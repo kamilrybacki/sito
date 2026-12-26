@@ -29,6 +29,8 @@
 <p>It collects no statistics and doesn't look for updates. The action downloads the program from the release on GitHub, and that's all.</p>
 <p>The sieve on the start page of the <a href="https://kamilrybacki.github.io/sito/">website</a> runs in your browser. The page tells the browser not
 to connect to any other address.</p>
+<p>Behind <code>| sito</code> and in the <span class="term" tabindex="0" data-term="hook" aria-describedby="note-hook">hook</span>, it reads the variables of its environment. If one is called <code>DB_PASSWORD</code> or the like, its value is taken out wherever it
+stands. The value isn't printed or stored.</p>
 <h2 id="what-it-writes-down">What it writes down<a class="to" href="#what-it-writes-down" aria-label="Link to this part">#</a></h2>
 <ul>
 <li><code>sito scan</code> prints the length of a secret and how it begins, a quarter of it at most and never more than four characters.</li>
@@ -44,8 +46,7 @@ for short ones.</p>
 <h2 id="what-it-doesnt-protect-you-from">What it doesn't protect you from<a class="to" href="#what-it-doesnt-protect-you-from" aria-label="Link to this part">#</a></h2>
 <p>Sito prevents accidents. It's no lock:</p>
 <ul>
-<li>It misses about one in eight random keys and, unless you <a href="always.html">tell it what they're called</a>, <a href="what-it-finds.html#what-gets-through">most short
-  passwords</a>.</li>
+<li>It misses about one in nine random keys and one in five short passwords. <a href="what-it-finds.html#what-gets-through">What gets through</a> says which ones.</li>
 <li>Somebody who wants to get a secret past it can encode it.</li>
 <li>An <a href="agents.html#its-no-lock">agent</a> can use a secret without printing it.</li>
 <li>A secret that was pushed stays in the history. Replace it where it comes from.</li>
@@ -83,7 +84,7 @@ matters to you, <a href="quickstart.html#install">compile it yourself</a> or <a 
 <h2 id="reporting-a-hole">Reporting a hole<a class="to" href="#reporting-a-hole" aria-label="Link to this part">#</a></h2>
 <p>If you find a way to make sito leak something that it shouldn't, please don't put a real secret into the report. A made-up one of the
 same shape is enough. Open an <a href="https://github.com/kamilrybacki/sito/issues">issue</a>, and if it can hurt people before it's fixed, ask in
-it for a private way to send the details.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p></div></article><nav class="turn" aria-label="Other pages"><a href="measurements.html">Before: Measurements</a><a href="reference.html">Next: Reference</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/security.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#what-leaves-your-machine">What leaves your machine</a><a href="#what-it-writes-down">What it writes down</a><a href="#what-it-doesnt-protect-you-from">What it doesn't protect you from</a><a href="#weights-from-somebody-else">Weights from somebody else</a><a href="#pull-requests-from-strangers">Pull requests from strangers</a><a href="#the-program-itself">The program itself</a><a href="#reporting-a-hole">Reporting a hole</a></nav></div></div>
+it for a private way to send the details.</p><div id="notes" hidden><p id="note-hook">A place where Claude Code hands over a text before it goes to the model. There, <code>sito hook</code> masks the secrets in it.</p><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p></div></article><nav class="turn" aria-label="Other pages"><a href="measurements.html">Before: Measurements</a><a href="reference.html">Next: Reference</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/security.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#what-leaves-your-machine">What leaves your machine</a><a href="#what-it-writes-down">What it writes down</a><a href="#what-it-doesnt-protect-you-from">What it doesn't protect you from</a><a href="#weights-from-somebody-else">Weights from somebody else</a><a href="#pull-requests-from-strangers">Pull requests from strangers</a><a href="#the-program-itself">The program itself</a><a href="#reporting-a-hole">Reporting a hole</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

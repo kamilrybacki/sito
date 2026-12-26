@@ -7,7 +7,8 @@ use std::cell::RefCell;
 use std::ops::Range;
 
 use serde_json::{Value, json};
-use sito::clean::{CAREFUL, Cleaner, name, questions};
+use sito::always::Always;
+use sito::clean::{CAREFUL, Cleaner, find, name, questions};
 use sito::known::{blocks, is_public, known};
 use sito::piece::{Look, pieces};
 use sito::weights::Guesser;
@@ -97,24 +98,37 @@ fn strings(text: &str) -> Vec<Mark> {
     let mut marks: Vec<_> = (blocks.iter().filter(|block| !block.private))
         .map(|block| settled(block.place.clone(), false, "certificate"))
         .collect();
-    for place in known(text, false) {
-        let is_block = blocks.iter().any(|block| block.place == place);
-        let why = match (is_block, text[place.end..].starts_with('@')) {
-            (true, _) => "private key",
-            (_, true) => "password",
-            _ => "format",
-        };
-        marks.push(settled(place, true, why));
+    let (known, asked) = (known(text, false), questions(text, false));
+    let touches = |a: &Range<usize>, b: &Range<usize>| a.start < b.end && b.start < a.end;
+    let found = find(text, false, CAREFUL, &guesser, &Always::default());
+    for place in &found {
+        let network = (asked.iter().filter(|(piece, _)| touches(piece, place)))
+            .map(|(_, look)| (*look, guesser.chance(*look)))
+            .find(|(look, chance)| look.is_credential() || *chance >= CAREFUL);
+        let mut mark = settled(place.clone(), true, "name");
+        if blocks.iter().any(|block| block.place == *place) {
+            mark.why = "private key";
+        } else if known.iter().any(|known| touches(known, place)) {
+            let address = text[place.end..].starts_with('@');
+            mark.why = if address { "password" } else { "format" };
+        } else if let Some((look, chance)) = network {
+            let header = look.is_credential();
+            mark.why = if header { "header" } else { "network" };
+            mark.chance = (!header).then_some(chance);
+            mark.look = Some(look);
+        }
+        marks.push(mark);
     }
-    for (place, look) in questions(text, false) {
-        let (header, chance) = (look.is_credential(), guesser.chance(look));
-        marks.push(Mark {
-            place,
-            secret: header || chance >= CAREFUL,
-            why: if header { "header" } else { "network" },
-            chance: (!header).then_some(chance),
-            look: Some(look),
-        });
+    for (place, look) in asked {
+        if !found.iter().any(|found| touches(found, &place)) {
+            marks.push(Mark {
+                place,
+                secret: false,
+                why: "network",
+                chance: Some(guesser.chance(look)),
+                look: Some(look),
+            });
+        }
     }
     // What neither ordinary code nor the network was asked about.
     let free = |place: &Range<usize>, marks: &[Mark]| {
@@ -200,6 +214,7 @@ commit 3f786850e387550fdab836ed7e6dc881de23001b
 7c1e5b0d9a3f4826be71d05c94f3a8e2 came before its name
 api_key=7c1e5b0d9a3f4826be71d05c94f3a8e2
 redis://:hunter2@cache failed: wrong password hunter2, zażółć
+DB_PASSWORD=kitten-7
 Authorization: Bearer 9fKq2LxT7vRb0WmZ3nYc
 -----BEGIN PRIVATE KEY-----
 MIIEvQIBADANBgkqhkiG9w0BAQ
@@ -216,6 +231,7 @@ worker-node-europe-west-12 is up";
             "network",
             "password",
             "again",
+            "name",
             "header",
             "private key",
             "identifier",

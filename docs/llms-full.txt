@@ -98,7 +98,7 @@ Git doesn't make this commit.
 - **It misses a secret.** Put `sito:secret` into the line. Then it's found, whatever it looks like.
 
 If the same kind of thing comes up again and again, run `sito learn`. It [learns from these comments](learning.md), so that you don't need them any more.
-To find short passwords, too, [tell it what they're called](always.md#start-with-your-passwords).
+If something always is a secret in your project, such as what stands behind `DOOR_CODE`, [write its name down](always.md).
 
 ## Where to go next
 
@@ -182,7 +182,8 @@ exit code 4
 
 - It's made for text. Bytes that aren't UTF-8 are replaced by `�`, so don't send an archive or an image through it.
 - `sito:allow` has no effect here. It's a comment for [`sito scan`](scan.md). `sito:secret` does count, and so does what is
-  [always secret](always.md) in the current folder.
+  [always secret](always.md) in the current folder. A name that raises false alarms can only be switched off
+  [together with all others](always.md#names-that-sito-knows).
 - It doesn't use the weights that a repository has [learned](learning.md) unless you name the file in `SITO_WEIGHTS`.
   [Security](security.md#weights-from-somebody-else) says why.
 
@@ -302,7 +303,8 @@ without it. Say so in your README.
 
 ### Secrets that sito doesn't know
 
-A short password or a PIN looks like any other word. Write down [what they're called](always.md), in `.sito/always.txt` of the project. For all projects at once, write
+Passwords and keys are found [by their name](always.md#names-that-sito-knows), and the values of variables such as `DB_PASSWORD` wherever they stand. A PIN or a door
+code looks like any other number. Write down what yours are called, in `.sito/always.txt` of the project. For all projects at once, write
 them into another file and name it in `SITO_ALWAYS` where you start Claude Code.
 
 ## Other agents
@@ -416,7 +418,7 @@ Everywhere else, download the program and call it yourself. This works in every 
 
 ```sh
 name=sito-x86_64-unknown-linux-musl.tar.gz
-release=https://github.com/kamilrybacki/sito/releases/download/v1.3.0
+release=https://github.com/kamilrybacki/sito/releases/download/v1.4.0
 curl -sSfLO "$release/$name"
 curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
 tar -xzf "$name" ./sito
@@ -460,6 +462,7 @@ To catch it earlier, use the [hook for Git](scan.md#before-every-commit), too.
 | `skip` | nothing | files or folders to leave out, one per line |
 | `changes-only` | `true` | looks only at lines that a push or a pull request adds. `false` looks at all files |
 | `careful` | `false` | finds more, with [more false alarms](measurements.md) |
+| `names` | `true` | finds what stands behind a name such as `db_password`, [however short it is](always.md#names-that-sito-knows). `false` leaves that to the network and the known formats |
 | `fail` | `true` | `false` only marks the lines and lets the job go on |
 
 The output `secrets` says how many there are. This leaves out two paths and prints a message of your own instead of failing:
@@ -519,16 +522,16 @@ their own change.
 
 ## Missed secrets
 
-What is [always secret](always.md) in `.sito/always.txt` also counts here. That's how you make the action find passwords. The list of the other branch
+What is [always secret](always.md) in `.sito/always.txt` also counts here. The list of the other branch
 counts in every pull request, even if the pull request changes the file.
 
 ## Which version you get
 
-`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.3.0`, or the commit that belongs to it. The
+`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.4.0`, or the commit that belongs to it. The
 [releases](https://github.com/kamilrybacki/sito/releases) show it next to the tag:
 
 ```yaml
-- uses: kamilrybacki/sito@<commit> # v1.3.0
+- uses: kamilrybacki/sito@<commit> # v1.4.0
 ```
 
 The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no
@@ -538,8 +541,8 @@ In a container it needs `bash`, `git` and `curl`.
 
 # Always secret
 
-Sito guesses, and it misses things: a PIN, a short password, a UUID. You can tell it what is secret, whatever it looks like. There are three ways
-to say so:
+Sito guesses, and it misses things: a PIN, a UUID, a key with a name that says nothing. You can tell it what is secret, whatever it looks like. There are
+three ways to say so:
 
 | You write | Where | What it does |
 |---|---|---|
@@ -549,27 +552,15 @@ to say so:
 
 They count when sito scans and when it masks, also in Claude Code and in the GitHub Action.
 
-## Start with your passwords
+## Names that sito knows
 
-By itself, sito finds few passwords that are short or made of words:
+You don't have to say what passwords are called. Sito finds them by their name, however short they are:
 
 ```ini title="app.conf"
 db_password = "hunter2"
+admin_password = "changeme"
+login_label = "Password:"
 door_code = "4711"
-```
-
-```console
-$ sito scan
-0 secrets found
-```
-
-That changes when you tell it what passwords are called. These four names fit most projects:
-
-```text title=".sito/always.txt"
-password =
-passwd =
-pwd =
-passphrase =
 ```
 
 ```console
@@ -578,8 +569,31 @@ app.conf:1: h… (7 characters)
 1 secret found
 ```
 
-In real projects, sito then finds [70% of the short passwords and words](benchmark.md#with-four-names) instead of 11%. It also raises more false
-alarms, 587 instead of 332.
+These are the names. `_`, `-`, spaces and capital letters make no difference, and something may stand in front, as in `PGPASSWORD` or `smtpPassword`:
+
+| Name | What has to stand behind it |
+|---|---|
+| `password`, `passwd`, `pwd`, `passphrase`, `pass`, `dbpass`, `userpass`, `rootpass`, `adminpass`, `psw` | anything that somebody could use as a password |
+| `passwort`, `kennwort`, `contraseña`, `contrasena`, `senha`, `mot de passe`, `hasło`, `haslo`, `wachtwoord`, `lösenord`, `salasana`, `heslo`, `jelszó`, `şifre`, `пароль`, `密码`, `密碼`, `パスワード`, `비밀번호` | the same |
+| `secret`, `api key`, `secret key`, `access key`, `encryption key`, `secret token` | something that looks random |
+
+In code, most of what stands behind such a name is no secret. So sito leaves out what people write in place of one, such as `changeme`, `test`,
+`<your password>` or `123456`. It also leaves out texts, paths, versions, translations and names of other values. In
+[real projects](benchmark.md#with-and-without-names), it finds 79% of short passwords this way, and 11% without. That costs a third more false alarms.
+
+**A real password such as `admin123` gets through**, because it looks like an example.
+
+`token` and `key` aren't on the list. Too much that's harmless has these names, so the network decides there. If one of them always means a secret in your
+project, write it down.
+
+If this is too much for a project, switch it off. Then only known formats, the network and your own list are left:
+
+```console
+$ SITO_NAMES=off sito scan
+0 secrets found
+```
+
+In the GitHub Action, that's [`names: "false"`](github-action.md#settings).
 
 ## A single line
 
@@ -587,16 +601,20 @@ Put `sito:secret` into the line, in a comment. This is the opposite of [`sito:al
 
 ```ini title="app.conf"
 db_password = "hunter2"
+admin_password = "changeme"
+login_label = "Password:"
 door_code = "4711"  # sito:secret
 ```
 
 ```console
 $ sito scan
 app.conf:1: h… (7 characters)
-app.conf:2: 4… (4 characters)
+app.conf:4: 4… (4 characters)
 2 secrets found
 $ sito < app.conf
 db_password = "[secret]"
+admin_password = "changeme"
+login_label = "Password:"
 door_code = "[secret]"  # sito:secret
 sito: replaced 2 secrets
 ```
@@ -657,15 +675,18 @@ https://example.com/open?door_code=[secret]&now=1
 sito: replaced 1 secret
 ```
 
-`outdoor_code` and `door_codes` are other names. What only says where the value comes from stays, such as `${DOOR_CODE}`, `os.environ["DOOR_CODE"]`,
+`outdoor_code` and `door_codes` are other names. With a star in front, `*door_code =` also fits `OUTDOOR_CODE`. What only says where the value comes from stays, such as `${DOOR_CODE}`, `os.environ["DOOR_CODE"]`,
 `<your code>` or a type.
 
-When you mask, sito also looks for variables with such a name in its environment. If `DOOR_CODE` is one of them and its value has at least 7
+When you mask, sito also looks for variables with such a name in its environment, or with one that it knows by itself. If the value has at least 7
 characters, it's taken out wherever it stands, even where no name is near:
 
 ```console
 $ echo 'opened with swordfish' | DOOR_CODE=swordfish sito
 opened with [secret]
+sito: replaced 1 secret
+$ echo 'login with swordfish failed' | DB_PASSWORD=swordfish sito
+login with [secret] failed
 sito: replaced 1 secret
 ```
 
@@ -681,6 +702,8 @@ A list can have up to 1,000 lines. Those that begin with `#` are comments. If a 
 that a typing mistake doesn't look like a clean result. Masking leaves that line out and goes on.
 
 ## What it still misses
+
+This is about names on your own list. Behind [those that sito knows](#names-that-sito-knows), it's more careful, also when you mask.
 
 - **A value of one or two characters.**
 - **A word without quotes and without a digit**, as in `password = swordfish`, when you scan. In code, that's usually the name of something else. In
@@ -729,7 +752,7 @@ $ sito scan src
 ## What it refuses to learn
 
 Sito only sees the [16 numbers](how-it-works.md#3-the-network) that describe a string. For it, `KEY: &str = "3f78…"` from a standard and
-`password: "3f78…"` from your configuration are the same. If it learned to overlook one, it would overlook the other.
+`token: "3f78…"` from your configuration are the same. If it learned to overlook one, it would overlook the other.
 
 So it compares every string that somebody calls harmless with 2,400 random keys of common shapes. If the string looks just like one of
 them, it stays out of the training. The comment in its line still works, and `--skip` leaves out whole files with such strings.
@@ -737,7 +760,7 @@ them, it stays out of the training. The comment in its line still works, and `--
 What it does learn are strings that are different in some way: names of types, paths, identifiers. This is what `sito scan` reports
 after lessons with names such as `RsaPkcs1KeyParserV2`. For each case, it got 1,000 new strings, ten times:
 
-| Lessons | names of types | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |
+| Lessons | names of types | `token: "4f…"` | `auth_key=4f…` | `token: "x7Kq…"` |
 |---|---|---|---|---|
 | 0 | 18% | 87% | 100% | 100% |
 | 1 | 18% | 87% | 100% | 99% |
@@ -810,6 +833,9 @@ Delete the line from `.sito/labels.csv`, delete `.sito/weights.bin` and run `sit
 **Look at new lines that say `no` before you merge them.** They say what sito will overlook.
 
 ## What it can't learn
+
+What stands behind a [name that sito knows](always.md#names-that-sito-knows), such as `password`, is found without the network. New weights change nothing about
+that, so keep `sito:allow` there. `sito learn` says how many of these comments there are.
 
 The network only decides about strings that have at least 16 characters, among them a letter and a digit, and no
 [known format](what-it-finds.md#known-formats). For anything else, `sito:allow` still keeps `sito scan` quiet, but it teaches nothing. A secret
@@ -937,6 +963,9 @@ Many keys say what they are. `ghp_` begins a token for GitHub, `-----BEGIN PRIVA
 `postgres://app:kT9vLm2x@db` the password stands between the colon and the `@`. Ordinary code looks for these.
 [What it finds](what-it-finds.md#known-formats) has the whole list.
 
+A name in front can say it, too. What stands behind `DB_PASSWORD` is a password, if it's a value that somebody could use and not an example, a text or a
+piece of code. [These are the names](always.md#names-that-sito-knows).
+
 ## 2. What's left
 
 Everything else is cut into strings: letters, digits, `_`, `-`, `+` and `/` in a row, from 16 to 512 characters, among them at least one letter
@@ -1009,8 +1038,7 @@ two microseconds per string.
 
 # What it finds
 
-In [real projects](benchmark.md), masking finds 88% of random keys and tokens, but only 11% of short passwords, unless you
-[tell it what they're called](always.md). Read [what gets through](#what-gets-through) before you rely on it.
+In [real projects](benchmark.md), masking finds 89% of random keys and tokens and 79% of short passwords. Read [what gets through](#what-gets-through) before you rely on it.
 
 ## Known formats
 
@@ -1018,47 +1046,138 @@ These are found by ordinary code, wherever they stand:
 
 | From | What it begins with |
 |---|---|
+| 1Password | `ops_eyJ` |
+| Adafruit | `aio_` |
+| Adobe | `p8e-` |
+| age | `AGE-SECRET-KEY-` |
+| Alibaba Cloud | `LTAI` |
 | Anthropic | `sk-ant-` |
-| AWS | `AKIA`, `ASIA` |
+| Apify | `apify_api_` |
+| Atlassian and Bitbucket | `ATATT3`, `ATBB`, `BBDC-` |
+| Authress | `authress_` |
+| AWS | `AKIA`, `ASIA`, `ABSK` |
 | Brevo | `xkeysib-` |
+| Buildkite | `bkua_`, `bkpat_` |
+| Cal.com | `cal_live_` |
+| Cartesia | `sk_car_` |
+| Cerebras | `csk-` |
+| CircleCI | `CCIPAT_`, `CCIPRJ_` |
+| Clojars | `CLOJARS_` |
+| Cloudflare | `cfat_`, `cfk_`, `cfut_`, `cfoat_` |
+| CockroachDB | `CCDB1_` |
 | crates.io | `cio` |
 | Databricks | `dapi` |
-| DigitalOcean | `dop_v1_`, `doo_v1_` |
-| Docker Hub | `dckr_pat_` |
+| Daytona | `dtn_` |
+| Defined Networking | `dnkey-` |
+| Deno | `ddp_`, `ddo_` |
+| DigitalOcean | `dop_v1_`, `doo_v1_`, `dor_v1_`, `dos_v1_` |
+| Discord | what stands at the end of `discord.com/api/webhooks/` or `discordapp.com/api/webhooks/` |
+| Docker | `dckr_pat_`, `dckr_oat_`, `SWMKEY-1-`, `SWMTKN-1-` |
+| Doppler | `dp.pt.`, `dp.st.`, `dp.ct.`, `dp.sa.`, `dp.scim.`, `dp.audit.` |
+| Duffel | `duffel_live_`, `duffel_test_` |
+| Dynatrace | `dt0c01.` |
+| E2B | `e2b_` |
+| EasyPost | `EZAK`, `EZTK` |
+| Elastic | `essu_` |
 | Figma | `figd_` |
+| Firecrawl | `fc-` |
+| Flutterwave | `FLWSECK-`, `FLWSECK_TEST-` |
+| Fly.io | `fm1a_`, `fm1r_`, `fm2_`, `fo1_` |
+| Frame.io | `fio-u-` |
 | GitHub | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_` |
-| GitLab | `glpat-`, `gldt-`, `glrt-` |
-| Google | `AIza`, `GOCSPX-` |
-| Grafana | `glsa_` |
+| GitLab | `glpat-`, `gldt-`, `glrt-`, `glrtr-`, `glcbt-`, `gljsrt-`, `glptt-`, `glft-`, `glimt-`, `glagent-`, `glwt-`, `glsoat-`, `glffct-`, `glhcat-`, `gloas-`, `GR1348941` |
+| Google | `AIza`, `GOCSPX-`, `ya29.` |
+| Grafana | `glsa_`, `glc_` |
 | Groq | `gsk_` |
-| HashiCorp Vault | `hvs.`, `hvb.` |
-| Hugging Face | `hf_` |
+| HashiCorp Vault | `hvs.`, `hvb.`, `hvr.` |
+| Heroku | `HRKU-AA` |
+| Hugging Face | `hf_`, `api_org_` |
+| Infracost | `ico-` |
+| Intra 42 | `s-s4t2af-`, `s-s4t2ud-` |
+| Ionic | `ion_` |
+| JFrog | `AKCp` |
+| Jina | `jina_` |
+| Labelbox | `lbx_` |
+| LangSmith | `lsv2_pt_`, `lsv2_sk_` |
+| Lichess | `lip_` |
 | Linear | `lin_api_` |
+| LlamaCloud | `llx-` |
+| MailerSend | `mlsn.` |
 | Mailgun | `key-` and 32 hexadecimal digits |
+| Mercury | `mercury_production_` |
+| Mergify | `mergify_application_key_` |
+| MongoDB | `mdb_sa_sk_` |
 | NATS | `S` and 57 more characters in Base32. Public keys of NATS stay |
+| Neon | `napi_` |
+| New Relic | `NRAK-`, `NRII-` |
 | Notion | `ntn_` |
 | npm | `npm_` |
+| NuGet | `oy2` |
+| NVIDIA | `nvapi-` |
+| Nylas | `nyk_` |
+| OneSignal | `os_v2_app_`, `os_v2_org_` |
 | OpenAI and others | `sk-`, `sk-proj-` |
+| Packagist | `packagist_acs_`, `packagist_out_`, `packagist_ort_` |
+| Perplexity | `pplx-` |
+| Pinecone | `pcsk_` |
+| Pinterest | `pina_` |
+| PlanetScale | `pscale_oauth_`, `pscale_pw_`, `pscale_tkn_` |
+| Polar | `polar_oat_`, `polar_pat_`, `polar_at_` |
+| PostHog | `phx_` |
+| Postman | `PMAK-`, `PMAT-` |
+| Prefect | `pnu_`, `pnb_` |
 | Pulumi | `pul-` |
 | PyPI | `pypi-AgEI` |
+| Ramp | `ramp_sec_` |
+| Razorpay | `rzp_live_` |
+| ReadMe | `rdme_` |
+| Render | `rnd_` |
 | Replicate | `r8_` |
+| Resend | `re_` |
+| Rootly | `rootly_` |
 | RubyGems | `rubygems_` |
+| Samsara | `samsara_api_` |
+| Scalingo | `tk-us-` |
 | SendGrid | `SG.` |
-| Sentry | `sntrys_` |
-| Shopify | `shpat_`, `shpss_` |
-| Slack | `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-`, `xapp-` |
-| Stripe | `sk_live_`, `rk_live_`, `sk_test_`, `whsec_` |
+| Sentry | `sntrys_`, `sntryu_` |
+| SettleMint | `sm_aat_`, `sm_pat_`, `sm_sat_` |
+| Shippo | `shippo_live_`, `shippo_test_` |
+| Shopify | `shpat_`, `shpss_`, `shpca_`, `shppa_` |
+| Slack | `xoxb-`, `xoxp-`, `xoxa-`, `xoxr-`, `xoxs-`, `xapp-`, `xoxc-`, `xoxd-`, `xoxe-`, and what stands at the end of `hooks.slack.com/services/`, `hooks.slack.com/workflows/` or `hooks.slack.com/triggers/` |
+| SonarQube | `squ_`, `sqp_`, `sqa_` |
+| Sourcegraph | `sgp_` |
+| Square | `sq0atp-`, `sq0csp-` |
+| Stripe | `sk_live_`, `rk_live_`, `sk_test_`, `whsec_`, `rk_test_`, `sk_prod_`, `rk_prod_` |
+| Supabase | `sb_secret_`, `sbp_` |
 | Tailscale | `tskey-` |
-| age | `AGE-SECRET-KEY-` |
+| Tavily | `tvly-` |
+| Telegram | a number, a colon and `AA`. The number stays |
+| Together | `tgp_v1_` |
+| Tuist | `tuist_` |
+| Unkey | `unkey_` |
+| UpCloud | `ucat_` |
+| Val Town | `vtwn_` |
+| Vercel | `vcp_`, `vci_`, `vca_`, `vcr_`, `vck_` |
+| W&B | `wandb_v1_` |
+| WakaTime | `waka_` |
+| xAI | `xai-` |
+| Xendit | `xnd_production_` |
+| Zuplo | `zpka_` |
 | web tokens | `eyJ` for JWT, `v2.local.`, `v2.public.`, `v4.local.`, `v4.public.` for PASETO |
 
 What follows has to be long enough and to contain a digit, so `sk-learn-is-a-library` stays.
 
-Three more things need no network:
+Most services say themselves how their keys begin. The others come from the rules of [gitleaks](https://github.com/gitleaks/gitleaks),
+[betterleaks](https://github.com/betterleaks/betterleaks), [Nosey Parker](https://github.com/praetorian-inc/noseyparker) and
+[Kingfisher](https://github.com/mongodb/kingfisher). Beginnings that also stand in ordinary code were left out, such as `ABIA` from AWS.
+
+Four more things need no network:
 
 - **Private keys**, from `-----BEGIN … PRIVATE KEY-----` to the end. Certificates and public keys stay.
 - **Passwords in addresses**, such as `redis://:hunter2@cache`, from 3 characters. Placeholders like `${DB_PASSWORD}` and `***` stay.
 - **What follows `Bearer` or `Basic`**, from 20 characters.
+- **What stands behind a name for passwords or keys**, such as `DB_PASSWORD` or `api_key`, unless it's an example or a part of code.
+  [Names that sito knows](always.md#names-that-sito-knows) has the list.
 
 ## Everything else
 
@@ -1067,7 +1186,7 @@ most. Here are 10,000 random strings of 32 characters for each case, and how man
 
 | In front of the string | Letters and digits | Hexadecimal |
 |---|---|---|
-| `password:` | 99.6% | 99.8% |
+| `password:` | 100.0% | 100.0% |
 | `TOKEN=` | 99.6% | 99.9% |
 | `Authorization: Bearer` | 99.6% | 99.6% |
 | `https://example.com/?token=` | 76.1% | 37.5% |
@@ -1077,7 +1196,7 @@ most. Here are 10,000 random strings of 32 characters for each case, and how man
 | `commit` | 0.5% | 0.0% |
 | `sha256:` | 0.0% | 0.0% |
 
-And this is how much the length matters, behind `api_key=`:
+`password:` is one of the names that sito knows, so the network isn't even asked. Where it is, the length matters. This is behind `token=`:
 
 | Length | Letters and digits | Hexadecimal |
 |---|---|---|
@@ -1093,45 +1212,49 @@ picture look at the [measurements](measurements.md) on real projects.
 ## What gets through
 
 - **A secret with a name that says nothing.** `value: 9fKq2LxT7vRb0WmZ3nYc` stays, as the table shows.
-- **Passwords outside of addresses that are short or made of words.** `hunter2` looks like any other word, and
-  `correct-horse-battery-staple` like any other name.
+- **A short password without a name in front.** In `the password is hunter2`, nothing says where it begins.
+- **A password that looks like an example.** `admin123`, `changeme` and `secret` stand in the documentation of half the world, so they stay. If one of
+  them is real, change it, no matter what sito says.
+- **A password of a single word in code**, such as `password = swordfish`. It could be the name of something else. In quotes, in `PASSWORD=swordfish`
+  and in YAML it's found.
 - **Strings without a digit**, or with nothing but digits, such as a PIN.
-- **UUIDs**, even though some services use them as keys, and identifiers such as `customer_3481935`.
+- **UUIDs**, unless they're called a key or a password, and identifiers such as `customer_3481935`.
 - **Bare hexadecimal strings.** Without a name, a key can't be told from a commit.
 - **Secrets inside of something else**: an image, an archive, a text in Base64.
 - **A secret on two lines**, unless it's a private key.
 
 ```text title="missed.txt"
 value: 9fKq2LxT7vRb0WmZ3nYc
-password = hunter2
-password: correct-horse-battery-staple
-api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
+the password is hunter2
+password = swordfish
+admin_password: admin123
+door_code: 4711
 ```
 
 ```console
 $ sito < missed.txt
 value: 9fKq2LxT7vRb0WmZ3nYc
-password = hunter2
-password: correct-horse-battery-staple
-api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
+the password is hunter2
+password = swordfish
+admin_password: admin123
+door_code: 4711
 ```
 
-All of this you can [point out](always.md), and then it's found. Four names in a file are enough for most passwords:
+Most of this you can [point out](always.md), and then it's found:
 
 ```text title=".sito/always.txt"
+door_code =
 password =
-passwd =
-pwd =
-passphrase =
 ```
 
 ```console
 $ sito < missed.txt
 value: 9fKq2LxT7vRb0WmZ3nYc
+the password is hunter2
 password = [secret]
-password: [secret-6c12]
-api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
-sito: replaced 2 secrets
+admin_password: [secret]
+door_code: [secret]
+sito: replaced 3 secrets
 ```
 
 Still, use it as a safety net and not as permission to put secrets into logs.
@@ -1141,16 +1264,15 @@ Still, use it as a safety net and not as permission to put secrets into logs.
 Sito and eight other scanners on public data that anybody can download. Sito is in it twice, because it does two things. When it *scans*, it
 says where secrets are, as the others do. When it *masks*, it takes them out of a text, and is more careful. In short:
 
-- **For random keys and tokens, it finds the most by far:** 81% in real projects when it scans, and 88% when it masks. The next best finds 52%, with eleven
+- **For random keys and tokens, it finds the most by far:** 85% in real projects when it scans, and 89% when it masks. The next best finds 52%, with eight
   times as many false alarms.
-- **For short passwords and words, others are better at first.** Sito finds 11% of them, detect-secrets 59%. With [four names in a file](#with-four-names), sito finds
-  70%.
+- **For short passwords and words, too, since version 1.4.** Sito finds 79% of them, detect-secrets 59%. Before it knew [what passwords are
+  called](#with-and-without-names), it was 11%.
 - **It raises more alarms than the strictest ones.** Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
-  sito has 332. In ordinary code, too, sito is louder than most.
-- **Two find more than one.** Next to betterleaks, sito raises what is found from 46% to 68%.
+  sito has 447. In ordinary code, too, sito is louder than most.
 - **In logs and in what an agent sees, it rarely gets in the way.** Most of the others never do.
 
-![Masking finds 87.6 percent of random secrets with 478 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
+![Masking finds 89.2 percent of random secrets with 593 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
 
 ## Real projects
 
@@ -1159,8 +1281,8 @@ sito's network hasn't learned from. The number behind each kind says how many th
 
 | Scanner | random strings (1,013) | private keys (127) | short ones and words (1,116) | UUIDs (739) | false alarms |
 |---|---|---|---|---|---|
-| sito, scanning | 81.3% | 93.7% | 11.1% | 1.1% | 332 |
-| sito, masking | 87.6% | 96.9% | 11.3% | 1.4% | 478 |
+| sito, scanning | 84.5% | 93.7% | 79.0% | 1.4% | 447 |
+| sito, masking | 89.2% | 96.9% | 79.0% | 1.6% | 593 |
 | betterleaks | 43.5% | 93.7% | 42.7% | 2.3% | 282 |
 | detect-secrets | 51.6% | 64.6% | 58.7% | 4.1% | 3,612 |
 | gitleaks | 45.6% | 93.7% | 1.4% | 1.9% | 50 |
@@ -1174,55 +1296,63 @@ sito's network hasn't learned from. The number behind each kind says how many th
 - *Short ones and words* are mostly passwords such as `admin123`.
 - CredData counts many UUIDs as secrets. Hardly any scanner agrees.
 - A false alarm is a line that people have marked as harmless, or not at all.
-- **Sito has an advantage here.** Its network has learned from the other projects of this collection, and nobody else's has. In the next two
-  parts, it has none.
+- **Sito has an advantage here.** Its network has learned from the other projects of this collection, and its rules for names were tried out on them. Nobody
+  else's were. With the [planted secrets](#planted-secrets), it has none.
 - Before CredData was published, its secrets were replaced by random ones. That's hard on scanners that look for exact formats or check
   sums, above all trufflehog and kingfisher. Don't read their numbers here as a verdict.
 
 ### Together
 
-They miss different things. 193 of the 1,013 random strings are found by `sito scan` alone, by none of the other eight. The others
-find passwords that sito overlooks. So it's worth running two of them:
+193 of the 1,013 random strings are found by `sito scan` alone, by none of the other eight. The other way round, there's less to gain than
+before version 1.4: sito finds 82.3% of all secrets here, and a second scanner adds three points at most.
 
 | Scanner | alone, of 2,256 secrets without UUIDs | together with `sito scan` |
 |---|---|---|
-| betterleaks | 46.0% | 68.4% |
-| detect-secrets | 55.9% | 76.4% |
-| gitleaks | 26.5% | 49.7% |
-| kingfisher | 7.9% | 47.7% |
-| noseyparker | 35.3% | 68.0% |
-| ripsecrets | 25.5% | 49.6% |
-| secretlint | 6.3% | 47.3% |
-| trufflehog | 2.1% | 47.6% |
+| betterleaks | 46.0% | 84.5% |
+| detect-secrets | 55.9% | 85.2% |
+| gitleaks | 26.5% | 83.8% |
+| kingfisher | 7.9% | 82.6% |
+| noseyparker | 35.3% | 83.2% |
+| ripsecrets | 25.5% | 83.6% |
+| secretlint | 6.3% | 82.4% |
+| trufflehog | 2.1% | 82.5% |
 
-### With four names
+### With and without names
 
-Sito can be told what is [always secret](always.md). This is what changes with the names `password`, `passwd`, `pwd` and `passphrase` in `.sito/always.txt`.
-The last two columns are from the parts below, [planted secrets](#planted-secrets) and [ordinary code](#ordinary-code):
+Sito knows [what passwords and keys are usually called](always.md#names-that-sito-knows). This is what that's worth. The first row is with `SITO_NAMES=off`. The
+last two columns are from the parts below, [planted secrets](#planted-secrets) and [ordinary code](#ordinary-code):
 
 | | random strings (1,013) | short ones and words (1,116) | false alarms | planted secrets (96) | alarms in ordinary code |
 |---|---|---|---|---|---|
-| sito, scanning | 81.3% | 11.1% | 332 | 27 | 10,157 |
-| with the four names | 83.0% | 69.8% | 587 | 44 | 11,671 |
+| sito, scanning without names | 81.3% | 11.1% | 332 | 27 | 10,181 |
+| with names, as it does by default | 84.5% | 79.0% | 447 | 36 | 10,786 |
 
-That's more short passwords than any of the others finds, and more planted secrets. It isn't in the tables for all scanners, because there everybody has
-default settings. Others may also do better with settings of your own.
+**Where the names come from.** The rules of other scanners, studies about passwords in code and the translations of large projects gave the candidates. Each of
+them was tried on the 239 projects of CredData that don't count here, and on 1.7 GB of code from 25 projects, 298 PyPI packages and 250 npm packages that
+aren't in this comparison either. A name only stayed if it found secrets there without too much else. `token`, `key`, `auth`, `credentials`,
+`private key`, `cookie`, `salt` and `pin` didn't.
 
-People will also use it another way: they see something that was missed and point it out. For this test, one line with a missed secret went to
+**What stands behind a name matters more than the name.** In those 239 projects, four names alone found 1,512 more secrets and raised 678 more false alarms. With more
+names, and rules for what people write in place of a password, it was 2,137 more secrets and 154 more false alarms.
+
+People can also point out what was missed. For this test, one line with a missed secret went to
 `sito learn --secret` in every project. Which one it was, was drawn ten times, and only the name that sito wrote down counted, not what
 the network learned:
 
-| One line in each of 85 projects | that line itself | the other 1,827 missed secrets | more false alarms per project |
+| One line in each of 66 projects | that line itself | the other 1,055 missed secrets | more false alarms per project |
 |---|---|---|---|
-| found after that | 78% | 20% | 2.3 |
+| found after that | 61% | 7% | 2.3 |
 
-The other 22% have no name, one that says nothing, or a value that a scan takes for code or for a text.
+The other 39% have no name, one that says nothing, or a value that a scan takes for an example, for code or for a text. Of the other secrets in the same project,
+few have the same name. In version 1.3 it was a fifth of them, but most of those are found without a hint now.
 
-- **This test has changed sito.** In the first run, there were 788 new false alarms, and 492 of them came from a single name, `value`. Since then,
-  `sito learn` doesn't write down names that can stand in front of anything. The rules for what is a name and what is a value were made with the projects
-  of CredData that aren't counted here.
-- **Real passwords may be harder.** Those in CredData were replaced by random letters. A scan leaves out values with the word `password` in them, and
-  texts with spaces, because they are mostly something that a program says to people.
+- **These tests have changed sito.** In version 1.3, a single name, `value`, raised most of the new false alarms. Since then, `sito learn` doesn't write down names that can
+  stand in front of anything. Version 1.4 got a rule for types such as `WRONG_PASSWORD: WIN32_ERROR` after the first run. That came from other Rust packages, and
+  changed two false alarms and one find here.
+- **One decision was made with these projects.** A newly trained network was quieter on the other data, but found less here. So the one from version 1.3 stayed. The
+  names, the rules for values and the beginnings of keys were settled before.
+- **Real passwords may be harder.** Those in CredData were replaced by random letters. Sito leaves out what looks like an example, so a real `admin123` is
+  missed.
 
 ## What others test themselves with
 
@@ -1231,8 +1361,8 @@ matters. This is how much every scanner finds in the lists of the others:
 
 | Scanner | of gitleaks (90) | of noseyparker (429) | of kingfisher (261) | of trufflehog (228) | all of others | harmless texts of others |
 |---|---|---|---|---|---|---|
-| sito, scanning | 52.2% | 52.4% | 68.6% | 86.4% | 64.3% | 27.0% |
-| sito, masking | 60.0% | 56.6% | 70.5% | 86.4% | 67.3% | 32.2% |
+| sito, scanning | 70.0% | 60.1% | 76.6% | 89.9% | 72.0% | 31.3% |
+| sito, masking | 71.1% | 62.2% | 78.2% | 89.9% | 73.4% | 36.3% |
 | betterleaks | 80.0% | 61.1% | 64.8% | 82.9% | 68.7% | 18.8% |
 | detect-secrets | 34.4% | 44.5% | 50.2% | 76.8% | 52.4% | 25.5% |
 | gitleaks | own: 94.4% | 45.7% | 59.8% | 81.1% | 58.5% | 24.2% |
@@ -1242,8 +1372,9 @@ matters. This is how much every scanner finds in the lists of the others:
 | secretlint | 24.4% | 15.6% | 0.0% | 2.2% | 9.3% | 3.4% |
 | trufflehog | 38.9% | 26.1% | 10.0% | own: 92.1% | 22.2% | 5.8% |
 
-Sito has 56 known beginnings of keys, others have rules for hundreds of services. Still, it finds about as much here as the best,
-because it doesn't have to know a service to recognize a key.
+**These lists are no longer neutral for sito.** Since version 1.4, it knows 213 beginnings of keys, and many of them come from the rules of the same scanners.
+With 56 of its own, version 1.3 found 64.3% when it scanned and 67.3% when it masked, about as much as the best of the others. That number says more about how
+it does with keys that it doesn't know.
 
 It also reports more of the *harmless* texts. Part of that is a matter of definition. Many of them are random strings that only aren't a key of one
 service, for example because a check sum is wrong. Betterleaks comes from gitleaks, and kingfisher has rules of betterleaks, so these lists
@@ -1255,8 +1386,8 @@ aren't quite foreign to them.
 
 | Scanner | lines with a risk (96) | files |
 |---|---|---|
-| sito, scanning | 27 | 17 |
-| sito, masking | 31 | 18 |
+| sito, scanning | 36 | 24 |
+| sito, masking | 40 | 25 |
 | betterleaks | 40 | 23 |
 | detect-secrets | 37 | 23 |
 | gitleaks | 21 | 13 |
@@ -1266,8 +1397,8 @@ aren't quite foreign to them.
 | secretlint | 5 | 5 |
 | trufflehog | 10 | 8 |
 
-This is where sito's limit shows. If you have many files like these, [tell it what passwords are called](#with-four-names), or let one of the others
-[run next to it](#together).
+When it masks, sito finds as much as the best of the others. When it scans, betterleaks finds a little more. Nothing in sito was made with these files. Version 1.3
+found 27 of the lines when it scanned.
 
 ## Logs, and what an agent sees
 
@@ -1301,8 +1432,8 @@ reported are mostly made-up keys in tests, so fewer isn't always better:
 
 | Scanner | with an alarm, of 25 projects | with an alarm, of 200 PyPI packages | with an alarm, of 200 npm packages | alarms per million lines | MB per second |
 |---|---|---|---|---|---|
-| sito, scanning | 21 | 87 | 9 | 304 | 50 |
-| sito, masking | 22 | 100 | 13 | 438 | 50 |
+| sito, scanning | 22 | 93 | 11 | 323 | 34 |
+| sito, masking | 23 | 103 | 15 | 456 | 36 |
 | betterleaks | 22 | 70 | 5 | 125 | 118 |
 | detect-secrets | 24 | 104 | 20 | 932 | 0.3 |
 | gitleaks | 16 | 49 | 6 | 52 | 19 |
@@ -1312,9 +1443,10 @@ reported are mostly made-up keys in tests, so fewer isn't always better:
 | secretlint | 12 | 36 | 3 | 16 | 5.3 |
 | trufflehog | 17 | 50 | 5 | 27 | 20 |
 
-Here, sito is among the loudest. It reports something in about as many projects as betterleaks and in more of the packages. For
+Here, sito is among the loudest. It reports something in as many projects as betterleaks and in more of the packages. For
 each million lines, it has more than twice as many alarms. A few packages with tests for cryptography, such as grpcio and pynacl, make up most
 of them. In a repository that has many such files, leave them out with `--skip`, or look only at [what's new](scan.md#only-whats-new).
+About one in eighteen of the alarms comes from the [names](#with-and-without-names).
 
 Detect-secrets has no result for two of the packages: at aiohttp it stops with an error, and at pytest it was still busy after seven minutes.
 
@@ -1363,14 +1495,15 @@ others, with 1,059 secrets and 8,931 other strings:
 | Telling name and entropy above 3 | 83.8% | 417 |
 | Telling name and entropy above 4 | 46.8% | 95 |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 53.6% | 2,274 |
-| Sito without the network | 20.5% | 5 |
+| Sito without the network and without names | 20.6% | 5 |
 | sito, scanning | 84.1% | 154 |
 | sito, masking | 90.3% | 232 |
 
 ![Masking finds 90.3 percent with 232 false alarms, detect-secrets 53.6 percent with 2,274](../images/measurements.svg)
 
 The first two rows are the usual rule: a name like `password` or `token`, followed by a string that is random enough. The fourth is what
-sito finds by [known formats](what-it-finds.md#known-formats) alone. Most secrets have none. Masking is more careful than
+sito finds by [known formats](what-it-finds.md#known-formats) alone. The last two are formats and network together, still without the
+[names that sito knows](always.md#names-that-sito-knows). What these add is in [Compared with others](benchmark.md#with-and-without-names). Most secrets have none. Masking is more careful than
 scanning, because a leak is worse than a word too many.
 
 ### How to read this
@@ -1384,7 +1517,8 @@ scanning, because a leak is worse than a word too many.
 
 ## On code without secrets
 
-In 446 MB of source code from 429 Rust packages, `sito scan` complains about 392 strings. That's less than one per megabyte.
+In 391 MB of source code from 491 Rust packages, `sito scan` complains about 448 strings. That's about one per megabyte. 8 of them only because of a
+[name for secrets](always.md#names-that-sito-knows).
 
 ## Speed
 
@@ -1401,8 +1535,8 @@ changed in all packages that no lesson came from. ×0.90 means a tenth fewer:
 |---|---|---|---|---|---|
 | 1 | 100% | ×1.02 | ×1.14 | ×1.02 | ×1.12 |
 | 3 | 100% | ×0.98 | ×1.07 | ×0.92 | ×0.98 |
-| 9 | 100% | ×0.90 | ×1.27 | ×0.88 | ×0.95 |
-| 25 | 98% | ×0.88 | ×1.19 | ×0.65 | ×0.89 |
+| 9 | 100% | ×0.90 | ×1.27 | ×0.88 | ×0.96 |
+| 25 | 98% | ×0.87 | ×1.18 | ×0.65 | ×0.89 |
 
 So a few lessons help with the strings that they are about, and more of them also help elsewhere. In version 1.1.1, the same test gave up
 to twelve times as many false alarms.
@@ -1418,7 +1552,7 @@ git clone https://github.com/Samsung/CredData
 ./teach.sh CredData
 ```
 
-The download takes a while, the training 20 seconds. `teach.sh` trains the network again and prints the rows of sito and those of the
+The download takes a while, the training a minute. `teach.sh` trains the network again from its labels and prints the rows of sito and those of the
 usual rule. For learning, give it a folder with packages of source code, for example the one where Cargo keeps them:
 
 ```sh
@@ -1439,6 +1573,9 @@ It collects no statistics and doesn't look for updates. The action downloads the
 The sieve on the start page of the [website](https://kamilrybacki.github.io/sito/) runs in your browser. The page tells the browser not
 to connect to any other address.
 
+Behind `| sito` and in the hook, it reads the variables of its environment. If one is called `DB_PASSWORD` or the like, its value is taken out wherever it
+stands. The value isn't printed or stored.
+
 ## What it writes down
 
 - `sito scan` prints the length of a secret and how it begins, a quarter of it at most and never more than four characters.
@@ -1456,8 +1593,7 @@ for short ones.
 
 Sito prevents accidents. It's no lock:
 
-- It misses about one in eight random keys and, unless you [tell it what they're called](always.md), [most short
-  passwords](what-it-finds.md#what-gets-through).
+- It misses about one in nine random keys and one in five short passwords. [What gets through](what-it-finds.md#what-gets-through) says which ones.
 - Somebody who wants to get a secret past it can encode it.
 - An [agent](agents.md#its-no-lock) can use a secret without printing it.
 - A secret that was pushed stays in the history. Replace it where it comes from.
@@ -1537,11 +1673,13 @@ it for a private way to send the details.
 |---|---|
 | `SITO_WEIGHTS` | a file with learned weights, for all commands but `sito learn`. If it's empty, only the weights in the program are used. If it isn't set, `sito scan` uses `.sito/weights.bin` |
 | `SITO_ALWAYS` | a file with what is [always secret](always.md). It counts together with `.sito/always.txt` |
+| `SITO_NAMES` | `off`, so that sito forgets [what passwords and keys are called](always.md#names-that-sito-knows). Your own list still counts |
 | `SITO_JUDGE_URL` | a server with the chat API of OpenAI, for `sito learn` |
 | `SITO_JUDGE_MODEL` | the name of its model |
 | `SITO_JUDGE_KEY` | its key |
 
-An empty `SITO_ALWAYS` or `SITO_JUDGE_…` counts as not set. When it masks, sito also looks for [variables of your own](always.md#what-counts-as-the-name) whose names are on the list.
+An empty `SITO_ALWAYS`, `SITO_NAMES` or `SITO_JUDGE_…` counts as not set. When it masks, sito also looks for [variables of your own](always.md#what-counts-as-the-name)
+that have a name for secrets, such as `DB_PASSWORD`.
 
 ## Exit codes
 
@@ -1584,6 +1722,7 @@ One entry per line, at most 1,000. Empty lines and those that begin with `#` don
 | Line | What it finds |
 |---|---|
 | `DOOR_CODE =` | the value behind this name. At least 3 letters or digits. Case, spaces, `_`, `-` and `.` make no difference, and something may stand in front, as in `PROD_DOOR_CODE` |
+| `*DOOR_CODE =` | the same, also where no new word begins, as in `OUTDOORCODE` |
 | `acme_live_*` | words that begin exactly like this, with at least 3 more characters |
 
 ### `labels.csv`
@@ -1616,7 +1755,7 @@ its version, sito says so and uses the ones in the program.
 | Length of a string that the network looks at | 16 to 512 characters |
 | Text in front of it that counts | 45 bytes, in the same line |
 | Password in an address | from 3 characters |
-| Value behind a name that is always secret | from 3 characters |
+| Value behind a name for secrets | from 3 characters |
 | Value of a variable with such a name | from 7 characters |
 | Files in a folder | up to 5,000,000 bytes |
 | Lines that masking waits for the end of a private key | 200 |
@@ -1630,7 +1769,8 @@ its version, sito says so and uses the ones in the program.
 - **The output goes to stderr.** `program | sito` only sees stdout. Use `program 2>&1 | sito`.
 - **The name says nothing.** `value: 9fKq…` stays, `api_key: 9fKq…` goes. See
   [what gets through](what-it-finds.md#what-gets-through).
-- **It's shorter than 16 characters**, or has no digit.
+- **It's shorter than 16 characters**, or has no digit, and the name isn't one [that sito knows](always.md#names-that-sito-knows).
+- **It looks like an example**, such as `changeme` or `admin123`.
 - **It's a UUID**, or a hexadecimal string without a name.
 
 In all of these cases, you can write down what is [always secret](always.md).
@@ -1643,6 +1783,9 @@ For `sito scan`, put `sito:allow` into the line and [let it learn](learning.md).
 
 For masking, [learn from the string](learning.md#from-your-own-examples) with `--harmless` and name the file in
 `SITO_WEIGHTS`.
+
+If it stands behind a name such as `password` or `api_key`, learning doesn't help, because the network isn't asked. `sito learn` says so. Keep the
+comment in the line, or [switch the names off](always.md#names-that-sito-knows).
 
 ## The hook does nothing
 
@@ -1686,6 +1829,8 @@ create and approve pull requests*. See [Learning on GitHub](learning.md#on-githu
 | `` `value` can stand in front of anything … `` | A name like this would find half of your project. Use one that says more, or leave the comment in the line |
 | `the file is cut off` | `.sito/weights.bin` is damaged. Take it from Git again, or delete it and run `sito learn` |
 | `there is nothing to learn from in these lines` | The string is too short, has no digit, or has a known format, and there's no name in front of it. See [what it can't learn](learning.md#what-it-cant-learn) |
+| `… behind a name for secrets, where the network isn't asked` | Weights change nothing about these. Keep `sito:allow` in the line |
+| `SITO_NAMES can only be off` | Any other value stops a scan. Masking goes on with the names |
 | `… of them can't be told from a random key` | These strings look like real keys, so sito [doesn't learn them](learning.md#what-it-refuses-to-learn). Keep the comments |
 | `The old weights stay: …` | Your lessons contradict each other or what sito knows. Look for a wrong line in `.sito/labels.csv` |
 | `SITO_JUDGE_URL needs SITO_JUDGE_MODEL, too` | Set both or none |
@@ -1707,7 +1852,7 @@ Everything the program does is also a library. Add it to your `Cargo.toml`:
 sito = { git = "https://github.com/kamilrybacki/sito" }
 ```
 
-It isn't on crates.io. For a fixed version, add `tag = "v1.3.0"`.
+It isn't on crates.io. For a fixed version, add `tag = "v1.4.0"`.
 
 ## Take secrets out
 
@@ -1761,18 +1906,22 @@ assert_eq!(&text[found[0].clone()], "9fKq2LxT7vRb0WmZ3nYc");
 
 ## With names of your own
 
-`Always` is the list of what is [always secret](always.md). `parse` also returns which lines made no sense:
+`Always` is the list of what is [always secret](always.md). `Always::default()` has the names that sito knows by itself, `Always::empty()` has none. `parse`
+only has those in the text, and also returns which lines made no sense:
 
 ```rust
 use sito::always::Always;
 use sito::clean::{CAREFUL, Cleaner};
 use sito::weights::Guesser;
 
-let (always, wrong) = Always::parse("DOOR_CODE =\nacme_live_*\n");
+let (list, wrong) = Always::parse("DOOR_CODE =\nacme_live_*\n");
 assert!(wrong.is_empty());
+let mut always = Always::default();
+always.extend(list);
 
 let mut cleaner = Cleaner::new(CAREFUL, Guesser::default(), always);
 assert_eq!(cleaner.clean("door code: 4711", false), "door code: [secret]");
+assert_eq!(cleaner.clean("DB_PASSWORD=kitten-7", false), "DB_PASSWORD=[secret]");
 ```
 
 ## With learned weights
@@ -1787,7 +1936,9 @@ use sito::clean::{CAREFUL, Cleaner};
 use sito::weights::Guesser;
 
 let learned = Guesser::load(Path::new(".sito/weights.bin"))?;
-let (always, _) = Always::load(Path::new(".sito/always.txt"))?;
+let (list, _) = Always::load(Path::new(".sito/always.txt"))?;
+let mut always = Always::default();
+always.extend(list);
 let mut cleaner = Cleaner::new(CAREFUL, learned.unwrap_or_default(), always);
 # Ok::<(), String>(())
 ```
@@ -1827,8 +1978,9 @@ cargo run -- scan examples
 | [`src/known.rs`](../../src/known.rs) | secrets with a known format |
 | [`src/piece.rs`](../../src/piece.rs) | cuts text into strings and describes them in 16 numbers |
 | [`src/guess.rs`](../../src/guess.rs) | the network, its cases and its rules |
-| [`src/always.rs`](../../src/always.rs) | what is secret because somebody said so |
-| [`src/clean.rs`](../../src/clean.rs) | puts the four together and masks what they find |
+| [`src/always.rs`](../../src/always.rs) | what is secret because of its name, or because somebody said so |
+| [`src/common.rs`](../../src/common.rs) | the names that sito knows, and what people write in place of a secret |
+| [`src/clean.rs`](../../src/clean.rs) | puts it all together and masks what they find |
 | [`src/scan.rs`](../../src/scan.rs) | files, folders and commits |
 | [`src/hook.rs`](../../src/hook.rs) | the format of Claude Code |
 | [`src/learn.rs`](../../src/learn.rs) | learning, and what new weights have to pass |
@@ -1844,21 +1996,32 @@ cargo run -- scan examples
 
 ## Add a format
 
-If a service has keys that begin with something of their own, add a line to `PREFIXES` in `src/known.rs`: the beginning, and how many
+If a service has keys that begin with something of their own, add it to `PREFIXES` in `src/known.rs`: the beginning, and how many
 characters follow at least. Add the service to [Known formats](what-it-finds.md#known-formats), too. A test compares the two.
 
 Take a beginning that is long enough, or many characters behind it. `cio` alone would find *cioccolato*, with 32 more characters it
 doesn't.
 
+## Add a name
+
+What passwords are called stands in `src/common.rs`, and [Names that sito knows](always.md#names-that-sito-knows) has the same list. A test compares the two. Count before you
+add one: how many secrets does it find in real projects, and how much else stands behind it? `token` and `key` aren't on the list for that reason.
+[With and without names](benchmark.md#with-and-without-names) says how the others were chosen.
+
 ## Train it again
 
-After a change in `src/piece.rs`, `src/known.rs` or the network, the labels have to be made again:
+After a change in `src/known.rs`, measure again. After one in `src/piece.rs` or the network, the labels have to be made again, too. That's what `new` is for:
 
 ```sh
 ./teach.sh CredData
+./teach.sh CredData new
 ```
 
 [Measurements](measurements.md#repeat-it) says how to get CredData. Write the new numbers into the documentation.
+
+**New labels are a draw.** Large projects have more strings than are needed, and it matters which ones become labels. Of nine networks that only
+differed in that, the loudest raised nearly four times as many alarms in ordinary code as the quietest, and the quietest found less than the one in the program. So compare a new
+network with the old one, and only keep it if it's better.
 
 ## The documentation
 

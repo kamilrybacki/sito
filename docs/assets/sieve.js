@@ -152,15 +152,16 @@ const catchThem = () => {
   const all = parts.map(part => part.text).join('');
   const most = innerWidth < 640 ? 3 : 9;
   parts.forEach((part, index) => {
-    if (part.name && !kept.has(part.name)) {
+    // Short secrets all have the same name, so that can't tell them apart.
+    if (part.name && !kept.has(part.text)) {
       if (kept.size < most) {
         const column = position - (all.lastIndexOf('\n', position - 1) + 1);
-        const old = before.get(part.name);
+        const old = before.get(part.text);
         const node = old?.node ?? Object.assign(document.createElement('button'), {type: 'button'});
         node.textContent = short(part);
         node.dataset.part = index;
         node.setAttribute('aria-label', `${short(part)} stays in the sieve. Show why`);
-        kept.set(part.name, {key: part.name, node, column, weight: 1, up: 0, born: old?.born ?? now + 90 * kept.size});
+        kept.set(part.text, {key: part.text, node, column, weight: 1, up: 0, born: old?.born ?? now + 90 * kept.size});
       } else more++;
     }
     position += part.text.length;
@@ -176,6 +177,7 @@ const REASONS = {
     + (part.name ? 'From 25%, it is masked.' : 'Strings are masked from 25%, so this one stays.'),
   header: () => 'It stands behind <code>Bearer</code> or <code>Basic</code>. What stands there is a secret by definition.',
   format: () => 'It begins like a known kind of key or token. Ordinary code finds these, the network isn’t asked.',
+  name: () => 'What stands in front of it is what passwords are called, and it doesn’t look like an example. Ordinary code finds these, the network isn’t asked.',
   password: () => 'It stands where the password is in an address. Ordinary code finds these, the network isn’t asked.',
   'private key': () => 'It says that it’s a private key. It goes as a whole, from the first line to the last.',
   again: () => 'Nothing around it says what it is. But sito has seen the same string in another place, where something does.',
@@ -234,7 +236,7 @@ const pour = keep => {
     node.dataset.part = index;
     return node;
   }));
-  const caught = new Set(parts.filter(part => part.name).map(part => part.name)).size;
+  const caught = new Set(parts.filter(part => part.name).map(part => part.text)).size;
   $('count').textContent = caught === 1 ? '1 secret stays in the sieve' : `${caught || 'No'} secrets stay in the sieve`;
   catchThem();
   const same = keep ? parts.findIndex(part => part.why && part.text === chosen) : -1;

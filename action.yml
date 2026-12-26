@@ -18,6 +18,9 @@ inputs:
   careful:
     description: Find more, with more false alarms.
     default: "false"
+  names:
+    description: Also find what stands behind a name such as `db_password`, however short it is. With `false`, only what looks random or begins like a known kind of key.
+    default: "true"
   fail:
     description: Fail the job if there's a secret. With `false`, only mark the lines.
     default: "true"
@@ -39,6 +42,7 @@ runs:
         SITO_SKIP: ${{ inputs.skip }}
         SITO_CHANGES_ONLY: ${{ inputs.changes-only }}
         SITO_CAREFUL: ${{ inputs.careful }}
+        SITO_BY_NAME: ${{ inputs.names }}
         SITO_FAIL: ${{ inputs.fail }}
         SITO_EVENT: ${{ github.event_name }}
         SITO_PULL_BASE: ${{ github.event.pull_request.base.sha }}

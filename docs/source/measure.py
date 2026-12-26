@@ -42,8 +42,9 @@ def shapes():
                    "id: ", "commit ", "sha256: "]:
         yield f"| `{before.strip()}` | {share(before, MIXED, 32)} | {share(before, HEX, 32)} |"
     yield "| Length | Letters and digits | Hexadecimal |"
+    # Not a name that sito knows by itself. Behind those, the length makes no difference.
     for length in [16, 20, 24, 32, 40]:
-        yield f"| {length} | {share('api_key=', MIXED, length)} | {share('api_key=', HEX, length)} |"
+        yield f"| {length} | {share('token=', MIXED, length)} | {share('token=', HEX, length)} |"
 
 
 def lessons():
@@ -57,8 +58,9 @@ def lessons():
     def key(before, letters, after=""):
         return lambda generator: before + "".join(generator.choices(letters, k=32)) + after
 
-    others = [name, key('password: "', HEX, '"'), key("api_key=", HEX), key('password: "', MIXED, '"')]
-    yield '| Lessons | names of types | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |'
+    # These aren't names that sito knows by itself, because what is found by its name doesn't depend on any weights.
+    others = [name, key('token: "', HEX, '"'), key("auth_key=", HEX), key('token: "', MIXED, '"')]
+    yield '| Lessons | names of types | `token: "4f…"` | `auth_key=4f…` | `token: "x7Kq…"` |'
     for count in [0, 1, 3, 10, 30]:
         reported, tries = [0] * len(others), 10
         for seed in range(tries):
