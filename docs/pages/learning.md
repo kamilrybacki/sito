@@ -7,46 +7,53 @@ learns on your machine, within a few seconds, and keeps the result in the folder
 
 Mark the lines with `sito:allow`, then let it learn from all of them:
 
-```rust title="tests/vectors.rs"
+```rust title="src/keys.rs"
+fn from(key: PrivatePkcs8KeyDer) -> Self; // sito:allow
+let key = RsaPkcs1KeyParserV2; // sito:allow
+let secret: SecP256r1MLKEM768Secret; // sito:allow
 const KEY: &str = "3f786850e387550fdab836ed7e6dc881"; // sito:allow, from the standard
-const KEY_2: &str = "9a0364b9e99bb480dd25e1f0284c8555"; // sito:allow
-const KEY_3: &str = "1121cfccd5913f0a63fec40a6ffd44ea"; // sito:allow
 ```
 
 ```console
 $ sito learn
-3 new strings from `sito:allow` comments.
-3 strings known in total.
+4 new strings from `sito:allow` comments.
+4 strings known in total.
+1 of them can't be told from a random key. Learning such strings would make sito blind for real keys, so these places still need a comment:
+  src/keys.rs:4
 New weights get 3 of 3 right, before it was 0.
-On other strings it's 96.2% right, before 97.0%.
+On other strings it's 97.2% right, before 97.0%.
 Stored in .sito/weights.bin.
 ```
 
-The more examples it has seen, the more similar strings it leaves alone without a comment.
+From now on, the three names don't need a comment, and it has become a little more careful with other names of this kind:
 
-## It learns a shape, not a name
+```console
+$ echo 'fn from(key: PrivatePkcs8KeyDer) -> Self;' > src/more.rs
+$ sito scan src
+0 secrets found
+```
 
-**Read this before you teach it that something is harmless.** Sito only sees the [16 numbers](how-it-works.md#3-the-network). For it,
-`KEY: &str = "3f78…"` and `password: "3f78…"` are the same: a word that hints at a secret, a quote, and 32 hexadecimal digits. If it learns
-to overlook one, it overlooks the other.
+## What it refuses to learn
 
-This is what `sito scan` still reports after it has learned from lines like those above. For each case, it got 1,000 new random
-strings, ten times:
+Sito only sees the [16 numbers](how-it-works.md#3-the-network) that describe a string. For it, `KEY: &str = "3f78…"` from a standard and
+`password: "3f78…"` from your configuration are the same. If it learned to overlook one, it would overlook the other.
 
-| Lessons | `KEY: &str = "4f…"` | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |
+So it compares every string that somebody calls harmless with 2,400 random keys of common shapes. If the string looks just like one of
+them, it stays out of the training. The comment in its line still works, and `--skip` leaves out whole files with such strings.
+
+What it does learn are strings that are different in some way: names of types, paths, identifiers. This is what `sito scan` reports
+after lessons with names such as `RsaPkcs1KeyParserV2`. For each case, it got 1,000 new strings, ten times:
+
+| Lessons | names of types | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |
 |---|---|---|---|---|
-| 0 | 88% | 87% | 100% | 100% |
-| 1 | 82% | 82% | 100% | 100% |
-| 3 | 35% | 34% | 100% | 100% |
-| 10 | 1% | 1% | 99% | 100% |
-| 30 | 1% | 0% | 99% | 100% |
+| 0 | 18% | 87% | 100% | 100% |
+| 1 | 18% | 87% | 100% | 99% |
+| 3 | 17% | 87% | 100% | 99% |
+| 10 | 14% | 92% | 100% | 100% |
+| 30 | 7% | 95% | 100% | 99% |
 
-After ten lessons the test vectors are quiet, and so is a real password of the same shape. Other shapes are found as before. So ask
-yourself whether a real secret in your project could look like this.
-
-- **If not**, let it learn.
-- **If it could**, keep the comments, or leave the files out when you scan. To keep sito from learning from them, leave them out there, too:
-  `sito learn --skip tests/vectors.rs`.
+**Before version 1.2, this was different.** Ten test vectors were enough to make sito overlook real keys. If your `.sito/weights.bin` was
+made that way, sito notices it, says so and uses the weights in the program. Run `sito learn` again.
 
 ## From your own examples
 
@@ -81,19 +88,19 @@ export SITO_WEIGHTS=.sito/weights.bin
 
 ## What new weights have to pass
 
-A few wrong lessons must not make sito blind. New weights are only stored if they
+New weights are only stored if they
 
 - get more of your strings right than the ones before,
+- find as many typical keys as the weights in the program, or at most a tenth fewer of one shape,
 - pass all of sito's own cases,
 - keep [both rules](how-it-works.md#two-rules-that-always-hold) for every possible input, and
 - lose at most one percentage point on strings that you never mentioned.
 
-If they don't, the old ones stay and `sito learn` says so. The labels are kept, so the next lesson may help.
+If they don't, the old ones stay and `sito learn` says so. The labels are kept, so the next lesson may help. Every time weights are read
+from a file, sito checks the cases, the rules and the typical keys again.
 
-These checks catch weights that are broken in general. They don't notice if sito becomes blind for
-[one shape](#it-learns-a-shape-not-a-name).
-
-Every time weights are read from a file, sito checks the cases and the rules again.
+Everything that you didn't mention is supposed to stay as it was. [Measurements](measurements.md#what-learning-costs) says how well that
+works.
 
 ## Take something back
 
@@ -138,7 +145,7 @@ under Actions, General. If it's off, it pushes the branch and gives you a link.
 | `token` | the one of the job | opens the pull request |
 
 The output `changed` says whether there's something new. It refuses to run for pull requests, because strangers could teach it to look
-away. With `skip` you keep it from learning from [files where it shouldn't](#it-learns-a-shape-not-a-name).
+away.
 
 With the token of the job, other workflows for this pull request wait until somebody with write access approves them. With a token of
 its own, they start right away.

@@ -92,10 +92,11 @@ their own change.
 
 ## Which version you get
 
-`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.1.1`, or a commit:
+`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.2.0`, or the commit that belongs to it. The
+[releases](https://github.com/kamilrybacki/sito/releases) show it next to the tag:
 
 ```yaml
-- uses: kamilrybacki/sito@ca4d1d3eea77624062a098938d090909a08811c7 # v1.1.1
+- uses: kamilrybacki/sito@<commit> # v1.2.0
 ```
 
 The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no

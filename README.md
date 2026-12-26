@@ -50,24 +50,28 @@ Keys with a known format, web tokens, private keys and passwords in addresses ar
 string that could be a key or just a hash. That's decided by a [neural network of 1204 bytes](docs/pages/how-it-works.md), made with
 [Kintsugi](https://github.com/kamilrybacki/kintsugi) and compiled into the program.
 
-These are 97 projects from [CredData](https://github.com/Samsung/CredData) that it wasn't trained on, with 1,059 secrets and 8,931 other
-strings:
+These are 98 real projects from [CredData](https://github.com/Samsung/CredData) that it wasn't trained on, with 1,013 random keys and tokens
+in them:
 
-| | Secrets found | False alarms |
+| | Random keys found | False alarms |
 |---|---|---|
-| Telling name and entropy above 3 | 83.8% | 417 |
-| [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 53.6% | 2,274 |
-| `sito scan` | 84.1% | 154 |
-| The pipe and the hook | 90.3% | 232 |
+| **sito, the pipe and the hook** | **87.6%** | **478** |
+| **`sito scan`** | **81.3%** | **332** |
+| [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 51.6% | 3,612 |
+| [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1 | 45.6% | 50 |
+| [betterleaks](https://github.com/betterleaks/betterleaks) 2.0.3 | 43.5% | 282 |
 
-[Measurements](docs/pages/measurements.md) says what these numbers mean and how to repeat them.
+For short passwords, others are better: sito finds 11% of them, detect-secrets 59%. Together they find more than either of them. [Compared with others](docs/pages/benchmark.md) has eight
+scanners, more data and everything that's needed to repeat it.
 
-**It misses about one in ten.** A key with a name that says nothing, a short password and a UUID stay in the text. Read
+**It misses about one in eight random keys, and most short passwords.** A key with a name that says nothing and a UUID stay in the text,
+too. Read
 [what gets through](docs/pages/what-it-finds.md#what-gets-through) before you rely on it.
 
 ## More
 
 [Reference](docs/pages/reference.md) |
+[Measurements](docs/pages/measurements.md) |
 [Security](docs/pages/security.md) |
 [Troubleshooting](docs/pages/troubleshooting.md) |
 [Rust library](docs/pages/library.md) |

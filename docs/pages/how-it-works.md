@@ -15,7 +15,8 @@ Many keys say what they are. `ghp_` begins a token for GitHub, `-----BEGIN PRIVA
 Everything else is cut into strings: letters, digits, `_`, `-`, `+` and `/` in a row, from 16 to 512 characters, among them at least one letter
 and one digit. In an address, each step of the path is a string of its own.
 
-Some of them are settled without a guess. What stands behind `sha256:` or `commit` is a checksum. UUIDs, numbers such as
+Some of them are settled without a guess. What stands behind `sha256:` or `commit` is a checksum. Words and numbers with a line between
+them, such as `gift_card_3481935`, are an identifier, unless something in front calls them a secret. UUIDs, numbers such as
 `6.366197723675814e+39`, coordinates of a drawing and names of emoji have shapes of their own. They all stay.
 
 What remains is the hard part. Is `7Hq2LxT7vRb0WmZ3nYcK` a key, or the name of a file that a build tool has made up?
@@ -73,7 +74,7 @@ The training always gives the same weights, on every machine. `cargo kintsugi ch
 
 ## Why not only rules?
 
-The usual way is to look for a telling name and to measure how random the string is. [Compared](measurements.md) on projects that
+The usual way is to look for a telling name and to measure how random the string is, as [other scanners](benchmark.md) do. [Compared](measurements.md) on projects that
 sito hasn't seen, this finds about as many secrets with nearly three times the false alarms, or little more than half as many with fewer.
 
 And why not a large language model? Because the text would have to go there first, and because this takes about

@@ -78,19 +78,19 @@
 </section></div>
 
 <div class="wrap rule"><section class="row">
-<h2>Few false alarms</h2>
+<h2>Finds keys that nobody has a rule for</h2>
 <div class="text">
 <p>Is <code>7Hq2LxT7vRb0WmZ3nYcK</code> a key, or did a build tool make it up? The usual rule, a telling name and a random string behind it, finds most keys and raises many false alarms. Sito asks a neural network of 1,204 bytes that’s compiled into the program.</p>
-<p>These are lines from 97 real projects that the network wasn’t trained on, with 1,059 secrets and 8,931 other strings:</p>
-<figure class="drawing" style="margin-top:28px">{{MEASUREMENTS}}</figure>
-<p><a href="measurements.html">Measurements</a> has all the numbers and how to repeat them. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
+<p>These are 98 real projects that the network wasn’t trained on, with 1,013 random keys and tokens in them, and what sito and eight other scanners make of them:</p>
+<figure class="drawing" style="margin-top:28px">{{SCANNERS}}</figure>
+<p>For short passwords, others are better. <a href="benchmark.html">Compared with others</a> has all the results, also on logs, on what agents see and on ordinary code. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
 </div>
 </section></div>
 
 <div class="wrap rule"><section class="row">
 <h2>What gets through</h2>
 <div class="text">
-<p>It misses about one in ten. Use it as a safety net and not as permission to put secrets into logs. These stay in the text:</p>
+<p>It misses about one in eight random keys. Use it as a safety net and not as permission to put secrets into logs. These stay in the text:</p>
 <ul class="holes">
 <li>A key with a name that says nothing, as in <code>value: 9fKq…</code></li>
 <li>A password such as <code>hunter2</code>, unless it’s in an address</li>

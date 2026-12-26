@@ -395,10 +395,11 @@ their own change.
 
 ## Which version you get
 
-`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.1.1`, or a commit:
+`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.2.0`, or the commit that belongs to it. The
+[releases](https://github.com/kamilrybacki/sito/releases) show it next to the tag:
 
 ```yaml
-- uses: kamilrybacki/sito@ca4d1d3eea77624062a098938d090909a08811c7 # v1.1.1
+- uses: kamilrybacki/sito@<commit> # v1.2.0
 ```
 
 The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no
@@ -500,7 +501,7 @@ Everywhere else, download the program and call it yourself. This works in every 
 
 ```sh
 name=sito-x86_64-unknown-linux-musl.tar.gz
-release=https://github.com/kamilrybacki/sito/releases/download/v1.1.1
+release=https://github.com/kamilrybacki/sito/releases/download/v1.2.0
 curl -sSfLO "$release/$name"
 curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
 tar -xzf "$name" ./sito
@@ -518,46 +519,53 @@ learns on your machine, within a few seconds, and keeps the result in the folder
 
 Mark the lines with `sito:allow`, then let it learn from all of them:
 
-```rust title="tests/vectors.rs"
+```rust title="src/keys.rs"
+fn from(key: PrivatePkcs8KeyDer) -> Self; // sito:allow
+let key = RsaPkcs1KeyParserV2; // sito:allow
+let secret: SecP256r1MLKEM768Secret; // sito:allow
 const KEY: &str = "3f786850e387550fdab836ed7e6dc881"; // sito:allow, from the standard
-const KEY_2: &str = "9a0364b9e99bb480dd25e1f0284c8555"; // sito:allow
-const KEY_3: &str = "1121cfccd5913f0a63fec40a6ffd44ea"; // sito:allow
 ```
 
 ```console
 $ sito learn
-3 new strings from `sito:allow` comments.
-3 strings known in total.
+4 new strings from `sito:allow` comments.
+4 strings known in total.
+1 of them can't be told from a random key. Learning such strings would make sito blind for real keys, so these places still need a comment:
+  src/keys.rs:4
 New weights get 3 of 3 right, before it was 0.
-On other strings it's 96.2% right, before 97.0%.
+On other strings it's 97.2% right, before 97.0%.
 Stored in .sito/weights.bin.
 ```
 
-The more examples it has seen, the more similar strings it leaves alone without a comment.
+From now on, the three names don't need a comment, and it has become a little more careful with other names of this kind:
 
-## It learns a shape, not a name
+```console
+$ echo 'fn from(key: PrivatePkcs8KeyDer) -> Self;' > src/more.rs
+$ sito scan src
+0 secrets found
+```
 
-**Read this before you teach it that something is harmless.** Sito only sees the [16 numbers](how-it-works.md#3-the-network). For it,
-`KEY: &str = "3f78…"` and `password: "3f78…"` are the same: a word that hints at a secret, a quote, and 32 hexadecimal digits. If it learns
-to overlook one, it overlooks the other.
+## What it refuses to learn
 
-This is what `sito scan` still reports after it has learned from lines like those above. For each case, it got 1,000 new random
-strings, ten times:
+Sito only sees the [16 numbers](how-it-works.md#3-the-network) that describe a string. For it, `KEY: &str = "3f78…"` from a standard and
+`password: "3f78…"` from your configuration are the same. If it learned to overlook one, it would overlook the other.
 
-| Lessons | `KEY: &str = "4f…"` | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |
+So it compares every string that somebody calls harmless with 2,400 random keys of common shapes. If the string looks just like one of
+them, it stays out of the training. The comment in its line still works, and `--skip` leaves out whole files with such strings.
+
+What it does learn are strings that are different in some way: names of types, paths, identifiers. This is what `sito scan` reports
+after lessons with names such as `RsaPkcs1KeyParserV2`. For each case, it got 1,000 new strings, ten times:
+
+| Lessons | names of types | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |
 |---|---|---|---|---|
-| 0 | 88% | 87% | 100% | 100% |
-| 1 | 82% | 82% | 100% | 100% |
-| 3 | 35% | 34% | 100% | 100% |
-| 10 | 1% | 1% | 99% | 100% |
-| 30 | 1% | 0% | 99% | 100% |
+| 0 | 18% | 87% | 100% | 100% |
+| 1 | 18% | 87% | 100% | 99% |
+| 3 | 17% | 87% | 100% | 99% |
+| 10 | 14% | 92% | 100% | 100% |
+| 30 | 7% | 95% | 100% | 99% |
 
-After ten lessons the test vectors are quiet, and so is a real password of the same shape. Other shapes are found as before. So ask
-yourself whether a real secret in your project could look like this.
-
-- **If not**, let it learn.
-- **If it could**, keep the comments, or leave the files out when you scan. To keep sito from learning from them, leave them out there, too:
-  `sito learn --skip tests/vectors.rs`.
+**Before version 1.2, this was different.** Ten test vectors were enough to make sito overlook real keys. If your `.sito/weights.bin` was
+made that way, sito notices it, says so and uses the weights in the program. Run `sito learn` again.
 
 ## From your own examples
 
@@ -592,19 +600,19 @@ export SITO_WEIGHTS=.sito/weights.bin
 
 ## What new weights have to pass
 
-A few wrong lessons must not make sito blind. New weights are only stored if they
+New weights are only stored if they
 
 - get more of your strings right than the ones before,
+- find as many typical keys as the weights in the program, or at most a tenth fewer of one shape,
 - pass all of sito's own cases,
 - keep [both rules](how-it-works.md#two-rules-that-always-hold) for every possible input, and
 - lose at most one percentage point on strings that you never mentioned.
 
-If they don't, the old ones stay and `sito learn` says so. The labels are kept, so the next lesson may help.
+If they don't, the old ones stay and `sito learn` says so. The labels are kept, so the next lesson may help. Every time weights are read
+from a file, sito checks the cases, the rules and the typical keys again.
 
-These checks catch weights that are broken in general. They don't notice if sito becomes blind for
-[one shape](#it-learns-a-shape-not-a-name).
-
-Every time weights are read from a file, sito checks the cases and the rules again.
+Everything that you didn't mention is supposed to stay as it was. [Measurements](measurements.md#what-learning-costs) says how well that
+works.
 
 ## Take something back
 
@@ -649,7 +657,7 @@ under Actions, General. If it's off, it pushes the branch and gives you a link.
 | `token` | the one of the job | opens the pull request |
 
 The output `changed` says whether there's something new. It refuses to run for pull requests, because strangers could teach it to look
-away. With `skip` you keep it from learning from [files where it shouldn't](#it-learns-a-shape-not-a-name).
+away.
 
 With the token of the job, other workflows for this pull request wait until somebody with write access approves them. With a token of
 its own, they start right away.
@@ -722,7 +730,8 @@ Give the variables to the action that [learns](learning.md#on-github):
 
 Files can contain anything, also a sentence that tells the model what to answer. The model is told to ignore that, but that's no
 guarantee. What protects you is that new weights have to [pass the same checks](learning.md#what-new-weights-have-to-pass) as always,
-and that somebody looks at the pull request.
+that sito [doesn't learn to overlook](learning.md#what-it-refuses-to-learn) what looks like a key, whatever the model says, and that somebody
+looks at the pull request.
 
 This was only tried with a made-up server, not with a real model. Look at the first answers closely.
 
@@ -743,7 +752,8 @@ Many keys say what they are. `ghp_` begins a token for GitHub, `-----BEGIN PRIVA
 Everything else is cut into strings: letters, digits, `_`, `-`, `+` and `/` in a row, from 16 to 512 characters, among them at least one letter
 and one digit. In an address, each step of the path is a string of its own.
 
-Some of them are settled without a guess. What stands behind `sha256:` or `commit` is a checksum. UUIDs, numbers such as
+Some of them are settled without a guess. What stands behind `sha256:` or `commit` is a checksum. Words and numbers with a line between
+them, such as `gift_card_3481935`, are an identifier, unless something in front calls them a secret. UUIDs, numbers such as
 `6.366197723675814e+39`, coordinates of a drawing and names of emoji have shapes of their own. They all stay.
 
 What remains is the hard part. Is `7Hq2LxT7vRb0WmZ3nYcK` a key, or the name of a file that a build tool has made up?
@@ -801,7 +811,7 @@ The training always gives the same weights, on every machine. `cargo kintsugi ch
 
 ## Why not only rules?
 
-The usual way is to look for a telling name and to measure how random the string is. [Compared](measurements.md) on projects that
+The usual way is to look for a telling name and to measure how random the string is, as [other scanners](benchmark.md) do. [Compared](measurements.md) on projects that
 sito hasn't seen, this finds about as many secrets with nearly three times the false alarms, or little more than half as many with fewer.
 
 And why not a large language model? Because the text would have to go there first, and because this takes about
@@ -809,8 +819,8 @@ two microseconds per string.
 
 # What it finds
 
-[Measured](measurements.md) on real projects, the pipe and the hook find about nine in ten secrets. Read [what gets
-through](#what-gets-through) before you rely on it.
+In [real projects](benchmark.md), the pipe and the hook find 88% of random keys and tokens, but only 11% of short passwords. Read
+[what gets through](#what-gets-through) before you rely on it.
 
 ## Known formats
 
@@ -897,7 +907,7 @@ picture look at the [measurements](measurements.md) on real projects.
 - **Passwords outside of addresses that are short or made of words.** `hunter2` looks like any other word, and
   `correct-horse-battery-staple` like any other name.
 - **Strings without a digit**, or with nothing but digits, such as a PIN.
-- **UUIDs**, even though some services use them as keys.
+- **UUIDs**, even though some services use them as keys, and identifiers such as `customer_3481935`.
 - **Bare hexadecimal strings.** Without a name, a key can't be told from a commit.
 - **Secrets inside of something else**: an image, an archive, a text in Base64.
 - **A secret on two lines**, unless it's a private key.
@@ -919,9 +929,183 @@ api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
 
 Use it as a safety net and not as permission to put secrets into logs.
 
+# Compared with others
+
+Sito and eight other scanners on public data that anybody can download. In short:
+
+- **For random keys and tokens, it finds the most by far:** 81% in real projects, and 88% as the pipe. The next best finds 52%, with eleven
+  times as many false alarms.
+- **For short passwords and words, others are better.** Sito finds 11% of them, detect-secrets 59%.
+- **It raises more alarms than the strictest ones.** Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
+  sito has 332. In ordinary code, too, sito is louder than most.
+- **Two find more than one.** Next to betterleaks, sito raises what is found from 46% to 68%.
+- **In logs and in what an agent sees, it rarely gets in the way.** Most of the others never do.
+
+![The pipe finds 87.6 percent of random secrets with 478 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
+
+## Real projects
+
+[CredData](https://github.com/Samsung/CredData) has files from real projects in which people have marked the secrets. These are the 98 projects that
+sito's network hasn't learned from. The number behind each kind says how many there are:
+
+| Scanner | random strings (1,013) | private keys (127) | short ones and words (1,116) | UUIDs (739) | false alarms |
+|---|---|---|---|---|---|
+| `sito scan` | 81.3% | 93.7% | 11.1% | 1.1% | 332 |
+| sito, the pipe and the hook | 87.6% | 96.9% | 11.3% | 1.4% | 478 |
+| betterleaks | 43.5% | 93.7% | 42.7% | 2.3% | 282 |
+| detect-secrets | 51.6% | 64.6% | 58.7% | 4.1% | 3,612 |
+| gitleaks | 45.6% | 93.7% | 1.4% | 1.9% | 50 |
+| kingfisher | 5.5% | 61.4% | 3.9% | 0.4% | 34 |
+| noseyparker | 20.9% | 90.6% | 42.0% | 0.0% | 289 |
+| ripsecrets | 39.9% | 96.1% | 4.4% | 0.1% | 62 |
+| secretlint | 0.5% | 75.6% | 3.8% | 0.0% | 22 |
+| trufflehog | 1.0% | 11.8% | 2.0% | 0.1% | 101 |
+
+- *Random strings* have at least 16 characters, among them a letter and a digit. This is what sito is made for.
+- *Short ones and words* are mostly passwords such as `admin123`.
+- CredData counts many UUIDs as secrets. Hardly any scanner agrees.
+- A false alarm is a line that people have marked as harmless, or not at all.
+- Before CredData was published, its secrets were replaced by random ones. That's hard on scanners that look for exact formats or check
+  sums, above all trufflehog and kingfisher. Don't read their numbers here as a verdict.
+
+### Together
+
+They miss different things. 193 of the 1,013 random strings are found by `sito scan` alone, by none of the other eight. The others
+find passwords that sito overlooks. So it's worth running two of them:
+
+| Scanner | alone, of 2,256 secrets without UUIDs | together with `sito scan` |
+|---|---|---|
+| betterleaks | 46.0% | 68.4% |
+| detect-secrets | 55.9% | 76.4% |
+| gitleaks | 26.5% | 49.7% |
+| kingfisher | 7.9% | 47.7% |
+| noseyparker | 35.3% | 68.0% |
+| ripsecrets | 25.5% | 49.6% |
+| secretlint | 6.3% | 47.3% |
+| trufflehog | 2.1% | 47.6% |
+
+## What others test themselves with
+
+Four of the scanners have lists in their tests of what they have to find and what they must not. Each of them says what its authors think
+matters. This is how much every scanner finds in the lists of the others:
+
+| Scanner | of gitleaks (90) | of noseyparker (429) | of kingfisher (261) | of trufflehog (228) | all of others | harmless texts of others |
+|---|---|---|---|---|---|---|
+| `sito scan` | 52.2% | 52.4% | 68.6% | 86.4% | 64.3% | 27.0% |
+| sito, the pipe and the hook | 60.0% | 56.6% | 70.5% | 86.4% | 67.3% | 32.2% |
+| betterleaks | 80.0% | 61.1% | 64.8% | 82.9% | 68.7% | 18.8% |
+| detect-secrets | 34.4% | 44.5% | 50.2% | 76.8% | 52.4% | 25.5% |
+| gitleaks | own: 94.4% | 45.7% | 59.8% | 81.1% | 58.5% | 24.2% |
+| kingfisher | 75.6% | 35.2% | own: 82.8% | 11.4% | 32.8% | 1.0% |
+| noseyparker | 28.9% | own: 84.6% | 45.2% | 38.2% | 39.9% | 19.3% |
+| ripsecrets | 26.7% | 27.3% | 51.0% | 48.2% | 38.1% | 15.4% |
+| secretlint | 24.4% | 15.6% | 0.0% | 2.2% | 9.3% | 3.4% |
+| trufflehog | 38.9% | 26.1% | 10.0% | own: 92.1% | 22.2% | 5.8% |
+
+Sito has 56 known beginnings of keys, others have rules for hundreds of services. Still, it finds about as much here as the best,
+because it doesn't have to know a service to recognize a key.
+
+It also reports more of the *harmless* texts. Part of that is a matter of definition. Many of them are random strings that only aren't a key of one
+service, for example because a check sum is wrong. Betterleaks comes from gitleaks, and kingfisher has rules of betterleaks, so these lists
+aren't quite foreign to them.
+
+## Planted secrets
+
+[leaky-repo](https://github.com/Plazmaz/leaky-repo) has configuration files with made-up secrets, many of them short passwords:
+
+| Scanner | lines with a risk (96) | files |
+|---|---|---|
+| `sito scan` | 27 | 17 |
+| sito, the pipe and the hook | 31 | 18 |
+| betterleaks | 40 | 23 |
+| detect-secrets | 37 | 23 |
+| gitleaks | 21 | 13 |
+| kingfisher | 4 | 4 |
+| noseyparker | 28 | 19 |
+| ripsecrets | 4 | 4 |
+| secretlint | 5 | 5 |
+| trufflehog | 10 | 8 |
+
+This is where sito's limit shows. If you have many files like these, let one of the others [run next to it](#together).
+
+## Logs, and what an agent sees
+
+Here is hardly a secret, so whatever is reported is in the way. The number behind each kind says how many lines there are. The logs are from
+[Loghub](https://github.com/logpai/loghub), the answers of tools from [SWE-agent](https://github.com/SWE-agent/SWE-agent),
+[tau2-bench](https://github.com/sierra-research/tau2-bench) and [tau-bench](https://github.com/sierra-research/tau-bench):
+
+| Scanner | logs of 16 systems (31,987) | a terminal (5,929) | a telecom company (18,297) | a shop and flights (14,285) |
+|---|---|---|---|---|
+| `sito scan` | 6 | 3 | 0 | 12 |
+| sito, the pipe and the hook | 25 | 6 | 0 | 196 |
+| betterleaks | 0 | 0 | 0 | 0 |
+| detect-secrets | 1 | 3 | 0 | 0 |
+| gitleaks | 0 | 0 | 0 | 0 |
+| kingfisher | 0 | 0 | 0 | 0 |
+| noseyparker | 0 | 0 | 0 | 0 |
+| ripsecrets | 0 | 0 | 0 | 0 |
+| secretlint | 0 | 0 | 0 | 0 |
+| trufflehog | 0 | 0 | 0 | 0 |
+
+The other scanners aren't made to take secrets out of a stream. They can afford to be silent.
+
+**This test has changed sito.** In the first run, the pipe took 1,353 strings out of the answers from the shop. Nearly all of them were
+identifiers such as `gift_card_3481935`, which an agent needs. Version 1.2 has a rule for them. The answers of the telecom company and of the
+terminal were added after that, to see whether it's also right elsewhere. On CredData the rule changed nothing.
+
+## Ordinary code
+
+Well-known projects in many languages, and the most downloaded packages of PyPI and npm. Nobody has marked anything here. What is
+reported are mostly made-up keys in tests, so fewer isn't always better:
+
+| Scanner | with an alarm, of 25 projects | with an alarm, of 200 PyPI packages | with an alarm, of 200 npm packages | alarms per million lines | MB per second |
+|---|---|---|---|---|---|
+| `sito scan` | 21 | 87 | 9 | 304 | 50 |
+| sito, the pipe and the hook | 22 | 100 | 13 | 438 | 50 |
+| betterleaks | 22 | 70 | 5 | 125 | 118 |
+| detect-secrets | 24 | 104 | 20 | 932 | 0.3 |
+| gitleaks | 16 | 49 | 6 | 52 | 19 |
+| kingfisher | 12 | 38 | 1 | 13 | 162 |
+| noseyparker | 18 | 53 | 1 | 65 | 201 |
+| ripsecrets | 17 | 55 | 9 | 50 | 4.1 |
+| secretlint | 12 | 36 | 3 | 16 | 5.3 |
+| trufflehog | 17 | 50 | 5 | 27 | 20 |
+
+Here, sito is among the loudest. It reports something in about as many projects as betterleaks and in more of the packages. For
+each million lines, it has more than twice as many alarms. A few packages with tests for cryptography, such as grpcio and pynacl, make up most
+of them. In a repository that has many such files, leave them out with `--skip`, or look only at [what's new](scan.md#only-whats-new).
+
+Detect-secrets has no result for two of the packages: at aiohttp it stops with an error, and at pytest it was still busy after seven minutes.
+
+## The rules
+
+They were written down before the first run:
+
+- Every scanner has its default settings. None may ask a server whether a key works. For trufflehog and kingfisher, that switches
+  off what they are best at.
+- What counts is the line. All of them say in which line something is, but not all say where in the line.
+- Lines that people marked as "hard to say" count neither way.
+
+The versions are betterleaks 2.0.3, detect-secrets 1.5.0, gitleaks 8.30.1, kingfisher 2.25.0, noseyparker 0.24.0, ripsecrets 0.1.11, secretlint
+13.1.0 with the recommended rules, and trufflehog 3.101.0. The data is from December 2026, and
+[`bench/sources.json`](../../bench/sources.json) says exactly which.
+
+**The author of a test is never neutral**, so repeat it. Everything is in [`bench/`](../../bench), and
+[`bench/results.json`](../../bench/results.json) has the raw numbers:
+
+```sh
+python3 bench/fetch.py /tmp/bench/data
+TOOLS=/tmp/bench/tools python3 bench/bench.py /tmp/bench/data /path/to/CredData
+python3 bench/tables.py
+```
+
+[Measurements](measurements.md#repeat-it) says how to get CredData. `bench/README.md` says where the other scanners have to be. It takes about two
+hours, most of it for detect-secrets.
+
 # Measurements
 
 All numbers here were measured, most of them on projects that sito hadn't seen before. You can [repeat them](#repeat-it).
+[Compared with others](benchmark.md) has the results next to those of eight other scanners.
 
 ## On real projects
 
@@ -964,16 +1148,19 @@ the program.
 
 ## What learning costs
 
-[Learning](learning.md) makes sito better on your strings and may make it a little worse on others. After nine false alarms from the
-source code above:
+[Learning](learning.md) is supposed to change nothing but what the lessons are about. To see whether that's so, sito learned from random
+false alarms in the source code of 430 Rust packages, eight times for each number of lessons. This is how the number of false alarms
+changed in all packages that no lesson came from. ×0.90 means a tenth fewer:
 
-| | Before | After |
-|---|---|---|
-| `sito scan`, secrets found | 84.1% | 84.7% |
-| `sito scan`, false alarms | 154 | 144 |
-| The pipe, secrets found | 90.3% | 87.8% |
-| The pipe, false alarms | 232 | 218 |
-| Complaints about the source code | 392 | 314 |
+| Lessons | learned | `sito scan`, in the middle | at worst | the pipe, in the middle | at worst |
+|---|---|---|---|---|---|
+| 1 | 100% | ×1.02 | ×1.14 | ×1.02 | ×1.12 |
+| 3 | 100% | ×0.98 | ×1.07 | ×0.92 | ×0.98 |
+| 9 | 100% | ×0.90 | ×1.27 | ×0.88 | ×0.95 |
+| 25 | 98% | ×0.88 | ×1.19 | ×0.65 | ×0.89 |
+
+So a few lessons help with the strings that they are about, and more of them also help elsewhere. In version 1.1.1, the same test gave up
+to twelve times as many false alarms.
 
 The pipe only changes if you [name the weights](learning.md#keep-the-result).
 
@@ -987,7 +1174,11 @@ git clone https://github.com/Samsung/CredData
 ```
 
 The download takes a while, the training 20 seconds. `teach.sh` trains the network again and prints the rows of sito and those of the
-usual rule.
+usual rule. For learning, give it a folder with packages of source code, for example the one where Cargo keeps them:
+
+```sh
+cargo run --release --features tune --bin teach -- lessons ~/.cargo/registry/src/index.crates.io-*
+```
 
 # Security
 
@@ -1017,7 +1208,7 @@ calculate the names of all of them and see which ones fit. If a weak password wa
 
 Sito prevents accidents. It's no lock:
 
-- It [misses about one in ten](what-it-finds.md#what-gets-through) secrets.
+- It misses about one in eight random keys and [most short passwords](what-it-finds.md#what-gets-through).
 - Somebody who wants to get a secret past it can encode it.
 - An [agent](agents.md#its-no-lock) can use a secret without printing it.
 - A secret that was pushed stays in the history. Replace it where it comes from.
@@ -1030,8 +1221,9 @@ anything, put them into a repository as `.sito/weights.bin`, and wait for you to
 - The pipe and the hook only use weights that you name in `SITO_WEIGHTS`.
 - `sito scan` does use `.sito/weights.bin` in the current folder. You run it to check that folder, and its owner can also write
   `sito:allow`. To use only the weights in the program, set `SITO_WEIGHTS` to an empty value: `SITO_WEIGHTS= sito scan`.
-- Every time weights are read from a file, they have to pass all of sito's own cases and keep
-  [both rules](how-it-works.md#two-rules-that-always-hold). A network that finds nothing doesn't get through.
+- Every time weights are read from a file, they have to pass all of sito's own cases, keep
+  [both rules](how-it-works.md#two-rules-that-always-hold) and find 2,400 typical keys about as well as the weights in the program. A
+  network that finds nothing, or that is blind for one common shape, doesn't get through.
 
 ## Pull requests from strangers
 
@@ -1159,6 +1351,7 @@ its version, sito says so and uses the ones in the program.
 | Files in a folder | up to 5,000,000 bytes |
 | Lines that the pipe waits for the end of a private key | 200 |
 | Strings per run that a judge is asked about | 60 |
+| Typical keys that learned weights have to find | 2,400, up to a tenth fewer of one shape than the weights in the program |
 
 # Troubleshooting
 
@@ -1213,13 +1406,14 @@ create and approve pull requests*. See [Learning on GitHub](learning.md#on-githu
 
 | Message | What to do |
 |---|---|
-| `… is from another version and isn't used. Run sito learn again.` | After an update, the learned weights may not fit any more. The labels still do, so `sito learn` makes new ones |
+| `… has no weights that this version can use. Run sito learn again.` | They are from another version, or [from before 1.2](learning.md#what-it-refuses-to-learn) and overlook real keys. The labels still fit, so `sito learn` makes new ones |
 | `it was written by another version of sito, delete it to start over` | The numbers that describe a string have changed, so old labels can't be used. Delete `.sito/labels.csv` |
 | `line 12 makes no sense` | Somebody has edited `.sito/labels.csv`. Correct the line or delete it |
 | `these weights can't be trusted: …` | The file makes sito miss things that it must not miss. Delete it, and find out where it comes from |
 | `this isn't a file with weights of sito` | `SITO_WEIGHTS` names something else |
 | `the file is cut off` | `.sito/weights.bin` is damaged. Take it from Git again, or delete it and run `sito learn` |
 | `there is nothing to learn from in these lines` | The string is too short, has no digit, or has a known format. See [what it can't learn](learning.md#what-it-cant-learn) |
+| `… of them can't be told from a random key` | These strings look like real keys, so sito [doesn't learn them](learning.md#what-it-refuses-to-learn). Keep the comments |
 | `The old weights stay: …` | Your lessons contradict each other or what sito knows. Look for a wrong line in `.sito/labels.csv` |
 | `SITO_JUDGE_URL needs SITO_JUDGE_MODEL, too` | Set both or none |
 | `the judge can't be reached: …` | The address is wrong, or the server isn't running. The rest is what `curl` says |
@@ -1240,7 +1434,7 @@ Everything the program does is also a library. Add it to your `Cargo.toml`:
 sito = { git = "https://github.com/kamilrybacki/sito" }
 ```
 
-It isn't on crates.io. For a fixed version, add `tag = "v1.1.1"`.
+It isn't on crates.io. For a fixed version, add `tag = "v1.2.0"`.
 
 ## Take secrets out
 
@@ -1345,10 +1539,12 @@ cargo run -- scan examples
 | [`src/scan.rs`](../../src/scan.rs) | files, folders and commits |
 | [`src/hook.rs`](../../src/hook.rs) | the format of Claude Code |
 | [`src/learn.rs`](../../src/learn.rs) | learning, and what new weights have to pass |
+| [`src/typical.rs`](../../src/typical.rs) | random keys that no learned weights may overlook |
 | [`src/judge.rs`](../../src/judge.rs) | what the language model gets to see |
 | [`src/weights.rs`](../../src/weights.rs) | the file with the weights |
 | [`action/`](../../action) | the scripts of both actions |
 | [`.seams/`](../../.seams) | the labels, and the weights that follow from them |
+| [`bench/`](../../bench) | the comparison with other scanners |
 | [`docs/`](../../docs) | this documentation |
 
 [`AGENTS.md`](../../AGENTS.md) has the checks that CI runs and what has to stay true.

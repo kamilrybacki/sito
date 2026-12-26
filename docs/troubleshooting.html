@@ -21,7 +21,7 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html" aria-current="page">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="troubleshooting">Troubleshooting</h1>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html" aria-current="page">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="troubleshooting">Troubleshooting</h1>
 <h2 id="nothing-is-replaced">Nothing is replaced<a class="to" href="#nothing-is-replaced" aria-label="Link to this part">#</a></h2>
 <ul>
 <li><strong>The output goes to stderr.</strong> <code>program | sito</code> only sees stdout. Use <code>program 2&gt;&amp;1 | sito</code>.</li>
@@ -69,8 +69,8 @@ create and approve pull requests</em>. See <a href="learning.html#on-github">Lea
 </thead>
 <tbody>
 <tr>
-<td><code>… is from another version and isn't used. Run sito learn again.</code></td>
-<td>After an update, the learned weights may not fit any more. The labels still do, so <code>sito learn</code> makes new ones</td>
+<td><code>… has no weights that this version can use. Run sito learn again.</code></td>
+<td>They are from another version, or <a href="learning.html#what-it-refuses-to-learn">from before 1.2</a> and overlook real keys. The labels still fit, so <code>sito learn</code> makes new ones</td>
 </tr>
 <tr>
 <td><code>it was written by another version of sito, delete it to start over</code></td>
@@ -95,6 +95,10 @@ create and approve pull requests</em>. See <a href="learning.html#on-github">Lea
 <tr>
 <td><code>there is nothing to learn from in these lines</code></td>
 <td>The string is too short, has no digit, or has a known format. See <a href="learning.html#what-it-cant-learn">what it can't learn</a></td>
+</tr>
+<tr>
+<td><code>… of them can't be told from a random key</code></td>
+<td>These strings look like real keys, so sito <a href="learning.html#what-it-refuses-to-learn">doesn't learn them</a>. Keep the comments</td>
 </tr>
 <tr>
 <td><code>The old weights stay: …</code></td>

@@ -19,10 +19,12 @@ cargo run -- scan examples
 | [`src/scan.rs`](../../src/scan.rs) | files, folders and commits |
 | [`src/hook.rs`](../../src/hook.rs) | the format of Claude Code |
 | [`src/learn.rs`](../../src/learn.rs) | learning, and what new weights have to pass |
+| [`src/typical.rs`](../../src/typical.rs) | random keys that no learned weights may overlook |
 | [`src/judge.rs`](../../src/judge.rs) | what the language model gets to see |
 | [`src/weights.rs`](../../src/weights.rs) | the file with the weights |
 | [`action/`](../../action) | the scripts of both actions |
 | [`.seams/`](../../.seams) | the labels, and the weights that follow from them |
+| [`bench/`](../../bench) | the comparison with other scanners |
 | [`docs/`](../../docs) | this documentation |
 
 [`AGENTS.md`](../../AGENTS.md) has the checks that CI runs and what has to stay true.

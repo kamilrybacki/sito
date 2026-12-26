@@ -99,3 +99,4 @@ its version, sito says so and uses the ones in the program.
 | Files in a folder | up to 5,000,000 bytes |
 | Lines that the pipe waits for the end of a private key | 200 |
 | Strings per run that a judge is asked about | 60 |
+| Typical keys that learned weights have to find | 2,400, up to a tenth fewer of one shape than the weights in the program |

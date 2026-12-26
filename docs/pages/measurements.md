@@ -1,6 +1,7 @@
 # Measurements
 
 All numbers here were measured, most of them on projects that sito hadn't seen before. You can [repeat them](#repeat-it).
+[Compared with others](benchmark.md) has the results next to those of eight other scanners.
 
 ## On real projects
 
@@ -43,16 +44,19 @@ the program.
 
 ## What learning costs
 
-[Learning](learning.md) makes sito better on your strings and may make it a little worse on others. After nine false alarms from the
-source code above:
+[Learning](learning.md) is supposed to change nothing but what the lessons are about. To see whether that's so, sito learned from random
+false alarms in the source code of 430 Rust packages, eight times for each number of lessons. This is how the number of false alarms
+changed in all packages that no lesson came from. ×0.90 means a tenth fewer:
 
-| | Before | After |
-|---|---|---|
-| `sito scan`, secrets found | 84.1% | 84.7% |
-| `sito scan`, false alarms | 154 | 144 |
-| The pipe, secrets found | 90.3% | 87.8% |
-| The pipe, false alarms | 232 | 218 |
-| Complaints about the source code | 392 | 314 |
+| Lessons | learned | `sito scan`, in the middle | at worst | the pipe, in the middle | at worst |
+|---|---|---|---|---|---|
+| 1 | 100% | ×1.02 | ×1.14 | ×1.02 | ×1.12 |
+| 3 | 100% | ×0.98 | ×1.07 | ×0.92 | ×0.98 |
+| 9 | 100% | ×0.90 | ×1.27 | ×0.88 | ×0.95 |
+| 25 | 98% | ×0.88 | ×1.19 | ×0.65 | ×0.89 |
+
+So a few lessons help with the strings that they are about, and more of them also help elsewhere. In version 1.1.1, the same test gave up
+to twelve times as many false alarms.
 
 The pipe only changes if you [name the weights](learning.md#keep-the-result).
 
@@ -66,4 +70,8 @@ git clone https://github.com/Samsung/CredData
 ```
 
 The download takes a while, the training 20 seconds. `teach.sh` trains the network again and prints the rows of sito and those of the
-usual rule.
+usual rule. For learning, give it a folder with packages of source code, for example the one where Cargo keeps them:
+
+```sh
+cargo run --release --features tune --bin teach -- lessons ~/.cargo/registry/src/index.crates.io-*
+```

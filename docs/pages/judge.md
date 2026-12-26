@@ -66,6 +66,7 @@ Give the variables to the action that [learns](learning.md#on-github):
 
 Files can contain anything, also a sentence that tells the model what to answer. The model is told to ignore that, but that's no
 guarantee. What protects you is that new weights have to [pass the same checks](learning.md#what-new-weights-have-to-pass) as always,
-and that somebody looks at the pull request.
+that sito [doesn't learn to overlook](learning.md#what-it-refuses-to-learn) what looks like a key, whatever the model says, and that somebody
+looks at the pull request.
 
 This was only tried with a made-up server, not with a real model. Look at the first answers closely.

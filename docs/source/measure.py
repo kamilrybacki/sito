@@ -47,20 +47,24 @@ def shapes():
 
 
 def lessons():
-    """How many random strings `sito scan` still reports after it has learned that some keys are harmless."""
-    def line(before, letters, after=""):
+    """What `sito scan` still reports after it has learned that names of types are harmless."""
+    parts = [["Rsa", "Ecdsa", "Aes", "Hmac", "Ed", "Chacha", "Argon", "Pkcs"], ["2", "8", "12", "256", "384", "2048", "25519"],
+             ["Key", "Private", "Public", "Shared", "Session"], ["Parser", "Wrapper", "Decoder", "Reader", "Bytes", "Der", "Handle"], ["", "V2", "V3"]]
+
+    def name(generator):
+        return f"let key = {''.join(generator.choice(part) for part in parts)};"
+
+    def key(before, letters, after=""):
         return lambda generator: before + "".join(generator.choices(letters, k=32)) + after
 
-    harmless = line('const KEY: &str = "', HEX, '";')
-    others = [harmless, line('password: "', HEX, '"'), line("api_key=", HEX), line('password: "', MIXED, '"')]
-
-    yield '| Lessons | `KEY: &str = "4f…"` | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |'
+    others = [name, key('password: "', HEX, '"'), key("api_key=", HEX), key('password: "', MIXED, '"')]
+    yield '| Lessons | names of types | `password: "4f…"` | `api_key=4f…` | `password: "x7Kq…"` |'
     for count in [0, 1, 3, 10, 30]:
         reported, tries = [0] * len(others), 10
         for seed in range(tries):
             generator = random.Random(seed)
             with tempfile.TemporaryDirectory() as folder:
-                known = [harmless(generator) + " // sito:allow\n" for _ in range(count)]
+                known = [name(generator) + " // sito:allow\n" for _ in range(count)]
                 Path(folder, "known.rs").write_text("".join(known))
                 run(folder, "learn", "known.rs")
                 for index, other in enumerate(others):

@@ -23,7 +23,7 @@ MENU = [
     ("Start", ["quickstart"]),
     ("Use it", ["pipe", "agents", "github-action", "scan"]),
     ("Teach it", ["learning", "judge"]),
-    ("Understand it", ["how-it-works", "what-it-finds", "measurements", "security"]),
+    ("Understand it", ["how-it-works", "what-it-finds", "benchmark", "measurements", "security"]),
     ("Look it up", ["reference", "troubleshooting", "library", "development"]),
 ]
 ORDER = [page for _, pages in MENU for page in pages]
@@ -66,32 +66,43 @@ def names(text):
 # ---- drawings
 
 
-def bars():
-    """The table with the measurements as a drawing."""
+def measurements():
+    """The table with the measurements of the network, as (name, share, alarms)."""
     page = (PAGES / "measurements.md").read_text()
     table = page[page.index("| | Secrets found |"):].split("\n\n")[0].splitlines()[2:]
-    rows = []
-    for line in table:
-        name, found, alarms = (cell.strip() for cell in line.strip("|").split("|"))
-        rows.append((re.sub(r"\[([^]]+)\]\([^)]*\)|`", r"\1", name), found, alarms))
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in table]
+    return [(re.sub(r"\[([^]]+)\]\([^)]*\)|`", r"\1", name), found, alarms) for name, found, alarms in rows]
+
+
+def scanners():
+    """The same for all scanners, from the comparison."""
+    results = json.loads((DOCS.parent / "bench" / "results.json").read_text())["creddata"]
+    names = {"sito, careful": "The pipe and the hook"}
+    rows = [(names.get(name, name), result["found"].get("random", 0) / results["secrets"]["random"], result["alarms"])
+            for name, result in results["scanners"].items()]
+    return [(name, f"{found:.1%}", f"{alarms:,}") for name, found, alarms in sorted(rows, key=lambda row: -row[1])]
+
+
+def bars(rows, name, heads):
+    """Two bars for each row: what was found, and how many false alarms that took."""
     most = max(int(alarms.replace(",", "")) for _, _, alarms in rows)
     top, step, wide, right = 40, 50, 146, 236
     out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 {top + step * len(rows)}" id="bars" role="img" '
-        'aria-label="Secrets found and false alarms of each method. The same numbers are in the table.">',
-        '<style>#bars{--i:#000;--s:#5d6265;--l:#e6e8e9;--w:#8b9195;--g:#c2922a;'
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 {top + step * len(rows)}" id="{name}" role="img" '
+        f'aria-label="{heads[0]} and {heads[1].lower()} of each method. The same numbers are in the table.">',
+        f'<style>#{name}{{--i:#000;--s:#5d6265;--l:#e6e8e9;--w:#8b9195;--g:#c2922a;'
         'font:400 15px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}'
-        "@media(prefers-color-scheme:dark){#bars{--i:#fff;--s:#a4a9ac;--l:#26292b;--w:#71777b;--g:#d9ab45}}"
-        "#bars text{fill:var(--i)}#bars .h{fill:var(--s)}#bars .b{font-weight:650}</style>",
-        f'<text class="h" x="0" y="15">Secrets found</text><text class="h" x="{right}" y="15">False alarms</text>',
+        f"@media(prefers-color-scheme:dark){{#{name}{{--i:#fff;--s:#a4a9ac;--l:#26292b;--w:#71777b;--g:#d9ab45}}}}"
+        f"#{name} text{{fill:var(--i)}}#{name} .h{{fill:var(--s)}}#{name} .b{{font-weight:650}}</style>",
+        f'<text class="h" x="0" y="15">{heads[0]}</text><text class="h" x="{right}" y="15">{heads[1]}</text>',
     ]
-    for index, (name, found, alarms) in enumerate(rows):
+    for index, (label, found, alarms) in enumerate(rows):
         y = top + step * index
-        ours = name.startswith(("sito scan", "The pipe"))
+        ours = label.startswith(("sito scan", "The pipe"))
         strong = ' class="b"' if ours else ""
         share, number = float(found.rstrip("%")) / 100, int(alarms.replace(",", ""))
         out.append(
-            f'<text{strong} x="0" y="{y + 12}">{html.escape(name)}</text>'
+            f'<text{strong} x="0" y="{y + 12}">{html.escape(label)}</text>'
             f'<path fill="var(--l)" d="M0 {y + 22}h{wide}v8H0z"/>'
             f'<path fill="var({"--g" if ours else "--w"})" d="M0 {y + 22}h{wide * share:.1f}v8H0z"/>'
             f'<text{strong} x="{wide + 12}" y="{y + 31}">{found}</text>'
@@ -222,7 +233,8 @@ def framed(title, description, body, kind):
 
 
 def main():
-    write("images/measurements.svg", bars())
+    write("images/measurements.svg", bars(measurements(), "bars", ("Secrets found", "False alarms")))
+    write("images/scanners.svg", bars(scanners(), "scanners", ("Random secrets found", "False alarms")))
 
     for number, page in enumerate(ORDER):
         body, headings = converted(page)
@@ -251,7 +263,7 @@ def main():
     for name, value in {
         "SAMPLE": html.escape((SOURCE / "sample.log").read_text()),
         "CLEANED": names(html.escape((SOURCE / "sample.cleaned.log").read_text(), quote=False)),
-        "MEASUREMENTS": (DOCS / "images" / "measurements.svg").read_text(),
+        "SCANNERS": (DOCS / "images" / "scanners.svg").read_text(),
         "PIPE": shown("sh", "kubectl logs my-pod 2>&1 | sito"),
         "HOOK": shown("json", '"PostToolUse": [{\n  "matcher": "*",\n  "hooks": [{ "type": "command", "command": "sito hook" }]\n}]'),
         "ACTION": shown("yaml", "\n".join(line[6:] for line in re.search(r"( +- uses: actions/checkout.*?)```", action, re.S).group(1).splitlines())),

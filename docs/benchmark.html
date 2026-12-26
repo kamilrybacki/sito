@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Compared with others: sito</title>
+<meta name="description" content="Sito and eight other scanners on public data that anybody can download. In short">
+<meta property="og:title" content="Compared with others: sito">
+<meta property="og:description" content="Sito and eight other scanners on public data that anybody can download. In short">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="page">
+<header class="wrap top">
+<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
+<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
+<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
+</header>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html" aria-current="page">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="compared-with-others">Compared with others</h1>
+<p>Sito and eight other scanners on public data that anybody can download. In short:</p>
+<ul>
+<li><strong>For random keys and tokens, it finds the most by far:</strong> 81% in real projects, and 88% as the pipe. The next best finds 52%, with eleven
+  times as many false alarms.</li>
+<li><strong>For short passwords and words, others are better.</strong> Sito finds 11% of them, detect-secrets 59%.</li>
+<li><strong>It raises more alarms than the strictest ones.</strong> Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
+  sito has 332. In ordinary code, too, sito is louder than most.</li>
+<li><strong>Two find more than one.</strong> Next to betterleaks, sito raises what is found from 46% to 68%.</li>
+<li><strong>In logs and in what an agent sees, it rarely gets in the way.</strong> Most of the others never do.</li>
+</ul>
+<figure class="drawing"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" id="scanners" role="img" aria-label="Random secrets found and false alarms of each method. The same numbers are in the table.">
+<style>#scanners{--i:#000;--s:#5d6265;--l:#e6e8e9;--w:#8b9195;--g:#c2922a;font:400 15px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}@media(prefers-color-scheme:dark){#scanners{--i:#fff;--s:#a4a9ac;--l:#26292b;--w:#71777b;--g:#d9ab45}}#scanners text{fill:var(--i)}#scanners .h{fill:var(--s)}#scanners .b{font-weight:650}</style>
+<text class="h" x="0" y="15">Random secrets found</text><text class="h" x="236" y="15">False alarms</text>
+<text class="b" x="0" y="52">The pipe and the hook</text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--g)" d="M0 62h127.9v8H0z"/><text class="b" x="158" y="71">87.6%</text><path fill="var(--i)" d="M236 62h19.3v8H236z"/><text class="b" x="267.3" y="71">478</text>
+<text class="b" x="0" y="102">sito scan</text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--g)" d="M0 112h118.7v8H0z"/><text class="b" x="158" y="121">81.3%</text><path fill="var(--i)" d="M236 112h13.4v8H236z"/><text class="b" x="261.4" y="121">332</text>
+<text x="0" y="152">detect-secrets</text><path fill="var(--l)" d="M0 162h146v8H0z"/><path fill="var(--w)" d="M0 162h75.3v8H0z"/><text x="158" y="171">51.6%</text><path fill="var(--w)" d="M236 162h146.0v8H236z"/><text x="394.0" y="171">3,612</text>
+<text x="0" y="202">gitleaks</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h66.6v8H0z"/><text x="158" y="221">45.6%</text><path fill="var(--w)" d="M236 212h2.0v8H236z"/><text x="250.0" y="221">50</text>
+<text x="0" y="252">betterleaks</text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--w)" d="M0 262h63.5v8H0z"/><text x="158" y="271">43.5%</text><path fill="var(--w)" d="M236 262h11.4v8H236z"/><text x="259.4" y="271">282</text>
+<text x="0" y="302">ripsecrets</text><path fill="var(--l)" d="M0 312h146v8H0z"/><path fill="var(--w)" d="M0 312h58.3v8H0z"/><text x="158" y="321">39.9%</text><path fill="var(--w)" d="M236 312h2.5v8H236z"/><text x="250.5" y="321">62</text>
+<text x="0" y="352">noseyparker</text><path fill="var(--l)" d="M0 362h146v8H0z"/><path fill="var(--w)" d="M0 362h30.5v8H0z"/><text x="158" y="371">20.9%</text><path fill="var(--w)" d="M236 362h11.7v8H236z"/><text x="259.7" y="371">289</text>
+<text x="0" y="402">kingfisher</text><path fill="var(--l)" d="M0 412h146v8H0z"/><path fill="var(--w)" d="M0 412h8.0v8H0z"/><text x="158" y="421">5.5%</text><path fill="var(--w)" d="M236 412h1.5v8H236z"/><text x="249.5" y="421">34</text>
+<text x="0" y="452">trufflehog</text><path fill="var(--l)" d="M0 462h146v8H0z"/><path fill="var(--w)" d="M0 462h1.5v8H0z"/><text x="158" y="471">1.0%</text><path fill="var(--w)" d="M236 462h4.1v8H236z"/><text x="252.1" y="471">101</text>
+<text x="0" y="502">secretlint</text><path fill="var(--l)" d="M0 512h146v8H0z"/><path fill="var(--w)" d="M0 512h0.7v8H0z"/><text x="158" y="521">0.5%</text><path fill="var(--w)" d="M236 512h1.5v8H236z"/><text x="249.5" y="521">22</text>
+</svg>
+</figure>
+<h2 id="real-projects">Real projects<a class="to" href="#real-projects" aria-label="Link to this part">#</a></h2>
+<p><a href="https://github.com/Samsung/CredData">CredData</a> has files from real projects in which people have marked the secrets. These are the 98 projects that
+sito's network hasn't learned from. The number behind each kind says how many there are:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th>Scanner</th>
+<th>random strings (1,013)</th>
+<th>private keys (127)</th>
+<th>short ones and words (1,116)</th>
+<th>UUIDs (739)</th>
+<th>false alarms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sito scan</code></td>
+<td>81.3%</td>
+<td>93.7%</td>
+<td>11.1%</td>
+<td>1.1%</td>
+<td>332</td>
+</tr>
+<tr>
+<td>sito, the pipe and the hook</td>
+<td>87.6%</td>
+<td>96.9%</td>
+<td>11.3%</td>
+<td>1.4%</td>
+<td>478</td>
+</tr>
+<tr>
+<td>betterleaks</td>
+<td>43.5%</td>
+<td>93.7%</td>
+<td>42.7%</td>
+<td>2.3%</td>
+<td>282</td>
+</tr>
+<tr>
+<td>detect-secrets</td>
+<td>51.6%</td>
+<td>64.6%</td>
+<td>58.7%</td>
+<td>4.1%</td>
+<td>3,612</td>
+</tr>
+<tr>
+<td>gitleaks</td>
+<td>45.6%</td>
+<td>93.7%</td>
+<td>1.4%</td>
+<td>1.9%</td>
+<td>50</td>
+</tr>
+<tr>
+<td>kingfisher</td>
+<td>5.5%</td>
+<td>61.4%</td>
+<td>3.9%</td>
+<td>0.4%</td>
+<td>34</td>
+</tr>
+<tr>
+<td>noseyparker</td>
+<td>20.9%</td>
+<td>90.6%</td>
+<td>42.0%</td>
+<td>0.0%</td>
+<td>289</td>
+</tr>
+<tr>
+<td>ripsecrets</td>
+<td>39.9%</td>
+<td>96.1%</td>
+<td>4.4%</td>
+<td>0.1%</td>
+<td>62</td>
+</tr>
+<tr>
+<td>secretlint</td>
+<td>0.5%</td>
+<td>75.6%</td>
+<td>3.8%</td>
+<td>0.0%</td>
+<td>22</td>
+</tr>
+<tr>
+<td>trufflehog</td>
+<td>1.0%</td>
+<td>11.8%</td>
+<td>2.0%</td>
+<td>0.1%</td>
+<td>101</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><em>Random strings</em> have at least 16 characters, among them a letter and a digit. This is what sito is made for.</li>
+<li><em>Short ones and words</em> are mostly passwords such as <code>admin123</code>.</li>
+<li>CredData counts many UUIDs as secrets. Hardly any scanner agrees.</li>
+<li>A false alarm is a line that people have marked as harmless, or not at all.</li>
+<li>Before CredData was published, its secrets were replaced by random ones. That's hard on scanners that look for exact formats or check
+  sums, above all trufflehog and kingfisher. Don't read their numbers here as a verdict.</li>
+</ul>
+<h3 id="together">Together<a class="to" href="#together" aria-label="Link to this part">#</a></h3>
+<p>They miss different things. 193 of the 1,013 random strings are found by <code>sito scan</code> alone, by none of the other eight. The others
+find passwords that sito overlooks. So it's worth running two of them:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th>Scanner</th>
+<th>alone, of 2,256 secrets without UUIDs</th>
+<th>together with <code>sito scan</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>betterleaks</td>
+<td>46.0%</td>
+<td>68.4%</td>
+</tr>
+<tr>
+<td>detect-secrets</td>
+<td>55.9%</td>
+<td>76.4%</td>
+</tr>
+<tr>
+<td>gitleaks</td>
+<td>26.5%</td>
+<td>49.7%</td>
+</tr>
+<tr>
+<td>kingfisher</td>
+<td>7.9%</td>
+<td>47.7%</td>
+</tr>
+<tr>
+<td>noseyparker</td>
+<td>35.3%</td>
+<td>68.0%</td>
+</tr>
+<tr>
+<td>ripsecrets</td>
+<td>25.5%</td>
+<td>49.6%</td>
+</tr>
+<tr>
+<td>secretlint</td>
+<td>6.3%</td>
+<td>47.3%</td>
+</tr>
+<tr>
+<td>trufflehog</td>
+<td>2.1%</td>
+<td>47.6%</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-others-test-themselves-with">What others test themselves with<a class="to" href="#what-others-test-themselves-with" aria-label="Link to this part">#</a></h2>
+<p>Four of the scanners have lists in their tests of what they have to find and what they must not. Each of them says what its authors think
+matters. This is how much every scanner finds in the lists of the others:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th>Scanner</th>
+<th>of gitleaks (90)</th>
+<th>of noseyparker (429)</th>
+<th>of kingfisher (261)</th>
+<th>of trufflehog (228)</th>
+<th>all of others</th>
+<th>harmless texts of others</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sito scan</code></td>
+<td>52.2%</td>
+<td>52.4%</td>
+<td>68.6%</td>
+<td>86.4%</td>
+<td>64.3%</td>
+<td>27.0%</td>
+</tr>
+<tr>
+<td>sito, the pipe and the hook</td>
+<td>60.0%</td>
+<td>56.6%</td>
+<td>70.5%</td>
+<td>86.4%</td>
+<td>67.3%</td>
+<td>32.2%</td>
+</tr>
+<tr>
+<td>betterleaks</td>
+<td>80.0%</td>
+<td>61.1%</td>
+<td>64.8%</td>
+<td>82.9%</td>
+<td>68.7%</td>
+<td>18.8%</td>
+</tr>
+<tr>
+<td>detect-secrets</td>
+<td>34.4%</td>
+<td>44.5%</td>
+<td>50.2%</td>
+<td>76.8%</td>
+<td>52.4%</td>
+<td>25.5%</td>
+</tr>
+<tr>
+<td>gitleaks</td>
+<td>own: 94.4%</td>
+<td>45.7%</td>
+<td>59.8%</td>
+<td>81.1%</td>
+<td>58.5%</td>
+<td>24.2%</td>
+</tr>
+<tr>
+<td>kingfisher</td>
+<td>75.6%</td>
+<td>35.2%</td>
+<td>own: 82.8%</td>
+<td>11.4%</td>
+<td>32.8%</td>
+<td>1.0%</td>
+</tr>
+<tr>
+<td>noseyparker</td>
+<td>28.9%</td>
+<td>own: 84.6%</td>
+<td>45.2%</td>
+<td>38.2%</td>
+<td>39.9%</td>
+<td>19.3%</td>
+</tr>
+<tr>
+<td>ripsecrets</td>
+<td>26.7%</td>
+<td>27.3%</td>
+<td>51.0%</td>
+<td>48.2%</td>
+<td>38.1%</td>
+<td>15.4%</td>
+</tr>
+<tr>
+<td>secretlint</td>
+<td>24.4%</td>
+<td>15.6%</td>
+<td>0.0%</td>
+<td>2.2%</td>
+<td>9.3%</td>
+<td>3.4%</td>
+</tr>
+<tr>
+<td>trufflehog</td>
+<td>38.9%</td>
+<td>26.1%</td>
+<td>10.0%</td>
+<td>own: 92.1%</td>
+<td>22.2%</td>
+<td>5.8%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sito has 56 known beginnings of keys, others have rules for hundreds of services. Still, it finds about as much here as the best,
+because it doesn't have to know a service to recognize a key.</p>
+<p>It also reports more of the <em>harmless</em> texts. Part of that is a matter of definition. Many of them are random strings that only aren't a key of one
+service, for example because a check sum is wrong. Betterleaks comes from gitleaks, and kingfisher has rules of betterleaks, so these lists
+aren't quite foreign to them.</p>
+<h2 id="planted-secrets">Planted secrets<a class="to" href="#planted-secrets" aria-label="Link to this part">#</a></h2>
+<p><a href="https://github.com/Plazmaz/leaky-repo">leaky-repo</a> has configuration files with made-up secrets, many of them short passwords:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th>Scanner</th>
+<th>lines with a risk (96)</th>
+<th>files</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sito scan</code></td>
+<td>27</td>
+<td>17</td>
+</tr>
+<tr>
+<td>sito, the pipe and the hook</td>
+<td>31</td>
+<td>18</td>
+</tr>
+<tr>
+<td>betterleaks</td>
+<td>40</td>
+<td>23</td>
+</tr>
+<tr>
+<td>detect-secrets</td>
+<td>37</td>
+<td>23</td>
+</tr>
+<tr>
+<td>gitleaks</td>
+<td>21</td>
+<td>13</td>
+</tr>
+<tr>
+<td>kingfisher</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>noseyparker</td>
+<td>28</td>
+<td>19</td>
+</tr>
+<tr>
+<td>ripsecrets</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr>
+<td>secretlint</td>
+<td>5</td>
+<td>5</td>
+</tr>
+<tr>
+<td>trufflehog</td>
+<td>10</td>
+<td>8</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is where sito's limit shows. If you have many files like these, let one of the others <a href="#together">run next to it</a>.</p>
+<h2 id="logs-and-what-an-agent-sees">Logs, and what an agent sees<a class="to" href="#logs-and-what-an-agent-sees" aria-label="Link to this part">#</a></h2>
+<p>Here is hardly a secret, so whatever is reported is in the way. The number behind each kind says how many lines there are. The logs are from
+<a href="https://github.com/logpai/loghub">Loghub</a>, the answers of tools from <a href="https://github.com/SWE-agent/SWE-agent">SWE-agent</a>,
+<a href="https://github.com/sierra-research/tau2-bench">tau2-bench</a> and <a href="https://github.com/sierra-research/tau-bench">tau-bench</a>:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th>Scanner</th>
+<th>logs of 16 systems (31,987)</th>
+<th>a terminal (5,929)</th>
+<th>a telecom company (18,297)</th>
+<th>a shop and flights (14,285)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sito scan</code></td>
+<td>6</td>
+<td>3</td>
+<td>0</td>
+<td>12</td>
+</tr>
+<tr>
+<td>sito, the pipe and the hook</td>
+<td>25</td>
+<td>6</td>
+<td>0</td>
+<td>196</td>
+</tr>
+<tr>
+<td>betterleaks</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>detect-secrets</td>
+<td>1</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>gitleaks</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>kingfisher</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>noseyparker</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>ripsecrets</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>secretlint</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>trufflehog</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>The other scanners aren't made to take secrets out of a stream. They can afford to be silent.</p>
+<p><strong>This test has changed sito.</strong> In the first run, the pipe took 1,353 strings out of the answers from the shop. Nearly all of them were
+identifiers such as <code>gift_card_3481935</code>, which an agent needs. Version 1.2 has a rule for them. The answers of the telecom company and of the
+terminal were added after that, to see whether it's also right elsewhere. On CredData the rule changed nothing.</p>
+<h2 id="ordinary-code">Ordinary code<a class="to" href="#ordinary-code" aria-label="Link to this part">#</a></h2>
+<p>Well-known projects in many languages, and the most downloaded packages of PyPI and npm. Nobody has marked anything here. What is
+reported are mostly made-up keys in tests, so fewer isn't always better:</p>
+<div class="table"><table class="numbers">
+<thead>
+<tr>
+<th>Scanner</th>
+<th>with an alarm, of 25 projects</th>
+<th>with an alarm, of 200 PyPI packages</th>
+<th>with an alarm, of 200 npm packages</th>
+<th>alarms per million lines</th>
+<th>MB per second</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sito scan</code></td>
+<td>21</td>
+<td>87</td>
+<td>9</td>
+<td>304</td>
+<td>50</td>
+</tr>
+<tr>
+<td>sito, the pipe and the hook</td>
+<td>22</td>
+<td>100</td>
+<td>13</td>
+<td>438</td>
+<td>50</td>
+</tr>
+<tr>
+<td>betterleaks</td>
+<td>22</td>
+<td>70</td>
+<td>5</td>
+<td>125</td>
+<td>118</td>
+</tr>
+<tr>
+<td>detect-secrets</td>
+<td>24</td>
+<td>104</td>
+<td>20</td>
+<td>932</td>
+<td>0.3</td>
+</tr>
+<tr>
+<td>gitleaks</td>
+<td>16</td>
+<td>49</td>
+<td>6</td>
+<td>52</td>
+<td>19</td>
+</tr>
+<tr>
+<td>kingfisher</td>
+<td>12</td>
+<td>38</td>
+<td>1</td>
+<td>13</td>
+<td>162</td>
+</tr>
+<tr>
+<td>noseyparker</td>
+<td>18</td>
+<td>53</td>
+<td>1</td>
+<td>65</td>
+<td>201</td>
+</tr>
+<tr>
+<td>ripsecrets</td>
+<td>17</td>
+<td>55</td>
+<td>9</td>
+<td>50</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td>secretlint</td>
+<td>12</td>
+<td>36</td>
+<td>3</td>
+<td>16</td>
+<td>5.3</td>
+</tr>
+<tr>
+<td>trufflehog</td>
+<td>17</td>
+<td>50</td>
+<td>5</td>
+<td>27</td>
+<td>20</td>
+</tr>
+</tbody>
+</table></div>
+<p>Here, sito is among the loudest. It reports something in about as many projects as betterleaks and in more of the packages. For
+each million lines, it has more than twice as many alarms. A few packages with tests for cryptography, such as grpcio and pynacl, make up most
+of them. In a repository that has many such files, leave them out with <code>--skip</code>, or look only at <a href="scan.html#only-whats-new">what's new</a>.</p>
+<p>Detect-secrets has no result for two of the packages: at aiohttp it stops with an error, and at pytest it was still busy after seven minutes.</p>
+<h2 id="the-rules">The rules<a class="to" href="#the-rules" aria-label="Link to this part">#</a></h2>
+<p>They were written down before the first run:</p>
+<ul>
+<li>Every scanner has its default settings. None may ask a server whether a key works. For trufflehog and kingfisher, that switches
+  off what they are best at.</li>
+<li>What counts is the line. All of them say in which line something is, but not all say where in the line.</li>
+<li>Lines that people marked as "hard to say" count neither way.</li>
+</ul>
+<p>The versions are betterleaks 2.0.3, detect-secrets 1.5.0, gitleaks 8.30.1, kingfisher 2.25.0, noseyparker 0.24.0, ripsecrets 0.1.11, secretlint
+13.1.0 with the recommended rules, and trufflehog 3.101.0. The data is from December 2026, and
+<a href="https://github.com/kamilrybacki/sito/blob/main/bench/sources.json"><code>bench/sources.json</code></a> says exactly which.</p>
+<p><strong>The author of a test is never neutral</strong>, so repeat it. Everything is in <a href="https://github.com/kamilrybacki/sito/blob/main/bench"><code>bench/</code></a>, and
+<a href="https://github.com/kamilrybacki/sito/blob/main/bench/results.json"><code>bench/results.json</code></a> has the raw numbers:</p>
+<figure class="code"><pre tabindex="0"><code>python3 bench/fetch.py /tmp/bench/data
+TOOLS=/tmp/bench/tools python3 bench/bench.py /tmp/bench/data /path/to/CredData
+python3 bench/tables.py
+</code></pre><button type="button">Copy</button></figure>
+<p><a href="measurements.html#repeat-it">Measurements</a> says how to get CredData. <code>bench/README.md</code> says where the other scanners have to be. It takes about two
+hours, most of it for detect-secrets.</p></article><nav class="turn" aria-label="Other pages"><a href="what-it-finds.html">Before: What it finds</a><a href="measurements.html">Next: Measurements</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/benchmark.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#real-projects">Real projects</a><a class="in" href="#together">Together</a><a href="#what-others-test-themselves-with">What others test themselves with</a><a href="#planted-secrets">Planted secrets</a><a href="#logs-and-what-an-agent-sees">Logs, and what an agent sees</a><a href="#ordinary-code">Ordinary code</a><a href="#the-rules">The rules</a></nav></div></div>
+<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

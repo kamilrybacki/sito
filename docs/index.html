@@ -21,7 +21,7 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav></div><style>
+<div class="wrap"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav></div><style>
 .intro{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px clamp(32px,6vw,96px);align-items:end;padding-block:clamp(14px,3vw,40px) clamp(28px,4vw,52px)}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;margin-top:22px}
 .go a{display:flex;align-items:center;min-height:48px}
@@ -118,29 +118,33 @@ worker-node-europe-west-12 used <span class="caught">[secret-daa6]</span> after 
 </section></div>
 
 <div class="wrap rule"><section class="row">
-<h2>Few false alarms</h2>
+<h2>Finds keys that nobody has a rule for</h2>
 <div class="text">
 <p>Is <code>7Hq2LxT7vRb0WmZ3nYcK</code> a key, or did a build tool make it up? The usual rule, a telling name and a random string behind it, finds most keys and raises many false alarms. Sito asks a neural network of 1,204 bytes that’s compiled into the program.</p>
-<p>These are lines from 97 real projects that the network wasn’t trained on, with 1,059 secrets and 8,931 other strings:</p>
-<figure class="drawing" style="margin-top:28px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 340" id="bars" role="img" aria-label="Secrets found and false alarms of each method. The same numbers are in the table.">
-<style>#bars{--i:#000;--s:#5d6265;--l:#e6e8e9;--w:#8b9195;--g:#c2922a;font:400 15px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}@media(prefers-color-scheme:dark){#bars{--i:#fff;--s:#a4a9ac;--l:#26292b;--w:#71777b;--g:#d9ab45}}#bars text{fill:var(--i)}#bars .h{fill:var(--s)}#bars .b{font-weight:650}</style>
-<text class="h" x="0" y="15">Secrets found</text><text class="h" x="236" y="15">False alarms</text>
-<text x="0" y="52">Telling name and entropy above 3</text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--w)" d="M0 62h122.3v8H0z"/><text x="158" y="71">83.8%</text><path fill="var(--w)" d="M236 62h26.8v8H236z"/><text x="274.8" y="71">417</text>
-<text x="0" y="102">Telling name and entropy above 4</text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--w)" d="M0 112h68.3v8H0z"/><text x="158" y="121">46.8%</text><path fill="var(--w)" d="M236 112h6.1v8H236z"/><text x="254.1" y="121">95</text>
-<text x="0" y="152">detect-secrets 1.5.0</text><path fill="var(--l)" d="M0 162h146v8H0z"/><path fill="var(--w)" d="M0 162h78.3v8H0z"/><text x="158" y="171">53.6%</text><path fill="var(--w)" d="M236 162h146.0v8H236z"/><text x="394.0" y="171">2,274</text>
-<text x="0" y="202">Sito without the network</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h29.9v8H0z"/><text x="158" y="221">20.5%</text><path fill="var(--w)" d="M236 212h1.5v8H236z"/><text x="249.5" y="221">5</text>
-<text class="b" x="0" y="252">sito scan</text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--g)" d="M0 262h122.8v8H0z"/><text class="b" x="158" y="271">84.1%</text><path fill="var(--i)" d="M236 262h9.9v8H236z"/><text class="b" x="257.9" y="271">154</text>
-<text class="b" x="0" y="302">The pipe and the hook</text><path fill="var(--l)" d="M0 312h146v8H0z"/><path fill="var(--g)" d="M0 312h131.8v8H0z"/><text class="b" x="158" y="321">90.3%</text><path fill="var(--i)" d="M236 312h14.9v8H236z"/><text class="b" x="262.9" y="321">232</text>
+<p>These are 98 real projects that the network wasn’t trained on, with 1,013 random keys and tokens in them, and what sito and eight other scanners make of them:</p>
+<figure class="drawing" style="margin-top:28px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" id="scanners" role="img" aria-label="Random secrets found and false alarms of each method. The same numbers are in the table.">
+<style>#scanners{--i:#000;--s:#5d6265;--l:#e6e8e9;--w:#8b9195;--g:#c2922a;font:400 15px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}@media(prefers-color-scheme:dark){#scanners{--i:#fff;--s:#a4a9ac;--l:#26292b;--w:#71777b;--g:#d9ab45}}#scanners text{fill:var(--i)}#scanners .h{fill:var(--s)}#scanners .b{font-weight:650}</style>
+<text class="h" x="0" y="15">Random secrets found</text><text class="h" x="236" y="15">False alarms</text>
+<text class="b" x="0" y="52">The pipe and the hook</text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--g)" d="M0 62h127.9v8H0z"/><text class="b" x="158" y="71">87.6%</text><path fill="var(--i)" d="M236 62h19.3v8H236z"/><text class="b" x="267.3" y="71">478</text>
+<text class="b" x="0" y="102">sito scan</text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--g)" d="M0 112h118.7v8H0z"/><text class="b" x="158" y="121">81.3%</text><path fill="var(--i)" d="M236 112h13.4v8H236z"/><text class="b" x="261.4" y="121">332</text>
+<text x="0" y="152">detect-secrets</text><path fill="var(--l)" d="M0 162h146v8H0z"/><path fill="var(--w)" d="M0 162h75.3v8H0z"/><text x="158" y="171">51.6%</text><path fill="var(--w)" d="M236 162h146.0v8H236z"/><text x="394.0" y="171">3,612</text>
+<text x="0" y="202">gitleaks</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h66.6v8H0z"/><text x="158" y="221">45.6%</text><path fill="var(--w)" d="M236 212h2.0v8H236z"/><text x="250.0" y="221">50</text>
+<text x="0" y="252">betterleaks</text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--w)" d="M0 262h63.5v8H0z"/><text x="158" y="271">43.5%</text><path fill="var(--w)" d="M236 262h11.4v8H236z"/><text x="259.4" y="271">282</text>
+<text x="0" y="302">ripsecrets</text><path fill="var(--l)" d="M0 312h146v8H0z"/><path fill="var(--w)" d="M0 312h58.3v8H0z"/><text x="158" y="321">39.9%</text><path fill="var(--w)" d="M236 312h2.5v8H236z"/><text x="250.5" y="321">62</text>
+<text x="0" y="352">noseyparker</text><path fill="var(--l)" d="M0 362h146v8H0z"/><path fill="var(--w)" d="M0 362h30.5v8H0z"/><text x="158" y="371">20.9%</text><path fill="var(--w)" d="M236 362h11.7v8H236z"/><text x="259.7" y="371">289</text>
+<text x="0" y="402">kingfisher</text><path fill="var(--l)" d="M0 412h146v8H0z"/><path fill="var(--w)" d="M0 412h8.0v8H0z"/><text x="158" y="421">5.5%</text><path fill="var(--w)" d="M236 412h1.5v8H236z"/><text x="249.5" y="421">34</text>
+<text x="0" y="452">trufflehog</text><path fill="var(--l)" d="M0 462h146v8H0z"/><path fill="var(--w)" d="M0 462h1.5v8H0z"/><text x="158" y="471">1.0%</text><path fill="var(--w)" d="M236 462h4.1v8H236z"/><text x="252.1" y="471">101</text>
+<text x="0" y="502">secretlint</text><path fill="var(--l)" d="M0 512h146v8H0z"/><path fill="var(--w)" d="M0 512h0.7v8H0z"/><text x="158" y="521">0.5%</text><path fill="var(--w)" d="M236 512h1.5v8H236z"/><text x="249.5" y="521">22</text>
 </svg>
 </figure>
-<p><a href="measurements.html">Measurements</a> has all the numbers and how to repeat them. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
+<p>For short passwords, others are better. <a href="benchmark.html">Compared with others</a> has all the results, also on logs, on what agents see and on ordinary code. <a href="how-it-works.html">How it works</a> explains what the network looks at.</p>
 </div>
 </section></div>
 
 <div class="wrap rule"><section class="row">
 <h2>What gets through</h2>
 <div class="text">
-<p>It misses about one in ten. Use it as a safety net and not as permission to put secrets into logs. These stay in the text:</p>
+<p>It misses about one in eight random keys. Use it as a safety net and not as permission to put secrets into logs. These stay in the text:</p>
 <ul class="holes">
 <li>A key with a name that says nothing, as in <code>value: 9fKq…</code></li>
 <li>A password such as <code>hunter2</code>, unless it’s in an address</li>

@@ -51,13 +51,14 @@ create and approve pull requests*. See [Learning on GitHub](learning.md#on-githu
 
 | Message | What to do |
 |---|---|
-| `… is from another version and isn't used. Run sito learn again.` | After an update, the learned weights may not fit any more. The labels still do, so `sito learn` makes new ones |
+| `… has no weights that this version can use. Run sito learn again.` | They are from another version, or [from before 1.2](learning.md#what-it-refuses-to-learn) and overlook real keys. The labels still fit, so `sito learn` makes new ones |
 | `it was written by another version of sito, delete it to start over` | The numbers that describe a string have changed, so old labels can't be used. Delete `.sito/labels.csv` |
 | `line 12 makes no sense` | Somebody has edited `.sito/labels.csv`. Correct the line or delete it |
 | `these weights can't be trusted: …` | The file makes sito miss things that it must not miss. Delete it, and find out where it comes from |
 | `this isn't a file with weights of sito` | `SITO_WEIGHTS` names something else |
 | `the file is cut off` | `.sito/weights.bin` is damaged. Take it from Git again, or delete it and run `sito learn` |
 | `there is nothing to learn from in these lines` | The string is too short, has no digit, or has a known format. See [what it can't learn](learning.md#what-it-cant-learn) |
+| `… of them can't be told from a random key` | These strings look like real keys, so sito [doesn't learn them](learning.md#what-it-refuses-to-learn). Keep the comments |
 | `The old weights stay: …` | Your lessons contradict each other or what sito knows. Look for a wrong line in `.sito/labels.csv` |
 | `SITO_JUDGE_URL needs SITO_JUDGE_MODEL, too` | Set both or none |
 | `the judge can't be reached: …` | The address is wrong, or the server isn't running. The rest is what `curl` says |

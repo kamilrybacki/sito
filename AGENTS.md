@@ -14,6 +14,11 @@ in [Working on sito](docs/pages/development.md).
 - **The numbers in the documentation were measured.** After a change of the network, of `src/piece.rs` or of `src/known.rs` run
   `./teach.sh CredData` and `python3 docs/source/measure.py target/release/sito`, and write down what they say, in `docs/pages/` and in
   the README. If you can't measure a number, leave it out.
+- **The comparison with other scanners is fair.** Its rules are in [Compared with others](docs/pages/benchmark.md#the-rules). After a change in what
+  sito finds, run [`bench/`](bench/README.md) again and publish what comes out, also where sito gets worse. If a result leads to a change in
+  sito, say so on that page and test it on data that nobody has looked at.
+- **Learning must not make sito blind.** `src/typical.rs` has the keys that no weights may overlook. To see what learning does to code that no
+  lesson is about, run `cargo run --release --features tune --bin teach -- lessons <folder with packages>`.
 - **`action/*.sh` has to work with Bash 3.2**, because macOS has nothing newer. Settings reach the scripts as variables and never as
   a part of the script, so no value can become a command.
 

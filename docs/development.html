@@ -21,7 +21,7 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html" aria-current="page">Working on sito</a></nav><div class="body"><main><article><h1 id="working-on-sito">Working on sito</h1>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html" aria-current="page">Working on sito</a></nav><div class="body"><main><article><h1 id="working-on-sito">Working on sito</h1>
 <p>You need a stable <a href="https://rustup.rs">Rust</a> and, for the documentation, Python.</p>
 <figure class="code"><pre tabindex="0"><code>git clone https://github.com/kamilrybacki/sito &amp;&amp; cd sito
 cargo test
@@ -65,6 +65,10 @@ cargo run -- scan examples
 <td>learning, and what new weights have to pass</td>
 </tr>
 <tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/src/typical.rs"><code>src/typical.rs</code></a></td>
+<td>random keys that no learned weights may overlook</td>
+</tr>
+<tr>
 <td><a href="https://github.com/kamilrybacki/sito/blob/main/src/judge.rs"><code>src/judge.rs</code></a></td>
 <td>what the language model gets to see</td>
 </tr>
@@ -79,6 +83,10 @@ cargo run -- scan examples
 <tr>
 <td><a href="https://github.com/kamilrybacki/sito/blob/main/.seams"><code>.seams/</code></a></td>
 <td>the labels, and the weights that follow from them</td>
+</tr>
+<tr>
+<td><a href="https://github.com/kamilrybacki/sito/blob/main/bench"><code>bench/</code></a></td>
+<td>the comparison with other scanners</td>
 </tr>
 <tr>
 <td><a href="https://github.com/kamilrybacki/sito/blob/main/docs"><code>docs/</code></a></td>

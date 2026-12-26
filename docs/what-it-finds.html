@@ -6,9 +6,9 @@
 <!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>What it finds: sito</title>
-<meta name="description" content="Measured on real projects, the pipe and the hook find about nine in ten secrets. Read what gets through before you rely on it.">
+<meta name="description" content="In real projects, the pipe and the hook find 88% of random keys and tokens, but only 11% of short passwords. Read what gets through before you rely on it.">
 <meta property="og:title" content="What it finds: sito">
-<meta property="og:description" content="Measured on real projects, the pipe and the hook find about nine in ten secrets. Read what gets through before you rely on it.">
+<meta property="og:description" content="In real projects, the pipe and the hook find 88% of random keys and tokens, but only 11% of short passwords. Read what gets through before you rely on it.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
@@ -21,9 +21,9 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html" aria-current="page">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="what-it-finds">What it finds</h1>
-<p><a href="measurements.html">Measured</a> on real projects, the pipe and the hook find about nine in ten secrets. Read <a href="#what-gets-through">what gets
-through</a> before you rely on it.</p>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html" aria-current="page">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="what-it-finds">What it finds</h1>
+<p>In <a href="benchmark.html">real projects</a>, the pipe and the hook find 88% of random keys and tokens, but only 11% of short passwords. Read
+<a href="#what-gets-through">what gets through</a> before you rely on it.</p>
 <h2 id="known-formats">Known formats<a class="to" href="#known-formats" aria-label="Link to this part">#</a></h2>
 <p>These are found by ordinary code, wherever they stand:</p>
 <div class="table"><table class="stack">
@@ -280,7 +280,7 @@ picture look at the <a href="measurements.html">measurements</a> on real project
 <li><strong>Passwords outside of addresses that are short or made of words.</strong> <code>hunter2</code> looks like any other word, and
   <code>correct-horse-battery-staple</code> like any other name.</li>
 <li><strong>Strings without a digit</strong>, or with nothing but digits, such as a PIN.</li>
-<li><strong>UUIDs</strong>, even though some services use them as keys.</li>
+<li><strong>UUIDs</strong>, even though some services use them as keys, and identifiers such as <code>customer_3481935</code>.</li>
 <li><strong>Bare hexadecimal strings.</strong> Without a name, a key can't be told from a commit.</li>
 <li><strong>Secrets inside of something else</strong>: an image, an archive, a text in Base64.</li>
 <li><strong>A secret on two lines</strong>, unless it's a private key.</li>
@@ -296,7 +296,7 @@ api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff
 <span class="out">password: correct-horse-battery-staple</span>
 <span class="out">api_key: 6f9619ff-8b86-d011-b42d-00c04fc964ff</span>
 </code></pre><button type="button">Copy</button></figure>
-<p>Use it as a safety net and not as permission to put secrets into logs.</p></article><nav class="turn" aria-label="Other pages"><a href="how-it-works.html">Before: How it works</a><a href="measurements.html">Next: Measurements</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/what-it-finds.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#known-formats">Known formats</a><a href="#everything-else">Everything else</a><a href="#what-gets-through">What gets through</a></nav></div></div>
+<p>Use it as a safety net and not as permission to put secrets into logs.</p></article><nav class="turn" aria-label="Other pages"><a href="how-it-works.html">Before: How it works</a><a href="benchmark.html">Next: Compared with others</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/what-it-finds.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#known-formats">Known formats</a><a href="#everything-else">Everything else</a><a href="#what-gets-through">What gets through</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

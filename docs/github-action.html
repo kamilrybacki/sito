@@ -21,7 +21,7 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html" aria-current="page">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="github-action">GitHub Action</h1>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html" aria-current="page">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="github-action">GitHub Action</h1>
 <p>Put this into <code>.github/workflows/sito.yml</code>:</p>
 <figure class="code"><figcaption>sito.yml</figcaption><pre tabindex="0"><code>name: secrets
 on: [push, pull_request]
@@ -139,8 +139,9 @@ jobs:
 <p>In a pull request, it uses what the other branch has learned, not what the pull request brings. So nobody can teach it to overlook
 their own change.</p>
 <h2 id="which-version-you-get">Which version you get<a class="to" href="#which-version-you-get" aria-label="Link to this part">#</a></h2>
-<p><code>v1</code> always points to the newest version 1. For a fixed one, use a tag such as <code>v1.1.1</code>, or a commit:</p>
-<figure class="code"><pre tabindex="0"><code>- uses: kamilrybacki/sito@ca4d1d3eea77624062a098938d090909a08811c7 <span class="c"># v1.1.1</span>
+<p><code>v1</code> always points to the newest version 1. For a fixed one, use a tag such as <code>v1.2.0</code>, or the commit that belongs to it. The
+<a href="https://github.com/kamilrybacki/sito/releases">releases</a> show it next to the tag:</p>
+<figure class="code"><pre tabindex="0"><code>- uses: kamilrybacki/sito@&lt;commit&gt; <span class="c"># v1.2.0</span>
 </code></pre><button type="button">Copy</button></figure>
 <p>The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no
 finished program, it compiles one, which takes about half a minute and needs Cargo.</p>

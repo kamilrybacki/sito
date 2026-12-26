@@ -20,7 +20,7 @@ jobs:
       - run: shellcheck -x action/run.sh action/learn.sh
       # The weights follow from the labels, pass every case and keep every law.
       - run: cargo kintsugi check
-      - run: python3 docs/source/measure.py target/debug/sito --check
+      - run: python3 docs/source/measure.py target/debug/sito --check && python3 bench/tables.py --check
 
   # The website is what comes out of docs/source, and the sieve on it says the same as sito.
   website:
@@ -111,6 +111,7 @@ jobs:
           skip: |
             README.md
             .github/workflows
+            bench
             docs
             src
             tests

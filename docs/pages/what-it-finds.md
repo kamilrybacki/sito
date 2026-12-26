@@ -1,7 +1,7 @@
 # What it finds
 
-[Measured](measurements.md) on real projects, the pipe and the hook find about nine in ten secrets. Read [what gets
-through](#what-gets-through) before you rely on it.
+In [real projects](benchmark.md), the pipe and the hook find 88% of random keys and tokens, but only 11% of short passwords. Read
+[what gets through](#what-gets-through) before you rely on it.
 
 ## Known formats
 
@@ -88,7 +88,7 @@ picture look at the [measurements](measurements.md) on real projects.
 - **Passwords outside of addresses that are short or made of words.** `hunter2` looks like any other word, and
   `correct-horse-battery-staple` like any other name.
 - **Strings without a digit**, or with nothing but digits, such as a PIN.
-- **UUIDs**, even though some services use them as keys.
+- **UUIDs**, even though some services use them as keys, and identifiers such as `customer_3481935`.
 - **Bare hexadecimal strings.** Without a name, a key can't be told from a commit.
 - **Secrets inside of something else**: an image, an archive, a text in Base64.
 - **A secret on two lines**, unless it's a private key.

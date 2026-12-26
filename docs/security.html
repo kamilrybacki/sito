@@ -21,7 +21,7 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="measurements.html">Measurements</a><a href="security.html" aria-current="page">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="security">Security</h1>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html" aria-current="page">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="security">Security</h1>
 <p>What sito protects you from, what it doesn't, and what it does with your data.</p>
 <h2 id="what-leaves-your-machine">What leaves your machine<a class="to" href="#what-leaves-your-machine" aria-label="Link to this part">#</a></h2>
 <p>Nothing, with one exception that you have to turn on yourself. Sito has no network code. If you set <code>SITO_JUDGE_URL</code>,
@@ -41,7 +41,7 @@ calculate the names of all of them and see which ones fit. If a weak password wa
 <h2 id="what-it-doesnt-protect-you-from">What it doesn't protect you from<a class="to" href="#what-it-doesnt-protect-you-from" aria-label="Link to this part">#</a></h2>
 <p>Sito prevents accidents. It's no lock:</p>
 <ul>
-<li>It <a href="what-it-finds.html#what-gets-through">misses about one in ten</a> secrets.</li>
+<li>It misses about one in eight random keys and <a href="what-it-finds.html#what-gets-through">most short passwords</a>.</li>
 <li>Somebody who wants to get a secret past it can encode it.</li>
 <li>An <a href="agents.html#its-no-lock">agent</a> can use a secret without printing it.</li>
 <li>A secret that was pushed stays in the history. Replace it where it comes from.</li>
@@ -53,8 +53,9 @@ anything, put them into a repository as <code>.sito/weights.bin</code>, and wait
 <li>The pipe and the hook only use weights that you name in <code>SITO_WEIGHTS</code>.</li>
 <li><code>sito scan</code> does use <code>.sito/weights.bin</code> in the current folder. You run it to check that folder, and its owner can also write
   <code>sito:allow</code>. To use only the weights in the program, set <code>SITO_WEIGHTS</code> to an empty value: <code>SITO_WEIGHTS= sito scan</code>.</li>
-<li>Every time weights are read from a file, they have to pass all of sito's own cases and keep
-  <a href="how-it-works.html#two-rules-that-always-hold">both rules</a>. A network that finds nothing doesn't get through.</li>
+<li>Every time weights are read from a file, they have to pass all of sito's own cases, keep
+  <a href="how-it-works.html#two-rules-that-always-hold">both rules</a> and find 2,400 typical keys about as well as the weights in the program. A
+  network that finds nothing, or that is blind for one common shape, doesn't get through.</li>
 </ul>
 <h2 id="pull-requests-from-strangers">Pull requests from strangers<a class="to" href="#pull-requests-from-strangers" aria-label="Link to this part">#</a></h2>
 <p>Whoever opens a pull request can change any file in it. The action takes that into account:</p>

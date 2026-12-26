@@ -21,8 +21,9 @@
 ## Understand it
 
 - [How it works](https://kamilrybacki.github.io/sito/pages/how-it-works.md): Text goes through three steps. Two are ordinary code. The third is a neural network, small enough to be compiled into the program.
-- [What it finds](https://kamilrybacki.github.io/sito/pages/what-it-finds.md): Measured on real projects, the pipe and the hook find about nine in ten secrets. Read what gets through before you rely on it.
-- [Measurements](https://kamilrybacki.github.io/sito/pages/measurements.md): All numbers here were measured, most of them on projects that sito hadn't seen before. You can repeat them.
+- [What it finds](https://kamilrybacki.github.io/sito/pages/what-it-finds.md): In real projects, the pipe and the hook find 88% of random keys and tokens, but only 11% of short passwords. Read what gets through before you rely on it.
+- [Compared with others](https://kamilrybacki.github.io/sito/pages/benchmark.md): Sito and eight other scanners on public data that anybody can download. In short
+- [Measurements](https://kamilrybacki.github.io/sito/pages/measurements.md): All numbers here were measured, most of them on projects that sito hadn't seen before. You can repeat them. Compared with others has the results next to those of eight other scanners.
 - [Security](https://kamilrybacki.github.io/sito/pages/security.md): What sito protects you from, what it doesn't, and what it does with your data.
 
 ## Look it up
