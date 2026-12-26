@@ -1,0 +1,582 @@
+{
+ "leaky": {
+  "lines": 96,
+  "files": 44,
+  "scanners": {
+   "sito scan": {
+    "found": 27,
+    "files": 17,
+    "alarms": 0
+   },
+   "sito, careful": {
+    "found": 31,
+    "files": 18,
+    "alarms": 0
+   },
+   "gitleaks": {
+    "found": 21,
+    "files": 13,
+    "alarms": 0
+   },
+   "betterleaks": {
+    "found": 40,
+    "files": 23,
+    "alarms": 0
+   },
+   "trufflehog": {
+    "found": 10,
+    "files": 8,
+    "alarms": 0
+   },
+   "noseyparker": {
+    "found": 28,
+    "files": 19,
+    "alarms": 0
+   },
+   "kingfisher": {
+    "found": 4,
+    "files": 4,
+    "alarms": 0
+   },
+   "detect-secrets": {
+    "found": 37,
+    "files": 23,
+    "alarms": 1
+   },
+   "secretlint": {
+    "found": 5,
+    "files": 5,
+    "alarms": 0
+   },
+   "ripsecrets": {
+    "found": 4,
+    "files": 4,
+    "alarms": 0
+   }
+  }
+ },
+ "tests": {
+  "examples": {
+   "gitleaks": [
+    90,
+    290
+   ],
+   "noseyparker": [
+    429,
+    122
+   ],
+   "kingfisher": [
+    261,
+    352
+   ],
+   "trufflehog": [
+    228,
+    2
+   ]
+  },
+  "scanners": {
+   "sito scan": {
+    "gitleaks": [
+     47,
+     47
+    ],
+    "noseyparker": [
+     225,
+     14
+    ],
+    "kingfisher": [
+     179,
+     145
+    ],
+    "trufflehog": [
+     197,
+     1
+    ]
+   },
+   "sito, careful": {
+    "gitleaks": [
+     54,
+     57
+    ],
+    "noseyparker": [
+     243,
+     23
+    ],
+    "kingfisher": [
+     184,
+     166
+    ],
+    "trufflehog": [
+     197,
+     1
+    ]
+   },
+   "gitleaks": {
+    "gitleaks": [
+     85,
+     9
+    ],
+    "noseyparker": [
+     196,
+     13
+    ],
+    "kingfisher": [
+     156,
+     102
+    ],
+    "trufflehog": [
+     185,
+     0
+    ]
+   },
+   "betterleaks": {
+    "gitleaks": [
+     72,
+     11
+    ],
+    "noseyparker": [
+     262,
+     29
+    ],
+    "kingfisher": [
+     169,
+     104
+    ],
+    "trufflehog": [
+     189,
+     0
+    ]
+   },
+   "trufflehog": {
+    "gitleaks": [
+     35,
+     21
+    ],
+    "noseyparker": [
+     112,
+     10
+    ],
+    "kingfisher": [
+     26,
+     13
+    ],
+    "trufflehog": [
+     210,
+     0
+    ]
+   },
+   "noseyparker": {
+    "gitleaks": [
+     26,
+     42
+    ],
+    "noseyparker": [
+     363,
+     15
+    ],
+    "kingfisher": [
+     118,
+     82
+    ],
+    "trufflehog": [
+     87,
+     0
+    ]
+   },
+   "kingfisher": {
+    "gitleaks": [
+     68,
+     3
+    ],
+    "noseyparker": [
+     151,
+     1
+    ],
+    "kingfisher": [
+     216,
+     26
+    ],
+    "trufflehog": [
+     26,
+     0
+    ]
+   },
+   "detect-secrets": {
+    "gitleaks": [
+     31,
+     53
+    ],
+    "noseyparker": [
+     191,
+     26
+    ],
+    "kingfisher": [
+     131,
+     116
+    ],
+    "trufflehog": [
+     175,
+     0
+    ]
+   },
+   "secretlint": {
+    "gitleaks": [
+     22,
+     25
+    ],
+    "noseyparker": [
+     67,
+     1
+    ],
+    "kingfisher": [
+     0,
+     0
+    ],
+    "trufflehog": [
+     5,
+     0
+    ]
+   },
+   "ripsecrets": {
+    "gitleaks": [
+     24,
+     39
+    ],
+    "noseyparker": [
+     117,
+     5
+    ],
+    "kingfisher": [
+     133,
+     74
+    ],
+    "trufflehog": [
+     110,
+     0
+    ]
+   }
+  }
+ },
+ "logs": {
+  "lines": {
+   "logs": 31987,
+   "shop": 14285,
+   "telecom": 18297,
+   "terminal": 5929
+  },
+  "scanners": {
+   "sito scan": {
+    "shop": 12,
+    "terminal": 3,
+    "logs": 6
+   },
+   "sito, careful": {
+    "shop": 196,
+    "logs": 25,
+    "terminal": 6
+   },
+   "gitleaks": {},
+   "betterleaks": {},
+   "trufflehog": {},
+   "noseyparker": {},
+   "kingfisher": {},
+   "detect-secrets": {
+    "terminal": 3,
+    "logs": 1
+   },
+   "secretlint": {},
+   "ripsecrets": {}
+  }
+ },
+ "creddata": {
+  "secrets": {
+   "short or words": 1116,
+   "random": 1013,
+   "private key": 127,
+   "UUID": 739
+  },
+  "projects": 98,
+  "scanners": {
+   "sito scan": {
+    "found": {
+     "random": 824,
+     "private key": 119,
+     "short or words": 124,
+     "UUID": 8
+    },
+    "alarms": 332,
+    "seconds": 1.4
+   },
+   "sito, careful": {
+    "found": {
+     "random": 887,
+     "private key": 123,
+     "short or words": 126,
+     "UUID": 10
+    },
+    "alarms": 478,
+    "seconds": 1.4
+   },
+   "gitleaks": {
+    "found": {
+     "random": 462,
+     "private key": 119,
+     "short or words": 16,
+     "UUID": 14
+    },
+    "alarms": 50,
+    "seconds": 5.3
+   },
+   "betterleaks": {
+    "found": {
+     "random": 441,
+     "short or words": 477,
+     "private key": 119,
+     "UUID": 17
+    },
+    "alarms": 282,
+    "seconds": 1.8
+   },
+   "trufflehog": {
+    "found": {
+     "random": 10,
+     "private key": 15,
+     "short or words": 22,
+     "UUID": 1
+    },
+    "alarms": 101,
+    "seconds": 5.5
+   },
+   "noseyparker": {
+    "found": {
+     "random": 212,
+     "short or words": 469,
+     "private key": 115
+    },
+    "alarms": 289,
+    "seconds": 1.2
+   },
+   "kingfisher": {
+    "found": {
+     "private key": 78,
+     "random": 56,
+     "short or words": 44,
+     "UUID": 3
+    },
+    "alarms": 34,
+    "seconds": 1.2
+   },
+   "detect-secrets": {
+    "found": {
+     "random": 523,
+     "private key": 82,
+     "short or words": 655,
+     "UUID": 30
+    },
+    "alarms": 3612,
+    "seconds": 149.5
+   },
+   "secretlint": {
+    "found": {
+     "private key": 96,
+     "short or words": 42,
+     "random": 5
+    },
+    "alarms": 22,
+    "seconds": 5.8
+   },
+   "ripsecrets": {
+    "found": {
+     "random": 404,
+     "private key": 122,
+     "short or words": 49,
+     "UUID": 1
+    },
+    "alarms": 62,
+    "seconds": 14.0
+   }
+  },
+  "together": {
+   "gitleaks": 1122,
+   "betterleaks": 1544,
+   "trufflehog": 1073,
+   "noseyparker": 1533,
+   "kingfisher": 1077,
+   "detect-secrets": 1724,
+   "secretlint": 1068,
+   "ripsecrets": 1120
+  },
+  "only sito": 193
+ },
+ "npm": {
+  "bytes": 60207118,
+  "lines": 1349625,
+  "packages": 200,
+  "scanners": {
+   "sito scan": {
+    "alarms": 32,
+    "packages": 9,
+    "seconds": 1.3
+   },
+   "sito, careful": {
+    "alarms": 60,
+    "packages": 13,
+    "seconds": 1.2
+   },
+   "gitleaks": {
+    "alarms": 10,
+    "packages": 6,
+    "seconds": 4.0
+   },
+   "betterleaks": {
+    "alarms": 37,
+    "packages": 5,
+    "seconds": 0.8
+   },
+   "trufflehog": {
+    "alarms": 14,
+    "packages": 5,
+    "seconds": 5.3
+   },
+   "noseyparker": {
+    "alarms": 25,
+    "packages": 1,
+    "seconds": 1.0
+   },
+   "kingfisher": {
+    "alarms": 1,
+    "packages": 1,
+    "seconds": 1.2
+   },
+   "detect-secrets": {
+    "alarms": 136,
+    "packages": 20,
+    "seconds": 154.2
+   },
+   "secretlint": {
+    "alarms": 5,
+    "packages": 3,
+    "seconds": 10.5
+   },
+   "ripsecrets": {
+    "alarms": 18,
+    "packages": 9,
+    "seconds": 14.2
+   }
+  }
+ },
+ "projects": {
+  "bytes": 312592888,
+  "lines": 8448107,
+  "packages": 25,
+  "scanners": {
+   "sito scan": {
+    "alarms": 1148,
+    "packages": 21,
+    "seconds": 5.9
+   },
+   "sito, careful": {
+    "alarms": 1688,
+    "packages": 22,
+    "seconds": 6.0
+   },
+   "gitleaks": {
+    "alarms": 206,
+    "packages": 16,
+    "seconds": 19.4
+   },
+   "betterleaks": {
+    "alarms": 1793,
+    "packages": 22,
+    "seconds": 3.3
+   },
+   "trufflehog": {
+    "alarms": 262,
+    "packages": 17,
+    "seconds": 19.1
+   },
+   "noseyparker": {
+    "alarms": 1140,
+    "packages": 18,
+    "seconds": 2.0
+   },
+   "kingfisher": {
+    "alarms": 128,
+    "packages": 12,
+    "seconds": 2.3
+   },
+   "detect-secrets": {
+    "alarms": 6020,
+    "packages": 24,
+    "seconds": 754.8
+   },
+   "secretlint": {
+    "alarms": 167,
+    "packages": 12,
+    "seconds": 88.2
+   },
+   "ripsecrets": {
+    "alarms": 248,
+    "packages": 17,
+    "seconds": 76.4
+   }
+  }
+ },
+ "pypi": {
+  "bytes": 936086758,
+  "lines": 23586550,
+  "packages": 200,
+  "scanners": {
+   "sito scan": {
+    "alarms": 8977,
+    "packages": 87,
+    "seconds": 19.2
+   },
+   "sito, careful": {
+    "alarms": 12864,
+    "packages": 100,
+    "seconds": 19.0
+   },
+   "gitleaks": {
+    "alarms": 1516,
+    "packages": 49,
+    "seconds": 45.4
+   },
+   "betterleaks": {
+    "alarms": 2359,
+    "packages": 70,
+    "seconds": 7.0
+   },
+   "trufflehog": {
+    "alarms": 633,
+    "packages": 50,
+    "seconds": 42.2
+   },
+   "noseyparker": {
+    "alarms": 1018,
+    "packages": 53,
+    "seconds": 3.5
+   },
+   "kingfisher": {
+    "alarms": 317,
+    "packages": 38,
+    "seconds": 4.6
+   },
+   "detect-secrets": {
+    "alarms": 24973,
+    "packages": 104,
+    "seconds": 2852.2
+   },
+   "secretlint": {
+    "alarms": 346,
+    "packages": 36,
+    "seconds": 148.1
+   },
+   "ripsecrets": {
+    "alarms": 1400,
+    "packages": 55,
+    "seconds": 229.5
+   }
+  }
+ }
+}

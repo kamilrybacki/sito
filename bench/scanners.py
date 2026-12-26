@@ -41,15 +41,23 @@ def careful(folder):
     return sito(folder, "--careful")
 
 
-def leaks(program):
-    def scan(folder):
-        with tempfile.TemporaryDirectory() as other:
-            report = os.path.join(other, "report.json")
-            run([str(TOOLS / program / program), "dir", ".", "--no-banner", "--report-format", "json", "--report-path", report,
-                 "--exit-code", "0"], folder)
-            rows = json.loads(Path(report).read_text() or "[]") or []
-        return [(inside(folder, row["File"]), row["StartLine"], max(row["StartLine"], row["EndLine"])) for row in rows]
-    return scan
+def gitleaks(folder):
+    with tempfile.TemporaryDirectory() as other:
+        report = os.path.join(other, "report.json")
+        run([str(TOOLS / "gitleaks/gitleaks"), "dir", ".", "--no-banner", "--report-format", "json", "--report-path", report,
+             "--exit-code", "0"], folder)
+        rows = json.loads(Path(report).read_text() or "[]") or []
+    return [(inside(folder, row["File"]), row["StartLine"], max(row["StartLine"], row["EndLine"])) for row in rows]
+
+
+def betterleaks(folder):
+    with tempfile.TemporaryDirectory() as other:
+        report = os.path.join(other, "report.json")
+        run([str(TOOLS / "betterleaks/betterleaks"), "filesystem", ".", "--silent", "--output", report], folder, (0, 1))
+        rows = json.loads(Path(report).read_text())["findings"] or []
+    # A whole file, such as a store for keys, has no line.
+    places = [row["location"] for row in rows]
+    return [(inside(folder, place["path"]), place.get("start_line", 1), place.get("end_line", 1)) for place in places]
 
 
 def trufflehog(folder):
@@ -68,7 +76,7 @@ def noseyparker(folder):
     program = str(TOOLS / "noseyparker/bin/noseyparker")
     with tempfile.TemporaryDirectory() as other:
         store = os.path.join(other, "store")
-        run([program, "scan", "--datastore", store, "--no-gitignore", "--git-history", "none", "."], folder)
+        run([program, "scan", "--datastore", store, "--git-history", "none", "."], folder)
         rows = json.loads(run([program, "report", "--datastore", store, "--format", "json", "--max-matches", "-1"], folder))
     found = []
     for row in rows:
@@ -83,7 +91,7 @@ def noseyparker(folder):
 def kingfisher(folder):
     with tempfile.TemporaryDirectory() as other:
         report = os.path.join(other, "report.json")
-        run([str(TOOLS / "kingfisher/kingfisher"), "scan", ".", "--no-validate", "--format", "json", "--output", report,
+        run([str(TOOLS / "kingfisher/kingfisher"), "scan", ".", "--no-validate", "--no-dedup", "--format", "json", "--output", report,
              "--git-history", "none", "--no-update-check"], folder, (0, 200, 205))
         text = Path(report).read_text()
     found = []
@@ -94,8 +102,18 @@ def kingfisher(folder):
 
 
 def detect_secrets(folder):
-    out = json.loads(run([str(TOOLS / "ds/bin/detect-secrets"), "scan", "--all-files", "--no-verify", "."], folder))
-    return [(inside(folder, name), row["line_number"], row["line_number"]) for name, rows in out["results"].items() for row in rows]
+    """It stops with an error at some files and hangs at others, so each project gets a run of its own, and at most ten minutes.
+    Without a result, one counts as clean."""
+    found, parts = [], [path for path in sorted(Path(folder).iterdir()) if path.is_dir()]
+    for part in parts if len(parts) >= 100 else [Path(folder)]:
+        try:
+            out = json.loads(run([str(TOOLS / "ds/bin/detect-secrets"), "scan", "--all-files", "--no-verify", "."], part, timeout=600))
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            print(f" (failed at {part.name}: {str(error).splitlines()[-1][:80]})", end="", flush=True)
+            continue
+        found += [(inside(folder, os.path.join(part, name)), row["line_number"], row["line_number"])
+                  for name, rows in out["results"].items() for row in rows]
+    return found
 
 
 def secretlint(folder):
@@ -106,8 +124,7 @@ def secretlint(folder):
     for start in range(0, len(files), 500):
         # Special letters in names are patterns for it.
         names = [re.sub(r"([\[\]{}()*!?])", r"\\\1", name) for name in files[start:start + 500]]
-        out = run([str(TOOLS / "sl/node_modules/.bin/secretlint"), "--secretlintrc", str(settings), "--format", "json", "--no-gitignore",
-                   "--secretlintignore", "/dev/null", *names], folder, None)
+        out = run([str(TOOLS / "sl/node_modules/.bin/secretlint"), "--secretlintrc", str(settings), "--format", "json", *names], folder, None)
         try:
             rows = json.loads(out)
         except json.JSONDecodeError:
@@ -131,8 +148,8 @@ def ripsecrets(folder):
 SCANNERS = {
     "sito scan": sito,
     "sito, careful": careful,
-    "gitleaks": leaks("gitleaks"),
-    "betterleaks": leaks("betterleaks"),
+    "gitleaks": gitleaks,
+    "betterleaks": betterleaks,
     "trufflehog": trufflehog,
     "noseyparker": noseyparker,
     "kingfisher": kingfisher,

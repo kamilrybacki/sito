@@ -1,0 +1,172 @@
+# Compared with others
+
+Sito and eight other scanners on public data that anybody can download. In short:
+
+- **For random keys and tokens, it finds the most by far:** 81% in real projects, and 88% as the pipe. The next best finds 52%, with eleven
+  times as many false alarms.
+- **For short passwords and words, others are better.** Sito finds 11% of them, detect-secrets 59%.
+- **It raises more alarms than the strictest ones.** Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
+  sito has 332. In ordinary code, too, sito is louder than most.
+- **Two find more than one.** Next to betterleaks, sito raises what is found from 46% to 68%.
+- **In logs and in what an agent sees, it rarely gets in the way.** Most of the others never do.
+
+![The pipe finds 87.6 percent of random secrets with 478 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
+
+## Real projects
+
+[CredData](https://github.com/Samsung/CredData) has files from real projects in which people have marked the secrets. These are the 98 projects that
+sito's network hasn't learned from. The number behind each kind says how many there are:
+
+| Scanner | random strings (1,013) | private keys (127) | short ones and words (1,116) | UUIDs (739) | false alarms |
+|---|---|---|---|---|---|
+| `sito scan` | 81.3% | 93.7% | 11.1% | 1.1% | 332 |
+| sito, the pipe and the hook | 87.6% | 96.9% | 11.3% | 1.4% | 478 |
+| betterleaks | 43.5% | 93.7% | 42.7% | 2.3% | 282 |
+| detect-secrets | 51.6% | 64.6% | 58.7% | 4.1% | 3,612 |
+| gitleaks | 45.6% | 93.7% | 1.4% | 1.9% | 50 |
+| kingfisher | 5.5% | 61.4% | 3.9% | 0.4% | 34 |
+| noseyparker | 20.9% | 90.6% | 42.0% | 0.0% | 289 |
+| ripsecrets | 39.9% | 96.1% | 4.4% | 0.1% | 62 |
+| secretlint | 0.5% | 75.6% | 3.8% | 0.0% | 22 |
+| trufflehog | 1.0% | 11.8% | 2.0% | 0.1% | 101 |
+
+- *Random strings* have at least 16 characters, among them a letter and a digit. This is what sito is made for.
+- *Short ones and words* are mostly passwords such as `admin123`.
+- CredData counts many UUIDs as secrets. Hardly any scanner agrees.
+- A false alarm is a line that people have marked as harmless, or not at all.
+- Before CredData was published, its secrets were replaced by random ones. That's hard on scanners that look for exact formats or check
+  sums, above all trufflehog and kingfisher. Don't read their numbers here as a verdict.
+
+### Together
+
+They miss different things. 193 of the 1,013 random strings are found by `sito scan` alone, by none of the other eight. The others
+find passwords that sito overlooks. So it's worth running two of them:
+
+| Scanner | alone, of 2,256 secrets without UUIDs | together with `sito scan` |
+|---|---|---|
+| betterleaks | 46.0% | 68.4% |
+| detect-secrets | 55.9% | 76.4% |
+| gitleaks | 26.5% | 49.7% |
+| kingfisher | 7.9% | 47.7% |
+| noseyparker | 35.3% | 68.0% |
+| ripsecrets | 25.5% | 49.6% |
+| secretlint | 6.3% | 47.3% |
+| trufflehog | 2.1% | 47.6% |
+
+## What others test themselves with
+
+Four of the scanners have lists in their tests of what they have to find and what they must not. Each of them says what its authors think
+matters. This is how much every scanner finds in the lists of the others:
+
+| Scanner | of gitleaks (90) | of noseyparker (429) | of kingfisher (261) | of trufflehog (228) | all of others | harmless texts of others |
+|---|---|---|---|---|---|---|
+| `sito scan` | 52.2% | 52.4% | 68.6% | 86.4% | 64.3% | 27.0% |
+| sito, the pipe and the hook | 60.0% | 56.6% | 70.5% | 86.4% | 67.3% | 32.2% |
+| betterleaks | 80.0% | 61.1% | 64.8% | 82.9% | 68.7% | 18.8% |
+| detect-secrets | 34.4% | 44.5% | 50.2% | 76.8% | 52.4% | 25.5% |
+| gitleaks | own: 94.4% | 45.7% | 59.8% | 81.1% | 58.5% | 24.2% |
+| kingfisher | 75.6% | 35.2% | own: 82.8% | 11.4% | 32.8% | 1.0% |
+| noseyparker | 28.9% | own: 84.6% | 45.2% | 38.2% | 39.9% | 19.3% |
+| ripsecrets | 26.7% | 27.3% | 51.0% | 48.2% | 38.1% | 15.4% |
+| secretlint | 24.4% | 15.6% | 0.0% | 2.2% | 9.3% | 3.4% |
+| trufflehog | 38.9% | 26.1% | 10.0% | own: 92.1% | 22.2% | 5.8% |
+
+Sito has 56 known beginnings of keys, others have rules for hundreds of services. Still, it finds about as much here as the best,
+because it doesn't have to know a service to recognize a key.
+
+It also reports more of the *harmless* texts. Part of that is a matter of definition. Many of them are random strings that only aren't a key of one
+service, for example because a check sum is wrong. Betterleaks comes from gitleaks, and kingfisher has rules of betterleaks, so these lists
+aren't quite foreign to them.
+
+## Planted secrets
+
+[leaky-repo](https://github.com/Plazmaz/leaky-repo) has configuration files with made-up secrets, many of them short passwords:
+
+| Scanner | lines with a risk (96) | files |
+|---|---|---|
+| `sito scan` | 27 | 17 |
+| sito, the pipe and the hook | 31 | 18 |
+| betterleaks | 40 | 23 |
+| detect-secrets | 37 | 23 |
+| gitleaks | 21 | 13 |
+| kingfisher | 4 | 4 |
+| noseyparker | 28 | 19 |
+| ripsecrets | 4 | 4 |
+| secretlint | 5 | 5 |
+| trufflehog | 10 | 8 |
+
+This is where sito's limit shows. If you have many files like these, let one of the others [run next to it](#together).
+
+## Logs, and what an agent sees
+
+Here is hardly a secret, so whatever is reported is in the way. The number behind each kind says how many lines there are. The logs are from
+[Loghub](https://github.com/logpai/loghub), the answers of tools from [SWE-agent](https://github.com/SWE-agent/SWE-agent),
+[tau2-bench](https://github.com/sierra-research/tau2-bench) and [tau-bench](https://github.com/sierra-research/tau-bench):
+
+| Scanner | logs of 16 systems (31,987) | a terminal (5,929) | a telecom company (18,297) | a shop and flights (14,285) |
+|---|---|---|---|---|
+| `sito scan` | 6 | 3 | 0 | 12 |
+| sito, the pipe and the hook | 25 | 6 | 0 | 196 |
+| betterleaks | 0 | 0 | 0 | 0 |
+| detect-secrets | 1 | 3 | 0 | 0 |
+| gitleaks | 0 | 0 | 0 | 0 |
+| kingfisher | 0 | 0 | 0 | 0 |
+| noseyparker | 0 | 0 | 0 | 0 |
+| ripsecrets | 0 | 0 | 0 | 0 |
+| secretlint | 0 | 0 | 0 | 0 |
+| trufflehog | 0 | 0 | 0 | 0 |
+
+The other scanners aren't made to take secrets out of a stream. They can afford to be silent.
+
+**This test has changed sito.** In the first run, the pipe took 1,353 strings out of the answers from the shop. Nearly all of them were
+identifiers such as `gift_card_3481935`, which an agent needs. Version 1.2 has a rule for them. The answers of the telecom company and of the
+terminal were added after that, to see whether it's also right elsewhere. On CredData the rule changed nothing.
+
+## Ordinary code
+
+Well-known projects in many languages, and the most downloaded packages of PyPI and npm. Nobody has marked anything here. What is
+reported are mostly made-up keys in tests, so fewer isn't always better:
+
+| Scanner | with an alarm, of 25 projects | with an alarm, of 200 PyPI packages | with an alarm, of 200 npm packages | alarms per million lines | MB per second |
+|---|---|---|---|---|---|
+| `sito scan` | 21 | 87 | 9 | 304 | 50 |
+| sito, the pipe and the hook | 22 | 100 | 13 | 438 | 50 |
+| betterleaks | 22 | 70 | 5 | 125 | 118 |
+| detect-secrets | 24 | 104 | 20 | 932 | 0.3 |
+| gitleaks | 16 | 49 | 6 | 52 | 19 |
+| kingfisher | 12 | 38 | 1 | 13 | 162 |
+| noseyparker | 18 | 53 | 1 | 65 | 201 |
+| ripsecrets | 17 | 55 | 9 | 50 | 4.1 |
+| secretlint | 12 | 36 | 3 | 16 | 5.3 |
+| trufflehog | 17 | 50 | 5 | 27 | 20 |
+
+Here, sito is among the loudest. It reports something in about as many projects as betterleaks and in more of the packages. For
+each million lines, it has more than twice as many alarms. A few packages with tests for cryptography, such as grpcio and pynacl, make up most
+of them. In a repository that has many such files, leave them out with `--skip`, or look only at [what's new](scan.md#only-whats-new).
+
+Detect-secrets has no result for two of the packages: at aiohttp it stops with an error, and at pytest it was still busy after seven minutes.
+
+## The rules
+
+They were written down before the first run:
+
+- Every scanner has its default settings. None may ask a server whether a key works. For trufflehog and kingfisher, that switches
+  off what they are best at.
+- What counts is the line. All of them say in which line something is, but not all say where in the line.
+- Lines that people marked as "hard to say" count neither way.
+
+The versions are betterleaks 2.0.3, detect-secrets 1.5.0, gitleaks 8.30.1, kingfisher 2.25.0, noseyparker 0.24.0, ripsecrets 0.1.11, secretlint
+13.1.0 with the recommended rules, and trufflehog 3.101.0. The data is from December 2026, and
+[`bench/sources.json`](../../bench/sources.json) says exactly which.
+
+**The author of a test is never neutral**, so repeat it. Everything is in [`bench/`](../../bench), and
+[`bench/results.json`](../../bench/results.json) has the raw numbers:
+
+```sh
+python3 bench/fetch.py /tmp/bench/data
+TOOLS=/tmp/bench/tools python3 bench/bench.py /tmp/bench/data /path/to/CredData
+python3 bench/tables.py
+```
+
+[Measurements](measurements.md#repeat-it) says how to get CredData. `bench/README.md` says where the other scanners have to be. It takes about two
+hours, most of it for detect-secrets.
