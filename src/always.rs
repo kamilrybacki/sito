@@ -320,6 +320,16 @@ fn believes(origin: Origin, value: &str) -> bool {
     !is_filled_in(value) && (origin == Origin::List || !is_harmless(value, origin == Origin::Keys))
 }
 
+/// The same for a value that stands behind an option such as `-p`. With `random`, it also has to look like a key.
+pub fn is_value(value: &str, random: bool) -> bool {
+    let origin = if random {
+        Origin::Keys
+    } else {
+        Origin::Passwords
+    };
+    believes(origin, value) && fits(value, "", Care::Scan)
+}
+
 /// Whether `before` ends with a name, and the name starts where a word starts.
 fn ends_with(before: &str, name: &Name) -> bool {
     let mut letters = before.char_indices().rev();
@@ -680,7 +690,10 @@ fn bare(text: &str, place: &Place, part: Range<usize>, care: Care) -> Option<Ran
 /// `${DOOR_CODE}`, `<your code>`, `***`: somebody took care of it, or has yet to fill it in.
 fn is_filled_in(value: &str) -> bool {
     let nothing = |c: char| "*xX.#-_•…? ".contains(c);
-    value.starts_with(['$', '<', '%', '{'])
+    // In a script that writes a script, it's `\$DOOR_CODE`.
+    value
+        .trim_start_matches('\\')
+        .starts_with(['$', '<', '%', '{'])
         || ["${", "{{", "$(", "#{", "[secret", "%("]
             .iter()
             .any(|sign| value.contains(sign))

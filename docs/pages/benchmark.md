@@ -8,10 +8,10 @@ says where secrets are, as the others do. When it *masks*, it takes them out of 
 - **For short passwords and words, too, since version 1.4.** Sito finds 79% of them, detect-secrets 59%. Before it knew [what passwords are
   called](#with-and-without-names), it was 11%.
 - **It raises more alarms than the strictest ones.** Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
-  sito has 301. In ordinary code, too, sito is louder than most.
+  sito has 305. In ordinary code, too, sito is louder than most.
 - **In logs and in what an agent sees, it rarely gets in the way.** Most of the others never do.
 
-![Masking finds 89.2 percent of random secrets with 441 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
+![Masking finds 89.2 percent of random secrets with 445 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
 
 ## Real projects
 
@@ -20,8 +20,8 @@ sito's network hasn't learned from. The number behind each kind says how many th
 
 | Scanner | random strings (1,013) | private keys (127) | short ones and words (1,116) | UUIDs (739) | false alarms |
 |---|---|---|---|---|---|
-| sito, scanning | 84.5% | 93.7% | 79.0% | 1.4% | 301 |
-| sito, masking | 89.2% | 96.9% | 79.0% | 1.6% | 441 |
+| sito, scanning | 84.5% | 93.7% | 79.0% | 1.4% | 305 |
+| sito, masking | 89.2% | 96.9% | 79.0% | 1.6% | 445 |
 | betterleaks | 43.5% | 93.7% | 42.7% | 2.3% | 282 |
 | detect-secrets | 51.6% | 64.6% | 58.7% | 4.1% | 3,612 |
 | gitleaks | 45.6% | 93.7% | 1.4% | 1.9% | 50 |
@@ -63,8 +63,8 @@ last two columns are from the parts below, [planted secrets](#planted-secrets) a
 
 | | random strings (1,013) | short ones and words (1,116) | false alarms | planted secrets (96) | alarms in ordinary code |
 |---|---|---|---|---|---|
-| sito, scanning without names | 81.3% | 11.1% | 195 | 27 | 9,727 |
-| with names, as it does by default | 84.5% | 79.0% | 301 | 36 | 10,256 |
+| sito, scanning without names | 81.3% | 11.1% | 199 | 27 | 9,731 |
+| with names, as it does by default | 84.5% | 79.0% | 305 | 36 | 10,259 |
 
 **Where the names come from.** The rules of other scanners, studies about passwords in code and the translations of large projects gave the candidates. Each of
 them was tried on the 239 projects of CredData that don't count here, and on 1.7 GB of code from 25 projects, 298 PyPI packages and 250 npm packages that
@@ -90,7 +90,10 @@ few have the same name. In version 1.3 it was a fifth of them, but most of those
   changed two false alarms and one find here.
 - **So have the author's own repositories.** Version 1.6 leaves alone what is [meant to be seen](what-it-finds.md#what-it-leaves-alone), such as
   values that SOPS has encrypted, public keys of SSH and checksums behind the name of a file. Files with infrastructure of the author had raised these alarms. The rules were
-  tried on the 239 other projects, and after that, this comparison ran once. It finds the same secrets here as before, with 301 false alarms instead of 447.
+  tried on the 239 other projects, and after that, this comparison ran once. It found the same secrets here as before, with 301 false alarms instead of 447.
+- **Passwords in commands change little here.** Version 1.7 knows [where 151 programs expect them](what-it-finds.md#commands). The list comes from the documentation of
+  the programs. In the 239 projects, that found 13 more secrets and raised 20 more alarms, nearly all of them passwords, too. In these 98, it's none of those that people have marked, and four more alarms. All four are
+  passwords in a command that nobody has marked. The [lists of the others](#what-others-test-themselves-with) have more commands, and there it's 14 more.
 - **One decision was made with these projects.** A newly trained network was quieter on the other data, but found less here. So the one from version 1.3 stayed. The
   names, the rules for values and the beginnings of keys were settled before.
 - **Real passwords may be harder.** Those in CredData were replaced by random letters. Sito leaves out what looks like an example, so a real `admin123` is
@@ -103,8 +106,8 @@ matters. This is how much every scanner finds in the lists of the others:
 
 | Scanner | of gitleaks (90) | of noseyparker (429) | of kingfisher (261) | of trufflehog (228) | all of others | harmless texts of others |
 |---|---|---|---|---|---|---|
-| sito, scanning | 70.0% | 58.0% | 76.6% | 89.9% | 71.1% | 31.2% |
-| sito, masking | 71.1% | 60.1% | 78.2% | 89.9% | 72.5% | 36.2% |
+| sito, scanning | 81.1% | 59.0% | 76.6% | 89.9% | 72.5% | 31.2% |
+| sito, masking | 82.2% | 61.1% | 78.2% | 89.9% | 73.9% | 36.2% |
 | betterleaks | 80.0% | 61.1% | 64.8% | 82.9% | 68.7% | 18.8% |
 | detect-secrets | 34.4% | 44.5% | 50.2% | 76.8% | 52.4% | 25.5% |
 | gitleaks | own: 94.4% | 45.7% | 59.8% | 81.1% | 58.5% | 24.2% |
@@ -174,8 +177,8 @@ reported are mostly made-up keys in tests, so fewer isn't always better:
 
 | Scanner | with an alarm, of 25 projects | with an alarm, of 200 PyPI packages | with an alarm, of 200 npm packages | alarms per million lines | MB per second |
 |---|---|---|---|---|---|
-| sito, scanning | 22 | 91 | 10 | 307 | 37 |
-| sito, masking | 23 | 101 | 14 | 436 | 40 |
+| sito, scanning | 22 | 91 | 10 | 307 | 40 |
+| sito, masking | 23 | 101 | 14 | 437 | 40 |
 | betterleaks | 22 | 70 | 5 | 125 | 118 |
 | detect-secrets | 24 | 104 | 20 | 932 | 0.3 |
 | gitleaks | 16 | 49 | 6 | 52 | 19 |

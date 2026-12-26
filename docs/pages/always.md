@@ -38,7 +38,7 @@ These are the names. `_`, `-`, spaces and capital letters make no difference, an
 
 In code, most of what stands behind such a name is no secret. So sito leaves out what people write in place of one, such as `changeme`, `test`,
 `<your password>` or `123456`. It also leaves out texts, paths, versions, translations and names of other values. In
-[real projects](benchmark.md#with-and-without-names), it finds 79% of short passwords this way, and 11% without. That costs about half as many false alarms again, 301 instead of 195.
+[real projects](benchmark.md#with-and-without-names), it finds 79% of short passwords this way, and 11% without. That costs about half as many false alarms again, 305 instead of 199.
 
 **A real password such as `admin123` gets through**, because it looks like an example.
 

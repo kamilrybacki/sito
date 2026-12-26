@@ -141,6 +141,23 @@ fn every_known_format_is_listed() {
 }
 
 #[test]
+fn every_known_program_is_listed() {
+    let page = read("docs/pages/what-it-finds.md");
+    let section = page
+        .split("\n## ")
+        .find(|part| part.starts_with("Commands"));
+    let rows = section
+        .unwrap()
+        .lines()
+        .filter(|line| line.starts_with("| `"));
+    let listed: BTreeSet<_> = rows
+        .flat_map(|row| code(row.split(" | ").next().unwrap()))
+        .collect();
+    let known: BTreeSet<_> = sito::command::programs().collect();
+    assert_eq!(listed, known);
+}
+
+#[test]
 fn every_known_name_is_listed() {
     let page = read("docs/pages/always.md");
     let listed = code(&page);
@@ -148,6 +165,15 @@ fn every_known_name_is_listed() {
         let name = name.trim_start_matches('*');
         assert!(listed.contains(name), "missing in always.md: {name}");
     }
+}
+
+/// So that nobody counts wrong when a program is added.
+#[test]
+fn the_number_of_programs_is_right() {
+    let programs: BTreeSet<_> = sito::command::programs().collect();
+    let page = read("docs/pages/benchmark.md");
+    let count = format!("where {} programs expect them", programs.len());
+    assert!(page.contains(&count), "{count}");
 }
 
 /// So that nobody counts wrong when a format is added.

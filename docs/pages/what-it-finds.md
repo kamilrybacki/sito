@@ -133,13 +133,78 @@ Most services say themselves how their keys begin. The others come from the rule
 [betterleaks](https://github.com/betterleaks/betterleaks), [Nosey Parker](https://github.com/praetorian-inc/noseyparker) and
 [Kingfisher](https://github.com/mongodb/kingfisher). Beginnings that also stand in ordinary code were left out, such as `ABIA` from AWS.
 
-Four more things need no network:
+Five more things need no network:
 
 - **Private keys**, from `-----BEGIN … PRIVATE KEY-----` to the end. Certificates and public keys stay.
 - **Passwords in addresses**, such as `redis://:hunter2@cache`, from 3 characters. Placeholders like `${DB_PASSWORD}` and `***` stay.
+- **Passwords in commands**, such as `curl -u app:hunter2`, from 3 characters. [Below](#commands) are the programs that sito knows.
 - **What follows `Bearer` or `Basic`**, from 20 characters.
 - **What stands behind a name for passwords or keys**, such as `DB_PASSWORD` or `api_key`, unless it's an example or a part of code.
   [Names that sito knows](always.md#names-that-sito-knows) has the list.
+
+## Commands
+
+On a command line, often only an option says that something is a password, and it means something else for each program: `-p` is a port for
+`docker run` and a password for `docker login`. For these programs, sito knows where it stands:
+
+| Program | Where the secret is |
+|---|---|
+| `curl` | `-u app:…`, `--user`, `-U`, `--proxy-user` |
+| `http`, `https`, `xh`, `xhs`, `miniserve`, `chisel` | `--auth app:…`, and `-a` for all but the last |
+| `ab`, `gotty`, `lftp` | `-A app:…` and `-P`, `-c app:…`, `-u app,…` |
+| `ncftp`, `ncftpget`, `ncftpput`, `rdesktop`, `psexec`, `psexec64` | `-p …` |
+| `xfreerdp`, `xfreerdp3`, `wlfreerdp` | `/p:…` |
+| `smbclient`, `smbget`, `smbcacls`, `rpcclient`, `winexe` | `-U app%…` |
+| `mysql`, `mysqladmin`, `mysqlbinlog`, `mysqlcheck`, `mysqldump`, `mysqlimport`, `mysqlpump`, `mysqlsh`, `mysqlshow`, `mysqlslap`, `mysql_upgrade`, `mariadb`, `mariadb-admin`, `mariadb-backup`, `mariadb-binlog`, `mariadb-check`, `mariadb-dump`, `mariadb-import`, `mariadb-show`, `mariadb-slap`, `mariadb-upgrade` | `-p…` without a space |
+| `mycli`, `mongo`, `mongosh`, `mongodump`, `mongorestore`, `mongoexport`, `mongoimport`, `mongostat`, `mongotop`, `mongofiles`, `cqlsh`, `cypher-shell`, `beeline` | `-p …` |
+| `redis-cli`, `redis-benchmark`, `valkey-cli`, `valkey-benchmark`, `keydb-cli` | `-a …` |
+| `sqlcmd`, `bcp`, `osql`, `tsql`, `ipmitool`, `mosquitto_pub`, `mosquitto_sub`, `mosquitto_rr`, `zip`, `unzip` | `-P …` |
+| `sqlplus`, `sqlldr`, `expdp`, `impdp` | `app/…@db` |
+| `nodetool`, `neo4j-admin` | `-pw …`, `set-initial-password …` |
+| `sshpass`, `ssh-keygen` | `-p …`, `-N …` and `-P …` |
+| `ldapsearch`, `ldapadd`, `ldapmodify`, `ldapdelete`, `ldapwhoami`, `ldapcompare`, `ldapmodrdn`, `ldapexop`, `ldappasswd` | `-w …`, and `-a` and `-s` for the last |
+| `snmpget`, `snmpgetnext`, `snmpwalk`, `snmpbulkget`, `snmpbulkwalk`, `snmpset`, `snmptable`, `snmptrap`, `snmpstatus` | `-c …`, `-A …`, `-X …` |
+| `htpasswd`, `mosquitto_passwd` | the last argument, with `-b` |
+| `rabbitmqctl`, `grafana`, `grafana-cli` | `add_user app …`, `change_password app …`, `admin reset-admin-password …` |
+| `net` | `user app … /add` |
+| `nmcli`, `wpa_passphrase` | `password …`, the second argument |
+| `7z`, `7za`, `7zr`, `7zz`, `rar`, `unrar` | `-p…` without a space |
+| `openssl` | `-pass pass:…`, `-passin`, `-passout`, `-k …`, `-hmac …` |
+| `keytool`, `jarsigner` | `-storepass …`, `-keypass …` and the like |
+| `security` on macOS | `unlock-keychain -p …`, `import -P …`, `set-key-partition-list -k …` |
+| `docker`, `podman`, `nerdctl`, `helm`, `skopeo`, `buildah`, `crane`, `gcrane`, `oras`, `regctl`, `ko`, `apptainer`, `singularity`, `az`, `oc`, `cf`, `ibmcloud` | `login -p …` |
+| `kubectl`, `oc`, `k` | `create secret … --from-literal=pin=…` |
+| `vault`, `bao` | `login …`, `kv put path pin=…`, `kv patch` |
+| `fly`, `flyctl`, `supabase`, `gh` | `secrets set PIN=…`, `secret set PIN --body …` |
+| `aws`, `az` | `--secret-string …`, `keyvault secret set --value …` |
+| `mc`, `mcli` | the last argument of `alias set` |
+| `twine`, `poetry`, `uv` | `upload -p …`, `publish -p …` |
+| `echo`, `printf`, `yes` | what goes through a `\|` to `sudo -S`, `chpasswd`, `--password-stdin`, `kinit` and the like |
+
+It also works in quotes, as in `sh -c "mysql -p…"`, in lists such as `["redis-cli", "-a", "…"]`, and over several lines with a backslash at
+the end. Examples and variables stay here, too:
+
+```text title="history.txt"
+curl -sSu app:tz4mnkw7 https://example.com
+curl -u "$APP_USER:$APP_PASSWORD" https://example.com
+docker run -p 8080:80 nginx
+docker login -u app -p kw7tz4mn ghcr.io
+mysql -u root -p shop
+mysql -u root -pmn4tz7kw shop
+```
+
+```console
+$ sito < history.txt
+curl -sSu app:[secret] https://example.com
+curl -u "$APP_USER:$APP_PASSWORD" https://example.com
+docker run -p 8080:80 nginx
+docker login -u app -p [secret] ghcr.io
+mysql -u root -p shop
+mysql -u root -p[secret] shop
+sito: replaced 3 secrets
+```
+
+An option with a name, such as `--password …`, needs no list. The names [that sito knows](always.md#names-that-sito-knows) count for every program.
 
 ## Everything else
 
@@ -192,6 +257,7 @@ The form has to be complete. `ENC[…]` without its other parts, or 64 digits be
 
 - **A secret with a name that says nothing.** `value: 9fKq2LxT7vRb0WmZ3nYc` stays, as the table shows.
 - **A short password without a name in front.** In `the password is hunter2`, nothing says where it begins.
+- **An option of a program that sito doesn't know**, such as `backup -p hunter2`. It could be a port or a path.
 - **A password that looks like an example.** `admin123`, `changeme` and `secret` stand in the documentation of half the world, so they stay. If one of
   them is real, change it, no matter what sito says.
 - **A password of a single word in code**, such as `password = swordfish`. It could be the name of something else. In quotes, in `PASSWORD=swordfish`

@@ -52,8 +52,8 @@ history.
 
 ## How well it works
 
-Keys with a known format, web tokens, private keys, and passwords with a name in front are found by ordinary code. The hard part is a random
-string that could be a key or just a hash. That's decided by a [neural network of 1204 bytes](docs/pages/how-it-works.md), made with
+Keys with a known format, web tokens, private keys, and passwords with a name in front or in a command such as `curl -u …` are found by
+ordinary code. The hard part is a random string that could be a key or just a hash. That's decided by a [neural network of 1204 bytes](docs/pages/how-it-works.md), made with
 [Kintsugi](https://github.com/kamilrybacki/kintsugi) and compiled into the program.
 
 These are 98 real projects from [CredData](https://github.com/Samsung/CredData) that it wasn't trained on, with 1,013 random keys and tokens
@@ -61,8 +61,8 @@ in them:
 
 | | Random keys found | False alarms |
 |---|---|---|
-| **sito, masking** | **89.2%** | **441** |
-| **sito, scanning** | **84.5%** | **301** |
+| **sito, masking** | **89.2%** | **445** |
+| **sito, scanning** | **84.5%** | **305** |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 51.6% | 3,612 |
 | [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1 | 45.6% | 50 |
 | [betterleaks](https://github.com/betterleaks/betterleaks) 2.0.3 | 43.5% | 282 |

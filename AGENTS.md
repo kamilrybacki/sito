@@ -13,12 +13,14 @@ in [Working on sito](docs/pages/development.md).
 - **`.sito/always.txt` can only add secrets.** That's why masking uses it without being told, and why a broken one must not stop it. Names that sito knows
   by itself can only be taken away with `SITO_BUILT_IN_SECRET_NAMES=off`, by whoever runs it.
 - **Weights from a file are never trusted.** They have to pass all cases and both laws each time they are read.
-- **The numbers in the documentation were measured.** After a change of the network, of `src/piece.rs`, `src/known.rs`, `src/public.rs` or `src/common.rs` run
+- **The numbers in the documentation were measured.** After a change of the network, of `src/piece.rs`, `src/known.rs`, `src/command.rs`, `src/public.rs` or `src/common.rs` run
   `./teach.sh CredData` and `python3 docs/source/measure.py target/release/sito`, and write down what they say, in `docs/pages/` and in
   the README. If you can't measure a number, leave it out.
 - **Labels stay unless there's a reason.** `./teach.sh CredData new` draws other ones, and the network can get better or much worse by that alone. See
   [Train it again](docs/pages/development.md#train-it-again).
 - **What sito leaves alone has an exact form.** A rule in `src/public.rs` or `src/common.rs` must not lose a single secret in the projects that `teaches` picks.
+- **A program is on the list because of its documentation.** `COMMANDS` in `src/command.rs` says where a program expects a password. Don't guess: the
+  same option is a port, a path or a question for others. Each command is read once, so that one long line can't stop anybody's work.
 - **A built-in name has to earn its place.** Those in `src/common.rs` count for everybody. Try a new one on the projects of CredData that `teaches` in `src/bin/teach.rs`
   picks, never on the others, and on code that isn't in `bench/`.
 - **The comparison with other scanners is fair.** Its rules are in [Compared with others](docs/pages/benchmark.md#the-rules). After a change in what

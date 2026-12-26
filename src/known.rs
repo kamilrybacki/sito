@@ -3,6 +3,7 @@
 use std::ops::Range;
 use std::sync::LazyLock;
 
+use crate::command::arguments;
 use crate::common::is_harmless;
 
 /// How a kind of key begins, and how long the rest is at least. Most services say so in their documentation. The others are in
@@ -79,7 +80,7 @@ fn is_part(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-')
 }
 
-/// Keys with a known beginning, tokens, private keys and passwords in addresses, in order.
+/// Keys with a known beginning, tokens, private keys, and passwords in addresses and commands, in order.
 pub fn known(text: &str, escaped: bool) -> Vec<Range<usize>> {
     let mut found = Vec::new();
     for block in blocks(text) {
@@ -88,6 +89,7 @@ pub fn known(text: &str, escaped: bool) -> Vec<Range<usize>> {
         }
     }
     found.extend(passwords(text));
+    found.extend(arguments(text, escaped));
     let bytes = text.as_bytes();
     let mut at = 0;
     while at < bytes.len() {

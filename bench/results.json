@@ -77,11 +77,11 @@
   "scanners": {
    "sito scan": {
     "gitleaks": [
-     63,
+     73,
      55
     ],
     "noseyparker": [
-     249,
+     253,
      18
     ],
     "kingfisher": [
@@ -95,11 +95,11 @@
    },
    "sito, careful": {
     "gitleaks": [
-     64,
+     74,
      64
     ],
     "noseyparker": [
-     258,
+     262,
      27
     ],
     "kingfisher": [
@@ -266,14 +266,14 @@
   },
   "scanners": {
    "sito scan": {
-    "logs": 6,
     "shop": 12,
+    "logs": 6,
     "terminal": 3
    },
    "sito, careful": {
     "shop": 196,
-    "logs": 25,
-    "terminal": 6
+    "terminal": 6,
+    "logs": 25
    },
    "gitleaks": {},
    "betterleaks": {},
@@ -299,49 +299,49 @@
   "scanners": {
    "sito scan": {
     "found": {
-     "random": 856,
      "short or words": 882,
+     "random": 856,
      "private key": 119,
      "UUID": 10
     },
-    "alarms": 301,
-    "seconds": 2.8
+    "alarms": 305,
+    "seconds": 2.0
    },
    "sito, careful": {
     "found": {
-     "random": 904,
      "short or words": 882,
+     "random": 904,
      "private key": 123,
      "UUID": 12
     },
-    "alarms": 441,
+    "alarms": 445,
     "seconds": 1.9
    },
    "gitleaks": {
     "found": {
      "random": 462,
-     "UUID": 14,
      "private key": 119,
-     "short or words": 16
+     "short or words": 16,
+     "UUID": 14
     },
     "alarms": 50,
     "seconds": 5.3
    },
    "betterleaks": {
     "found": {
-     "random": 441,
-     "UUID": 17,
      "short or words": 477,
-     "private key": 119
+     "random": 441,
+     "private key": 119,
+     "UUID": 17
     },
     "alarms": 282,
     "seconds": 1.8
    },
    "trufflehog": {
     "found": {
+     "private key": 15,
      "short or words": 22,
      "random": 10,
-     "private key": 15,
      "UUID": 1
     },
     "alarms": 101,
@@ -349,8 +349,8 @@
    },
    "noseyparker": {
     "found": {
-     "random": 212,
      "short or words": 469,
+     "random": 212,
      "private key": 115
     },
     "alarms": 289,
@@ -358,8 +358,8 @@
    },
    "kingfisher": {
     "found": {
-     "private key": 78,
      "random": 56,
+     "private key": 78,
      "short or words": 44,
      "UUID": 3
     },
@@ -368,8 +368,8 @@
    },
    "detect-secrets": {
     "found": {
-     "random": 523,
      "short or words": 655,
+     "random": 523,
      "private key": 82,
      "UUID": 30
     },
@@ -379,8 +379,8 @@
    "secretlint": {
     "found": {
      "private key": 96,
-     "short or words": 42,
-     "random": 5
+     "random": 5,
+     "short or words": 42
     },
     "alarms": 22,
     "seconds": 5.8
@@ -388,8 +388,8 @@
    "ripsecrets": {
     "found": {
      "random": 404,
-     "short or words": 49,
      "private key": 122,
+     "short or words": 49,
      "UUID": 1
     },
     "alarms": 62,
@@ -416,12 +416,12 @@
    "sito scan": {
     "alarms": 31,
     "packages": 10,
-    "seconds": 1.4
+    "seconds": 1.5
    },
    "sito, careful": {
     "alarms": 59,
     "packages": 14,
-    "seconds": 1.4
+    "seconds": 1.7
    },
    "gitleaks": {
     "alarms": 10,
@@ -471,14 +471,14 @@
   "packages": 25,
   "scanners": {
    "sito scan": {
-    "alarms": 1164,
+    "alarms": 1167,
     "packages": 22,
-    "seconds": 9.9
+    "seconds": 8.1
    },
    "sito, careful": {
-    "alarms": 1628,
+    "alarms": 1631,
     "packages": 23,
-    "seconds": 8.2
+    "seconds": 8.1
    },
    "gitleaks": {
     "alarms": 206,
@@ -530,12 +530,12 @@
    "sito scan": {
     "alarms": 9061,
     "packages": 91,
-    "seconds": 24.1
+    "seconds": 23.2
    },
    "sito, careful": {
     "alarms": 12883,
     "packages": 101,
-    "seconds": 23.4
+    "seconds": 23.0
    },
    "gitleaks": {
     "alarms": 1516,
@@ -593,9 +593,9 @@
     "private key": 119,
     "UUID": 8
    },
-   "alarms": 195,
+   "alarms": 199,
    "leaky": 27,
-   "code": 9727
+   "code": 9731
   },
   "with": {
    "found": {
@@ -604,9 +604,9 @@
     "private key": 119,
     "UUID": 10
    },
-   "alarms": 301,
+   "alarms": 305,
    "leaky": 36,
-   "code": 10256
+   "code": 10259
   },
   "told": {
    "projects": 66,

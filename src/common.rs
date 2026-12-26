@@ -81,7 +81,7 @@ strong such sunshine super supersecret sure symfony sys system team telegram tem
 temporarily temporary test tester testing testpass text that the then thing this time \
 tls to todo token tomcat tool tools top topsecret travis true truststore try two type unencrypted \
 unique unknown unsafe unsecure unsecured unused update updated url use user username \
-vagrant valid value vault version very verysecret welcome word wordpress words work \
+vagrant val valid value vault version very verysecret welcome word wordpress words work \
 worker world write wrong xx xxx xxxx xyz yes your yours zookeeper";
 /// Words with a digit in them, which would look random otherwise.
 const NAMES: &str = "a11y argon2 base64 e2e ec2 ed25519 h2 http2 i18n ipv4 ipv6 k3s k8s l10n log4j md5 n8n oauth2 p12 rs256 \

@@ -30,14 +30,14 @@ says where secrets are, as the others do. When it <em><span class="term" tabinde
 <li><strong>For short passwords and words, too, since version 1.4.</strong> Sito finds 79% of them, detect-secrets 59%. Before it knew <a href="#with-and-without-names">what passwords are
   called</a>, it was 11%.</li>
 <li><strong>It raises more alarms than the strictest ones.</strong> Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
-  sito has 301. In ordinary code, too, sito is louder than most.</li>
+  sito has 305. In ordinary code, too, sito is louder than most.</li>
 <li><strong>In logs and in what an agent sees, it rarely gets in the way.</strong> Most of the others never do.</li>
 </ul>
 <figure class="drawing"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" id="scanners" role="img" aria-label="Random secrets found and false alarms of each method. The same numbers are in the table.">
 <style>#scanners{--i:#000;--s:#5d6265;--l:#e6e8e9;--w:#8b9195;--g:#c2922a;font:400 15px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}@media(prefers-color-scheme:dark){#scanners{--i:#fff;--s:#a4a9ac;--l:#26292b;--w:#71777b;--g:#d9ab45}}#scanners text{fill:var(--i)}#scanners .h{fill:var(--s)}#scanners .b{font-weight:650}</style>
 <text class="h" x="0" y="15">Random secrets found</text><text class="h" x="236" y="15">False alarms</text>
-<text class="b" x="0" y="52">sito, <tspan class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</tspan></text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--g)" d="M0 62h130.2v8H0z"/><text class="b" x="158" y="71">89.2%</text><path fill="var(--i)" d="M236 62h17.8v8H236z"/><text class="b" x="265.8" y="71">441</text>
-<text class="b" x="0" y="102">sito, <tspan class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</tspan></text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--g)" d="M0 112h123.4v8H0z"/><text class="b" x="158" y="121">84.5%</text><path fill="var(--i)" d="M236 112h12.2v8H236z"/><text class="b" x="260.2" y="121">301</text>
+<text class="b" x="0" y="52">sito, <tspan class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</tspan></text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--g)" d="M0 62h130.2v8H0z"/><text class="b" x="158" y="71">89.2%</text><path fill="var(--i)" d="M236 62h18.0v8H236z"/><text class="b" x="266.0" y="71">445</text>
+<text class="b" x="0" y="102">sito, <tspan class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</tspan></text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--g)" d="M0 112h123.4v8H0z"/><text class="b" x="158" y="121">84.5%</text><path fill="var(--i)" d="M236 112h12.3v8H236z"/><text class="b" x="260.3" y="121">305</text>
 <text x="0" y="152">detect-secrets</text><path fill="var(--l)" d="M0 162h146v8H0z"/><path fill="var(--w)" d="M0 162h75.3v8H0z"/><text x="158" y="171">51.6%</text><path fill="var(--w)" d="M236 162h146.0v8H236z"/><text x="394.0" y="171">3,612</text>
 <text x="0" y="202">gitleaks</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h66.6v8H0z"/><text x="158" y="221">45.6%</text><path fill="var(--w)" d="M236 212h2.0v8H236z"/><text x="250.0" y="221">50</text>
 <text x="0" y="252">betterleaks</text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--w)" d="M0 262h63.5v8H0z"/><text x="158" y="271">43.5%</text><path fill="var(--w)" d="M236 262h11.4v8H236z"/><text x="259.4" y="271">282</text>
@@ -69,7 +69,7 @@ sito's network hasn't learned from. The number behind each kind says how many th
 <td>93.7%</td>
 <td>79.0%</td>
 <td>1.4%</td>
-<td>301</td>
+<td>305</td>
 </tr>
 <tr>
 <td>sito, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span></td>
@@ -77,7 +77,7 @@ sito's network hasn't learned from. The number behind each kind says how many th
 <td>96.9%</td>
 <td>79.0%</td>
 <td>1.6%</td>
-<td>441</td>
+<td>445</td>
 </tr>
 <tr>
 <td>betterleaks</td>
@@ -228,17 +228,17 @@ last two columns are from the parts below, <a href="#planted-secrets">planted se
 <td>sito, <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span> without names</td>
 <td>81.3%</td>
 <td>11.1%</td>
-<td>195</td>
+<td>199</td>
 <td>27</td>
-<td>9,727</td>
+<td>9,731</td>
 </tr>
 <tr>
 <td>with names, as it does by default</td>
 <td>84.5%</td>
 <td>79.0%</td>
-<td>301</td>
+<td>305</td>
 <td>36</td>
-<td>10,256</td>
+<td>10,259</td>
 </tr>
 </tbody>
 </table></div>
@@ -277,7 +277,10 @@ few have the same name. In version 1.3 it was a fifth of them, but most of those
   changed two false alarms and one find here.</li>
 <li><strong>So have the author's own repositories.</strong> Version 1.6 leaves alone what is <a href="what-it-finds.html#what-it-leaves-alone">meant to be seen</a>, such as
   values that SOPS has encrypted, public keys of SSH and checksums behind the name of a file. Files with infrastructure of the author had raised these alarms. The rules were
-  tried on the 239 other projects, and after that, this comparison ran once. It finds the same secrets here as before, with 301 false alarms instead of 447.</li>
+  tried on the 239 other projects, and after that, this comparison ran once. It found the same secrets here as before, with 301 false alarms instead of 447.</li>
+<li><strong>Passwords in commands change little here.</strong> Version 1.7 knows <a href="what-it-finds.html#commands">where 151 programs expect them</a>. The list comes from the documentation of
+  the programs. In the 239 projects, that found 13 more secrets and raised 20 more alarms, nearly all of them passwords, too. In these 98, it's none of those that people have marked, and four more alarms. All four are
+  passwords in a command that nobody has marked. The <a href="#what-others-test-themselves-with">lists of the others</a> have more commands, and there it's 14 more.</li>
 <li><strong>One decision was made with these projects.</strong> A newly trained network was quieter on the other data, but found less here. So the one from version 1.3 stayed. The
   names, the rules for values and the beginnings of keys were settled before.</li>
 <li><strong>Real passwords may be harder.</strong> Those in CredData were replaced by random letters. Sito leaves out what looks like an example, so a real <code>admin123</code> is
@@ -301,20 +304,20 @@ matters. This is how much every scanner finds in the lists of the others:</p>
 <tbody>
 <tr>
 <td>sito, <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span></td>
-<td>70.0%</td>
-<td>58.0%</td>
+<td>81.1%</td>
+<td>59.0%</td>
 <td>76.6%</td>
 <td>89.9%</td>
-<td>71.1%</td>
+<td>72.5%</td>
 <td>31.2%</td>
 </tr>
 <tr>
 <td>sito, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span></td>
-<td>71.1%</td>
-<td>60.1%</td>
+<td>82.2%</td>
+<td>61.1%</td>
 <td>78.2%</td>
 <td>89.9%</td>
-<td>72.5%</td>
+<td>73.9%</td>
 <td>36.2%</td>
 </tr>
 <tr>
@@ -574,14 +577,14 @@ reported are mostly made-up keys in tests, so fewer isn't always better:</p>
 <td>91</td>
 <td>10</td>
 <td>307</td>
-<td>37</td>
+<td>40</td>
 </tr>
 <tr>
 <td>sito, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span></td>
 <td>23</td>
 <td>101</td>
 <td>14</td>
-<td>436</td>
+<td>437</td>
 <td>40</td>
 </tr>
 <tr>

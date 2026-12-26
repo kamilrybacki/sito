@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::ops::Range;
 
 use crate::always::{Always, Care, is_escaped, starts_inside};
+use crate::command::{arguments, unfinished};
 use crate::known::{blocks, known};
 use crate::piece::{Look, SHORTEST, pieces};
 use crate::public::{is_public, settled};
@@ -16,8 +17,13 @@ pub const CAREFUL: f32 = 0.25;
 
 /// Strings that are left to the network: long, mixed, and nothing anybody has a rule for.
 pub fn questions(text: &str, escaped: bool) -> Vec<(Range<usize>, Look)> {
+    open_questions(text, escaped, &known(text, escaped))
+}
+
+/// The same if it's clear already what [`known`] says.
+fn open_questions(text: &str, escaped: bool, known: &[Range<usize>]) -> Vec<(Range<usize>, Look)> {
     let settled: Vec<_> = (blocks(text).into_iter().map(|block| block.place))
-        .chain(known(text, escaped))
+        .chain(known.iter().cloned())
         .chain(settled(text))
         .collect();
     let open = |piece: &Range<usize>| {
@@ -42,8 +48,9 @@ pub fn find(
 ) -> Vec<Range<usize>> {
     let care = if sure < SURE { Care::Mask } else { Care::Scan };
     let mut found = known(text, escaped);
+    let questions = open_questions(text, escaped, &found);
     found.extend(always.find(text, escaped, care));
-    for (piece, look) in questions(text, escaped) {
+    for (piece, look) in questions {
         if look.is_credential() || guesser.chance(look) >= sure {
             found.push(piece);
         }
@@ -115,7 +122,7 @@ pub struct Cleaner {
     sure: f32,
     guesser: Guesser,
     always: Always,
-    /// The line before, if it has the name of a secret that comes in the next one.
+    /// The lines before, if they have the name of a secret that comes in the next one, or a command that goes on.
     above: Option<String>,
 }
 
@@ -160,14 +167,19 @@ impl Cleaner {
         let mut done = 0;
         let found = find(text, escaped, self.sure, &self.guesser, &self.always);
         let mut secrets: Places = found.into_iter().map(|s| (s.start, s.end)).collect();
-        if let Some(above) = self.above.take().filter(|_| !escaped) {
+        let above = self.above.take().filter(|_| !escaped);
+        if let Some(above) = &above {
             let both = above.clone() + text;
-            let found = self.always.find(&both, false, Care::Mask).into_iter();
-            let below = found.filter(|place| place.start >= above.len());
+            let mut found = self.always.find(&both, false, Care::Mask);
+            found.extend(arguments(&both, false));
+            let below = found.into_iter().filter(|place| place.start >= above.len());
             let below = below.map(|place| place.start - above.len()..place.end - above.len());
             add(&mut secrets, below);
         }
-        self.above = self.always.announced(text).filter(|_| !escaped);
+        if !escaped {
+            let command = unfinished(&(above.unwrap_or_default() + text)).map(str::to_owned);
+            self.above = command.or_else(|| self.always.announced(text));
+        }
         for (&start, &end) in &secrets {
             let value = &text[start..end];
             // Those without a digit could be ordinary words elsewhere.
@@ -285,6 +297,23 @@ mod tests {
         let value = cleaner.clean("  value: \"4711\"\n", false);
         assert_eq!(value, "  value: \"[secret]\"\n");
         assert_eq!(cleaner.clean("value: 4711\n", false), "value: 4711\n");
+    }
+
+    #[test]
+    fn a_command_goes_on_in_the_next_line() {
+        let mut cleaner = Cleaner::default();
+        for (line, expected) in [
+            ("curl \\\n", "curl \\\n"),
+            ("  --silent \\\n", "  --silent \\\n"),
+            ("  -u app:kw7tz4mn \\\n", "  -u app:[secret] \\\n"),
+            ("  https://example.com\n", "  https://example.com\n"),
+            ("  -u app:tz4mnkw7\n", "  -u app:tz4mnkw7\n"),
+            ("  - redis-cli\n", "  - redis-cli\n"),
+            ("  - -a\n", "  - -a\n"),
+            ("  - \"mn4tz7kw\"\n", "  - \"[secret]\"\n"),
+        ] {
+            assert_eq!(cleaner.clean(line, false), expected);
+        }
     }
 
     #[test]

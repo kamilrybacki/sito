@@ -13,6 +13,7 @@
 
 pub mod always;
 pub mod clean;
+pub mod command;
 pub mod common;
 pub mod guess;
 pub mod hook;

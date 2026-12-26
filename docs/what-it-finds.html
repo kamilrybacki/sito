@@ -511,14 +511,171 @@
 <p>Most services say themselves how their keys begin. The others come from the rules of <a href="https://github.com/gitleaks/gitleaks">gitleaks</a>,
 <a href="https://github.com/betterleaks/betterleaks">betterleaks</a>, <a href="https://github.com/praetorian-inc/noseyparker">Nosey Parker</a> and
 <a href="https://github.com/mongodb/kingfisher">Kingfisher</a>. Beginnings that also stand in ordinary code were left out, such as <code>ABIA</code> from AWS.</p>
-<p>Four more things need no network:</p>
+<p>Five more things need no network:</p>
 <ul>
 <li><strong>Private keys</strong>, from <code>-----BEGIN … PRIVATE KEY-----</code> to the end. Certificates and public keys stay.</li>
 <li><strong>Passwords in addresses</strong>, such as <code>redis://:hunter2@cache</code>, from 3 characters. Placeholders like <code>${DB_PASSWORD}</code> and <code>***</code> stay.</li>
+<li><strong>Passwords in commands</strong>, such as <code>curl -u app:hunter2</code>, from 3 characters. <a href="#commands">Below</a> are the programs that sito knows.</li>
 <li><strong>What follows <code>Bearer</code> or <code>Basic</code></strong>, from 20 characters.</li>
 <li><strong>What stands behind a name for passwords or keys</strong>, such as <code>DB_PASSWORD</code> or <code>api_key</code>, unless it's an example or a part of code.
   <a href="always.html#names-that-sito-knows">Names that sito knows</a> has the list.</li>
 </ul>
+<h2 id="commands">Commands<a class="to" href="#commands" aria-label="Link to this part">#</a></h2>
+<p>On a command line, often only an option says that something is a password, and it means something else for each program: <code>-p</code> is a port for
+<code>docker run</code> and a password for <code>docker login</code>. For these programs, sito knows where it stands:</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>Program</th>
+<th>Where the secret is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>curl</code></td>
+<td><code>-u app:…</code>, <code>--user</code>, <code>-U</code>, <code>--proxy-user</code></td>
+</tr>
+<tr>
+<td><code>http</code>, <code>https</code>, <code>xh</code>, <code>xhs</code>, <code>miniserve</code>, <code>chisel</code></td>
+<td><code>--auth app:…</code>, and <code>-a</code> for all but the last</td>
+</tr>
+<tr>
+<td><code>ab</code>, <code>gotty</code>, <code>lftp</code></td>
+<td><code>-A app:…</code> and <code>-P</code>, <code>-c app:…</code>, <code>-u app,…</code></td>
+</tr>
+<tr>
+<td><code>ncftp</code>, <code>ncftpget</code>, <code>ncftpput</code>, <code>rdesktop</code>, <code>psexec</code>, <code>psexec64</code></td>
+<td><code>-p …</code></td>
+</tr>
+<tr>
+<td><code>xfreerdp</code>, <code>xfreerdp3</code>, <code>wlfreerdp</code></td>
+<td><code>/p:…</code></td>
+</tr>
+<tr>
+<td><code>smbclient</code>, <code>smbget</code>, <code>smbcacls</code>, <code>rpcclient</code>, <code>winexe</code></td>
+<td><code>-U app%…</code></td>
+</tr>
+<tr>
+<td><code>mysql</code>, <code>mysqladmin</code>, <code>mysqlbinlog</code>, <code>mysqlcheck</code>, <code>mysqldump</code>, <code>mysqlimport</code>, <code>mysqlpump</code>, <code>mysqlsh</code>, <code>mysqlshow</code>, <code>mysqlslap</code>, <code>mysql_upgrade</code>, <code>mariadb</code>, <code>mariadb-admin</code>, <code>mariadb-backup</code>, <code>mariadb-binlog</code>, <code>mariadb-check</code>, <code>mariadb-dump</code>, <code>mariadb-import</code>, <code>mariadb-show</code>, <code>mariadb-slap</code>, <code>mariadb-upgrade</code></td>
+<td><code>-p…</code> without a space</td>
+</tr>
+<tr>
+<td><code>mycli</code>, <code>mongo</code>, <code>mongosh</code>, <code>mongodump</code>, <code>mongorestore</code>, <code>mongoexport</code>, <code>mongoimport</code>, <code>mongostat</code>, <code>mongotop</code>, <code>mongofiles</code>, <code>cqlsh</code>, <code>cypher-shell</code>, <code>beeline</code></td>
+<td><code>-p …</code></td>
+</tr>
+<tr>
+<td><code>redis-cli</code>, <code>redis-benchmark</code>, <code>valkey-cli</code>, <code>valkey-benchmark</code>, <code>keydb-cli</code></td>
+<td><code>-a …</code></td>
+</tr>
+<tr>
+<td><code>sqlcmd</code>, <code>bcp</code>, <code>osql</code>, <code>tsql</code>, <code>ipmitool</code>, <code>mosquitto_pub</code>, <code>mosquitto_sub</code>, <code>mosquitto_rr</code>, <code>zip</code>, <code>unzip</code></td>
+<td><code>-P …</code></td>
+</tr>
+<tr>
+<td><code>sqlplus</code>, <code>sqlldr</code>, <code>expdp</code>, <code>impdp</code></td>
+<td><code>app/…@db</code></td>
+</tr>
+<tr>
+<td><code>nodetool</code>, <code>neo4j-admin</code></td>
+<td><code>-pw …</code>, <code>set-initial-password …</code></td>
+</tr>
+<tr>
+<td><code>sshpass</code>, <code>ssh-keygen</code></td>
+<td><code>-p …</code>, <code>-N …</code> and <code>-P …</code></td>
+</tr>
+<tr>
+<td><code>ldapsearch</code>, <code>ldapadd</code>, <code>ldapmodify</code>, <code>ldapdelete</code>, <code>ldapwhoami</code>, <code>ldapcompare</code>, <code>ldapmodrdn</code>, <code>ldapexop</code>, <code>ldappasswd</code></td>
+<td><code>-w …</code>, and <code>-a</code> and <code>-s</code> for the last</td>
+</tr>
+<tr>
+<td><code>snmpget</code>, <code>snmpgetnext</code>, <code>snmpwalk</code>, <code>snmpbulkget</code>, <code>snmpbulkwalk</code>, <code>snmpset</code>, <code>snmptable</code>, <code>snmptrap</code>, <code>snmpstatus</code></td>
+<td><code>-c …</code>, <code>-A …</code>, <code>-X …</code></td>
+</tr>
+<tr>
+<td><code>htpasswd</code>, <code>mosquitto_passwd</code></td>
+<td>the last argument, with <code>-b</code></td>
+</tr>
+<tr>
+<td><code>rabbitmqctl</code>, <code>grafana</code>, <code>grafana-cli</code></td>
+<td><code>add_user app …</code>, <code>change_password app …</code>, <code>admin reset-admin-password …</code></td>
+</tr>
+<tr>
+<td><code>net</code></td>
+<td><code>user app … /add</code></td>
+</tr>
+<tr>
+<td><code>nmcli</code>, <code>wpa_passphrase</code></td>
+<td><code>password …</code>, the second argument</td>
+</tr>
+<tr>
+<td><code>7z</code>, <code>7za</code>, <code>7zr</code>, <code>7zz</code>, <code>rar</code>, <code>unrar</code></td>
+<td><code>-p…</code> without a space</td>
+</tr>
+<tr>
+<td><code>openssl</code></td>
+<td><code>-pass pass:…</code>, <code>-passin</code>, <code>-passout</code>, <code>-k …</code>, <code>-hmac …</code></td>
+</tr>
+<tr>
+<td><code>keytool</code>, <code>jarsigner</code></td>
+<td><code>-storepass …</code>, <code>-keypass …</code> and the like</td>
+</tr>
+<tr>
+<td><code>security</code> on macOS</td>
+<td><code>unlock-keychain -p …</code>, <code>import -P …</code>, <code>set-key-partition-list -k …</code></td>
+</tr>
+<tr>
+<td><code>docker</code>, <code>podman</code>, <code>nerdctl</code>, <code>helm</code>, <code>skopeo</code>, <code>buildah</code>, <code>crane</code>, <code>gcrane</code>, <code>oras</code>, <code>regctl</code>, <code>ko</code>, <code>apptainer</code>, <code>singularity</code>, <code>az</code>, <code>oc</code>, <code>cf</code>, <code>ibmcloud</code></td>
+<td><code>login -p …</code></td>
+</tr>
+<tr>
+<td><code>kubectl</code>, <code>oc</code>, <code>k</code></td>
+<td><code>create secret … --from-literal=pin=…</code></td>
+</tr>
+<tr>
+<td><code>vault</code>, <code>bao</code></td>
+<td><code>login …</code>, <code>kv put path pin=…</code>, <code>kv patch</code></td>
+</tr>
+<tr>
+<td><code>fly</code>, <code>flyctl</code>, <code>supabase</code>, <code>gh</code></td>
+<td><code>secrets set PIN=…</code>, <code>secret set PIN --body …</code></td>
+</tr>
+<tr>
+<td><code>aws</code>, <code>az</code></td>
+<td><code>--secret-string …</code>, <code>keyvault secret set --value …</code></td>
+</tr>
+<tr>
+<td><code>mc</code>, <code>mcli</code></td>
+<td>the last argument of <code>alias set</code></td>
+</tr>
+<tr>
+<td><code>twine</code>, <code>poetry</code>, <code>uv</code></td>
+<td><code>upload -p …</code>, <code>publish -p …</code></td>
+</tr>
+<tr>
+<td><code>echo</code>, <code>printf</code>, <code>yes</code></td>
+<td>what goes through a <code>\|</code> to <code>sudo -S</code>, <code>chpasswd</code>, <code>--password-stdin</code>, <code>kinit</code> and the like</td>
+</tr>
+</tbody>
+</table></div>
+<p>It also works in quotes, as in <code>sh -c "mysql -p…"</code>, in lists such as <code>["redis-cli", "-a", "…"]</code>, and over several lines with a backslash at
+the end. Examples and variables stay here, too:</p>
+<figure class="code"><figcaption>history.txt</figcaption><pre tabindex="0"><code>curl -sSu app:tz4mnkw7 https://example.com
+curl -u "$APP_USER:$APP_PASSWORD" https://example.com
+docker run -p 8080:80 nginx
+docker login -u app -p kw7tz4mn ghcr.io
+mysql -u root -p shop
+mysql -u root -pmn4tz7kw shop
+</code></pre><button type="button">Copy</button></figure>
+<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito &lt; history.txt</span>
+<span class="out">curl -sSu app:[secret] https://example.com</span>
+<span class="out">curl -u "$APP_USER:$APP_PASSWORD" https://example.com</span>
+<span class="out">docker run -p 8080:80 nginx</span>
+<span class="out">docker login -u app -p [secret] ghcr.io</span>
+<span class="out">mysql -u root -p shop</span>
+<span class="out">mysql -u root -p[secret] shop</span>
+<span class="out">sito: replaced 3 secrets</span>
+</code></pre><button type="button">Copy</button></figure>
+<p>An option with a name, such as <code>--password …</code>, needs no list. The names <a href="always.html#names-that-sito-knows">that sito knows</a> count for every program.</p>
 <h2 id="everything-else">Everything else<a class="to" href="#everything-else" aria-label="Link to this part">#</a></h2>
 <p>The <a href="how-it-works.html#3-the-network">network</a> decides about other strings of 16 or more characters. What stands in front of a string matters
 most. Here are 10,000 random strings of 32 characters for each case, and how many of them <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span> takes out:</p>
@@ -666,6 +823,7 @@ picture look at the <a href="measurements.html">measurements</a> on real project
 <ul>
 <li><strong>A secret with a name that says nothing.</strong> <code>value: 9fKq2LxT7vRb0WmZ3nYc</code> stays, as the table shows.</li>
 <li><strong>A short password without a name in front.</strong> In <code>the password is hunter2</code>, nothing says where it begins.</li>
+<li><strong>An option of a program that sito doesn't know</strong>, such as <code>backup -p hunter2</code>. It could be a port or a path.</li>
 <li><strong>A password that looks like an example.</strong> <code>admin123</code>, <code>changeme</code> and <code>secret</code> stand in the documentation of half the world, so they stay. If one of
   them is real, change it, no matter what sito says.</li>
 <li><strong>A password of a single word in code</strong>, such as <code>password = swordfish</code>. It could be the name of something else. In quotes, in <code>PASSWORD=swordfish</code>
@@ -701,7 +859,7 @@ password =
 <span class="out">door_code: [secret]</span>
 <span class="out">sito: replaced 3 secrets</span>
 </code></pre><button type="button">Copy</button></figure>
-<p>Still, use it as a safety net and not as permission to put secrets into logs.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="how-it-works.html">Before: How it works</a><a href="benchmark.html">Next: Compared with others</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/what-it-finds.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#known-formats">Known formats</a><a href="#everything-else">Everything else</a><a href="#what-it-leaves-alone">What it leaves alone</a><a href="#what-gets-through">What gets through</a></nav></div></div>
+<p>Still, use it as a safety net and not as permission to put secrets into logs.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="how-it-works.html">Before: How it works</a><a href="benchmark.html">Next: Compared with others</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/what-it-finds.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#known-formats">Known formats</a><a href="#commands">Commands</a><a href="#everything-else">Everything else</a><a href="#what-it-leaves-alone">What it leaves alone</a><a href="#what-gets-through">What gets through</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

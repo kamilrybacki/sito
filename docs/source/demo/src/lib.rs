@@ -9,6 +9,7 @@ use std::ops::Range;
 use serde_json::{Value, json};
 use sito::always::Always;
 use sito::clean::{CAREFUL, Cleaner, find, name, questions};
+use sito::command::arguments;
 use sito::known::{blocks, known};
 use sito::piece::{Look, pieces};
 use sito::public::is_public;
@@ -111,7 +112,13 @@ fn strings(text: &str) -> Vec<Mark> {
             mark.why = "private key";
         } else if known.iter().any(|known| touches(known, place)) {
             let address = text[place.end..].starts_with('@');
-            mark.why = if address { "password" } else { "format" };
+            let command = arguments(text, false);
+            let command = command.iter().any(|known| touches(known, place));
+            mark.why = match (address, command) {
+                (_, true) => "command",
+                (true, false) => "password",
+                (false, false) => "format",
+            };
         } else if let Some((look, chance)) = network {
             let header = look.is_credential();
             mark.why = if header { "header" } else { "network" };

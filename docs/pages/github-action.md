@@ -98,11 +98,11 @@ counts in every pull request, even if the pull request changes the file.
 
 ## Which version you get
 
-`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.6.0`, or the commit that belongs to it. The
+`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.7.0`, or the commit that belongs to it. The
 [releases](https://github.com/kamilrybacki/sito/releases) show it next to the tag:
 
 ```yaml
-- uses: kamilrybacki/sito@<commit> # v1.6.0
+- uses: kamilrybacki/sito@<commit> # v1.7.0
 ```
 
 The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no

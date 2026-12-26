@@ -13,6 +13,7 @@ cargo run -- scan examples
 | File | What it does |
 |---|---|
 | [`src/known.rs`](../../src/known.rs) | secrets with a known format |
+| [`src/command.rs`](../../src/command.rs) | where programs expect a password on the command line |
 | [`src/piece.rs`](../../src/piece.rs) | cuts text into strings and describes them in 16 numbers |
 | [`src/guess.rs`](../../src/guess.rs) | the network, its cases and its rules |
 | [`src/always.rs`](../../src/always.rs) | what is secret because of its name, or because somebody said so |
@@ -40,6 +41,12 @@ characters follow at least. Add the service to [Known formats](what-it-finds.md#
 Take a beginning that is long enough, or many characters behind it. `cio` alone would find *cioccolato*, with 32 more characters it
 doesn't.
 
+## Add a command
+
+If a program takes a password behind an option that doesn't say so, add it to `COMMANDS` in `src/command.rs`, and to the table under
+[Commands](what-it-finds.md#commands). A test compares the two. Look into the documentation of the program first: is there a form without a
+space, and what does the option mean for its other commands? An option such as `--password` needs no entry.
+
 ## Add a name
 
 What passwords are called stands in `src/common.rs`, and [Names that sito knows](always.md#names-that-sito-knows) has the same list. A test compares the two. Count before you
@@ -48,7 +55,7 @@ add one: how many secrets does it find in real projects, and how much else stand
 
 ## Train it again
 
-After a change in `src/known.rs` or `src/public.rs`, measure again. After one in `src/piece.rs` or the network, the labels have to be made again, too. That's what `new` is for:
+After a change in `src/known.rs`, `src/command.rs` or `src/public.rs`, measure again. After one in `src/piece.rs` or the network, the labels have to be made again, too. That's what `new` is for:
 
 ```sh
 ./teach.sh CredData

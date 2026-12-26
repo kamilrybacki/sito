@@ -418,7 +418,7 @@ Everywhere else, download the program and call it yourself. This works in every 
 
 ```sh
 name=sito-x86_64-unknown-linux-musl.tar.gz
-release=https://github.com/kamilrybacki/sito/releases/download/v1.6.0
+release=https://github.com/kamilrybacki/sito/releases/download/v1.7.0
 curl -sSfLO "$release/$name"
 curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
 tar -xzf "$name" ./sito
@@ -527,11 +527,11 @@ counts in every pull request, even if the pull request changes the file.
 
 ## Which version you get
 
-`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.6.0`, or the commit that belongs to it. The
+`v1` always points to the newest version 1. For a fixed one, use a tag such as `v1.7.0`, or the commit that belongs to it. The
 [releases](https://github.com/kamilrybacki/sito/releases) show it next to the tag:
 
 ```yaml
-- uses: kamilrybacki/sito@<commit> # v1.6.0
+- uses: kamilrybacki/sito@<commit> # v1.7.0
 ```
 
 The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no
@@ -579,7 +579,7 @@ These are the names. `_`, `-`, spaces and capital letters make no difference, an
 
 In code, most of what stands behind such a name is no secret. So sito leaves out what people write in place of one, such as `changeme`, `test`,
 `<your password>` or `123456`. It also leaves out texts, paths, versions, translations and names of other values. In
-[real projects](benchmark.md#with-and-without-names), it finds 79% of short passwords this way, and 11% without. That costs about half as many false alarms again, 301 instead of 195.
+[real projects](benchmark.md#with-and-without-names), it finds 79% of short passwords this way, and 11% without. That costs about half as many false alarms again, 305 instead of 199.
 
 **A real password such as `admin123` gets through**, because it looks like an example.
 
@@ -1171,13 +1171,78 @@ Most services say themselves how their keys begin. The others come from the rule
 [betterleaks](https://github.com/betterleaks/betterleaks), [Nosey Parker](https://github.com/praetorian-inc/noseyparker) and
 [Kingfisher](https://github.com/mongodb/kingfisher). Beginnings that also stand in ordinary code were left out, such as `ABIA` from AWS.
 
-Four more things need no network:
+Five more things need no network:
 
 - **Private keys**, from `-----BEGIN … PRIVATE KEY-----` to the end. Certificates and public keys stay.
 - **Passwords in addresses**, such as `redis://:hunter2@cache`, from 3 characters. Placeholders like `${DB_PASSWORD}` and `***` stay.
+- **Passwords in commands**, such as `curl -u app:hunter2`, from 3 characters. [Below](#commands) are the programs that sito knows.
 - **What follows `Bearer` or `Basic`**, from 20 characters.
 - **What stands behind a name for passwords or keys**, such as `DB_PASSWORD` or `api_key`, unless it's an example or a part of code.
   [Names that sito knows](always.md#names-that-sito-knows) has the list.
+
+## Commands
+
+On a command line, often only an option says that something is a password, and it means something else for each program: `-p` is a port for
+`docker run` and a password for `docker login`. For these programs, sito knows where it stands:
+
+| Program | Where the secret is |
+|---|---|
+| `curl` | `-u app:…`, `--user`, `-U`, `--proxy-user` |
+| `http`, `https`, `xh`, `xhs`, `miniserve`, `chisel` | `--auth app:…`, and `-a` for all but the last |
+| `ab`, `gotty`, `lftp` | `-A app:…` and `-P`, `-c app:…`, `-u app,…` |
+| `ncftp`, `ncftpget`, `ncftpput`, `rdesktop`, `psexec`, `psexec64` | `-p …` |
+| `xfreerdp`, `xfreerdp3`, `wlfreerdp` | `/p:…` |
+| `smbclient`, `smbget`, `smbcacls`, `rpcclient`, `winexe` | `-U app%…` |
+| `mysql`, `mysqladmin`, `mysqlbinlog`, `mysqlcheck`, `mysqldump`, `mysqlimport`, `mysqlpump`, `mysqlsh`, `mysqlshow`, `mysqlslap`, `mysql_upgrade`, `mariadb`, `mariadb-admin`, `mariadb-backup`, `mariadb-binlog`, `mariadb-check`, `mariadb-dump`, `mariadb-import`, `mariadb-show`, `mariadb-slap`, `mariadb-upgrade` | `-p…` without a space |
+| `mycli`, `mongo`, `mongosh`, `mongodump`, `mongorestore`, `mongoexport`, `mongoimport`, `mongostat`, `mongotop`, `mongofiles`, `cqlsh`, `cypher-shell`, `beeline` | `-p …` |
+| `redis-cli`, `redis-benchmark`, `valkey-cli`, `valkey-benchmark`, `keydb-cli` | `-a …` |
+| `sqlcmd`, `bcp`, `osql`, `tsql`, `ipmitool`, `mosquitto_pub`, `mosquitto_sub`, `mosquitto_rr`, `zip`, `unzip` | `-P …` |
+| `sqlplus`, `sqlldr`, `expdp`, `impdp` | `app/…@db` |
+| `nodetool`, `neo4j-admin` | `-pw …`, `set-initial-password …` |
+| `sshpass`, `ssh-keygen` | `-p …`, `-N …` and `-P …` |
+| `ldapsearch`, `ldapadd`, `ldapmodify`, `ldapdelete`, `ldapwhoami`, `ldapcompare`, `ldapmodrdn`, `ldapexop`, `ldappasswd` | `-w …`, and `-a` and `-s` for the last |
+| `snmpget`, `snmpgetnext`, `snmpwalk`, `snmpbulkget`, `snmpbulkwalk`, `snmpset`, `snmptable`, `snmptrap`, `snmpstatus` | `-c …`, `-A …`, `-X …` |
+| `htpasswd`, `mosquitto_passwd` | the last argument, with `-b` |
+| `rabbitmqctl`, `grafana`, `grafana-cli` | `add_user app …`, `change_password app …`, `admin reset-admin-password …` |
+| `net` | `user app … /add` |
+| `nmcli`, `wpa_passphrase` | `password …`, the second argument |
+| `7z`, `7za`, `7zr`, `7zz`, `rar`, `unrar` | `-p…` without a space |
+| `openssl` | `-pass pass:…`, `-passin`, `-passout`, `-k …`, `-hmac …` |
+| `keytool`, `jarsigner` | `-storepass …`, `-keypass …` and the like |
+| `security` on macOS | `unlock-keychain -p …`, `import -P …`, `set-key-partition-list -k …` |
+| `docker`, `podman`, `nerdctl`, `helm`, `skopeo`, `buildah`, `crane`, `gcrane`, `oras`, `regctl`, `ko`, `apptainer`, `singularity`, `az`, `oc`, `cf`, `ibmcloud` | `login -p …` |
+| `kubectl`, `oc`, `k` | `create secret … --from-literal=pin=…` |
+| `vault`, `bao` | `login …`, `kv put path pin=…`, `kv patch` |
+| `fly`, `flyctl`, `supabase`, `gh` | `secrets set PIN=…`, `secret set PIN --body …` |
+| `aws`, `az` | `--secret-string …`, `keyvault secret set --value …` |
+| `mc`, `mcli` | the last argument of `alias set` |
+| `twine`, `poetry`, `uv` | `upload -p …`, `publish -p …` |
+| `echo`, `printf`, `yes` | what goes through a `\|` to `sudo -S`, `chpasswd`, `--password-stdin`, `kinit` and the like |
+
+It also works in quotes, as in `sh -c "mysql -p…"`, in lists such as `["redis-cli", "-a", "…"]`, and over several lines with a backslash at
+the end. Examples and variables stay here, too:
+
+```text title="history.txt"
+curl -sSu app:tz4mnkw7 https://example.com
+curl -u "$APP_USER:$APP_PASSWORD" https://example.com
+docker run -p 8080:80 nginx
+docker login -u app -p kw7tz4mn ghcr.io
+mysql -u root -p shop
+mysql -u root -pmn4tz7kw shop
+```
+
+```console
+$ sito < history.txt
+curl -sSu app:[secret] https://example.com
+curl -u "$APP_USER:$APP_PASSWORD" https://example.com
+docker run -p 8080:80 nginx
+docker login -u app -p [secret] ghcr.io
+mysql -u root -p shop
+mysql -u root -p[secret] shop
+sito: replaced 3 secrets
+```
+
+An option with a name, such as `--password …`, needs no list. The names [that sito knows](always.md#names-that-sito-knows) count for every program.
 
 ## Everything else
 
@@ -1230,6 +1295,7 @@ The form has to be complete. `ENC[…]` without its other parts, or 64 digits be
 
 - **A secret with a name that says nothing.** `value: 9fKq2LxT7vRb0WmZ3nYc` stays, as the table shows.
 - **A short password without a name in front.** In `the password is hunter2`, nothing says where it begins.
+- **An option of a program that sito doesn't know**, such as `backup -p hunter2`. It could be a port or a path.
 - **A password that looks like an example.** `admin123`, `changeme` and `secret` stand in the documentation of half the world, so they stay. If one of
   them is real, change it, no matter what sito says.
 - **A password of a single word in code**, such as `password = swordfish`. It could be the name of something else. In quotes, in `PASSWORD=swordfish`
@@ -1286,10 +1352,10 @@ says where secrets are, as the others do. When it *masks*, it takes them out of 
 - **For short passwords and words, too, since version 1.4.** Sito finds 79% of them, detect-secrets 59%. Before it knew [what passwords are
   called](#with-and-without-names), it was 11%.
 - **It raises more alarms than the strictest ones.** Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
-  sito has 301. In ordinary code, too, sito is louder than most.
+  sito has 305. In ordinary code, too, sito is louder than most.
 - **In logs and in what an agent sees, it rarely gets in the way.** Most of the others never do.
 
-![Masking finds 89.2 percent of random secrets with 441 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
+![Masking finds 89.2 percent of random secrets with 445 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
 
 ## Real projects
 
@@ -1298,8 +1364,8 @@ sito's network hasn't learned from. The number behind each kind says how many th
 
 | Scanner | random strings (1,013) | private keys (127) | short ones and words (1,116) | UUIDs (739) | false alarms |
 |---|---|---|---|---|---|
-| sito, scanning | 84.5% | 93.7% | 79.0% | 1.4% | 301 |
-| sito, masking | 89.2% | 96.9% | 79.0% | 1.6% | 441 |
+| sito, scanning | 84.5% | 93.7% | 79.0% | 1.4% | 305 |
+| sito, masking | 89.2% | 96.9% | 79.0% | 1.6% | 445 |
 | betterleaks | 43.5% | 93.7% | 42.7% | 2.3% | 282 |
 | detect-secrets | 51.6% | 64.6% | 58.7% | 4.1% | 3,612 |
 | gitleaks | 45.6% | 93.7% | 1.4% | 1.9% | 50 |
@@ -1341,8 +1407,8 @@ last two columns are from the parts below, [planted secrets](#planted-secrets) a
 
 | | random strings (1,013) | short ones and words (1,116) | false alarms | planted secrets (96) | alarms in ordinary code |
 |---|---|---|---|---|---|
-| sito, scanning without names | 81.3% | 11.1% | 195 | 27 | 9,727 |
-| with names, as it does by default | 84.5% | 79.0% | 301 | 36 | 10,256 |
+| sito, scanning without names | 81.3% | 11.1% | 199 | 27 | 9,731 |
+| with names, as it does by default | 84.5% | 79.0% | 305 | 36 | 10,259 |
 
 **Where the names come from.** The rules of other scanners, studies about passwords in code and the translations of large projects gave the candidates. Each of
 them was tried on the 239 projects of CredData that don't count here, and on 1.7 GB of code from 25 projects, 298 PyPI packages and 250 npm packages that
@@ -1368,7 +1434,10 @@ few have the same name. In version 1.3 it was a fifth of them, but most of those
   changed two false alarms and one find here.
 - **So have the author's own repositories.** Version 1.6 leaves alone what is [meant to be seen](what-it-finds.md#what-it-leaves-alone), such as
   values that SOPS has encrypted, public keys of SSH and checksums behind the name of a file. Files with infrastructure of the author had raised these alarms. The rules were
-  tried on the 239 other projects, and after that, this comparison ran once. It finds the same secrets here as before, with 301 false alarms instead of 447.
+  tried on the 239 other projects, and after that, this comparison ran once. It found the same secrets here as before, with 301 false alarms instead of 447.
+- **Passwords in commands change little here.** Version 1.7 knows [where 151 programs expect them](what-it-finds.md#commands). The list comes from the documentation of
+  the programs. In the 239 projects, that found 13 more secrets and raised 20 more alarms, nearly all of them passwords, too. In these 98, it's none of those that people have marked, and four more alarms. All four are
+  passwords in a command that nobody has marked. The [lists of the others](#what-others-test-themselves-with) have more commands, and there it's 14 more.
 - **One decision was made with these projects.** A newly trained network was quieter on the other data, but found less here. So the one from version 1.3 stayed. The
   names, the rules for values and the beginnings of keys were settled before.
 - **Real passwords may be harder.** Those in CredData were replaced by random letters. Sito leaves out what looks like an example, so a real `admin123` is
@@ -1381,8 +1450,8 @@ matters. This is how much every scanner finds in the lists of the others:
 
 | Scanner | of gitleaks (90) | of noseyparker (429) | of kingfisher (261) | of trufflehog (228) | all of others | harmless texts of others |
 |---|---|---|---|---|---|---|
-| sito, scanning | 70.0% | 58.0% | 76.6% | 89.9% | 71.1% | 31.2% |
-| sito, masking | 71.1% | 60.1% | 78.2% | 89.9% | 72.5% | 36.2% |
+| sito, scanning | 81.1% | 59.0% | 76.6% | 89.9% | 72.5% | 31.2% |
+| sito, masking | 82.2% | 61.1% | 78.2% | 89.9% | 73.9% | 36.2% |
 | betterleaks | 80.0% | 61.1% | 64.8% | 82.9% | 68.7% | 18.8% |
 | detect-secrets | 34.4% | 44.5% | 50.2% | 76.8% | 52.4% | 25.5% |
 | gitleaks | own: 94.4% | 45.7% | 59.8% | 81.1% | 58.5% | 24.2% |
@@ -1452,8 +1521,8 @@ reported are mostly made-up keys in tests, so fewer isn't always better:
 
 | Scanner | with an alarm, of 25 projects | with an alarm, of 200 PyPI packages | with an alarm, of 200 npm packages | alarms per million lines | MB per second |
 |---|---|---|---|---|---|
-| sito, scanning | 22 | 91 | 10 | 307 | 37 |
-| sito, masking | 23 | 101 | 14 | 436 | 40 |
+| sito, scanning | 22 | 91 | 10 | 307 | 40 |
+| sito, masking | 23 | 101 | 14 | 437 | 40 |
 | betterleaks | 22 | 70 | 5 | 125 | 118 |
 | detect-secrets | 24 | 104 | 20 | 932 | 0.3 |
 | gitleaks | 16 | 49 | 6 | 52 | 19 |
@@ -1881,7 +1950,7 @@ Everything the program does is also a library. Add it to your `Cargo.toml`:
 sito = { git = "https://github.com/kamilrybacki/sito" }
 ```
 
-It isn't on crates.io. For a fixed version, add `tag = "v1.6.0"`.
+It isn't on crates.io. For a fixed version, add `tag = "v1.7.0"`.
 
 ## Take secrets out
 
@@ -2005,6 +2074,7 @@ cargo run -- scan examples
 | File | What it does |
 |---|---|
 | [`src/known.rs`](../../src/known.rs) | secrets with a known format |
+| [`src/command.rs`](../../src/command.rs) | where programs expect a password on the command line |
 | [`src/piece.rs`](../../src/piece.rs) | cuts text into strings and describes them in 16 numbers |
 | [`src/guess.rs`](../../src/guess.rs) | the network, its cases and its rules |
 | [`src/always.rs`](../../src/always.rs) | what is secret because of its name, or because somebody said so |
@@ -2032,6 +2102,12 @@ characters follow at least. Add the service to [Known formats](what-it-finds.md#
 Take a beginning that is long enough, or many characters behind it. `cio` alone would find *cioccolato*, with 32 more characters it
 doesn't.
 
+## Add a command
+
+If a program takes a password behind an option that doesn't say so, add it to `COMMANDS` in `src/command.rs`, and to the table under
+[Commands](what-it-finds.md#commands). A test compares the two. Look into the documentation of the program first: is there a form without a
+space, and what does the option mean for its other commands? An option such as `--password` needs no entry.
+
 ## Add a name
 
 What passwords are called stands in `src/common.rs`, and [Names that sito knows](always.md#names-that-sito-knows) has the same list. A test compares the two. Count before you
@@ -2040,7 +2116,7 @@ add one: how many secrets does it find in real projects, and how much else stand
 
 ## Train it again
 
-After a change in `src/known.rs` or `src/public.rs`, measure again. After one in `src/piece.rs` or the network, the labels have to be made again, too. That's what `new` is for:
+After a change in `src/known.rs`, `src/command.rs` or `src/public.rs`, measure again. After one in `src/piece.rs` or the network, the labels have to be made again, too. That's what `new` is for:
 
 ```sh
 ./teach.sh CredData

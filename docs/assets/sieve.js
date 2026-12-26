@@ -179,6 +179,7 @@ const REASONS = {
   format: () => 'It begins like a known kind of key or token. Ordinary code finds these, the network isn’t asked.',
   name: () => 'What stands in front of it is what passwords are called, and it doesn’t look like an example. Ordinary code finds these, the network isn’t asked.',
   password: () => 'It stands where the password is in an address. Ordinary code finds these, the network isn’t asked.',
+  command: () => 'It stands where this program expects a password. Ordinary code finds these, the network isn’t asked.',
   'private key': () => 'It says that it’s a private key. It goes as a whole, from the first line to the last.',
   again: () => 'Nothing around it says what it is. But sito has seen the same string in another place, where something does.',
   checksum: () => 'What stands in front of it says that it’s a checksum or a commit. The network isn’t asked.',
