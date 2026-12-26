@@ -3,6 +3,8 @@
 use std::ops::Range;
 use std::sync::LazyLock;
 
+use crate::common::is_harmless;
+
 /// How a kind of key begins, and how long the rest is at least. Most services say so in their documentation. The others are in
 /// the rules of gitleaks and betterleaks (MIT) or of Nosey Parker and Kingfisher (Apache 2.0).
 ///
@@ -269,7 +271,7 @@ fn passwords(text: &str) -> Vec<Range<usize>> {
         let filled_in = password.contains(['$', '{', '%', '*', '[', '('])
             || password.to_ascii_lowercase().contains("pass")
             || password.to_ascii_lowercase().contains("xxx");
-        if password.len() >= 3 && !filled_in {
+        if password.len() >= 3 && !filled_in && !is_harmless(password, false) {
             found.push(from + colon + 1..from + end);
         }
     }
@@ -336,7 +338,7 @@ pub fn blocks(text: &str) -> Vec<Block> {
 }
 
 /// Public keys of NATS. They look as random as the secret ones.
-pub fn is_public(word: &str) -> bool {
+pub fn is_public_nkey(word: &str) -> bool {
     word.len() == 56 && word.starts_with(['U', 'A', 'O', 'N', 'C', 'X']) && is_nkey(word)
 }
 
@@ -423,7 +425,7 @@ mod tests {
     #[test]
     fn nats_has_secret_and_public_keys() {
         let rest = "ABJHLOVMPA4CI6R5KLNGOB4GSLNIY7IOUPAJC4YFNDLQVIOBYQGUWVLA";
-        assert!(is_public(rest));
+        assert!(is_public_nkey(rest));
         let seed = format!("SU{rest}");
         assert_eq!(hits(&seed), [&seed]);
     }

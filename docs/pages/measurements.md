@@ -15,10 +15,10 @@ others, with 1,059 secrets and 8,931 other strings:
 | Telling name and entropy above 4 | 46.8% | 95 |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 53.6% | 2,274 |
 | Sito without the network and without names | 20.6% | 5 |
-| sito, scanning | 84.1% | 154 |
-| sito, masking | 90.3% | 232 |
+| sito, scanning | 84.1% | 125 |
+| sito, masking | 90.3% | 198 |
 
-![Masking finds 90.3 percent with 232 false alarms, detect-secrets 53.6 percent with 2,274](../images/measurements.svg)
+![Masking finds 90.3 percent with 198 false alarms, detect-secrets 53.6 percent with 2,274](../images/measurements.svg)
 
 The first two rows are the usual rule: a name like `password` or `token`, followed by a string that is random enough. The fourth is what
 sito finds by [known formats](what-it-finds.md#known-formats) alone. The last two are formats and network together, still without the
@@ -36,7 +36,7 @@ scanning, because a leak is worse than a word too many.
 
 ## On code without secrets
 
-In 391 MB of source code from 491 Rust packages, `sito scan` complains about 448 strings. That's about one per megabyte. 8 of them only because of a
+In 391 MB of source code from 491 Rust packages, `sito scan` complains about 410 strings. That's about one per megabyte. 8 of them only because of a
 [name for secrets](always.md#names-that-sito-knows).
 
 ## Speed
@@ -52,12 +52,12 @@ changed in all packages that no lesson came from. ×0.90 means a tenth fewer:
 
 | Lessons | learned | scanning, in the middle | at worst | masking, in the middle | at worst |
 |---|---|---|---|---|---|
-| 1 | 100% | ×1.02 | ×1.14 | ×1.02 | ×1.12 |
-| 3 | 100% | ×0.98 | ×1.07 | ×0.92 | ×0.98 |
-| 9 | 100% | ×0.90 | ×1.27 | ×0.88 | ×0.96 |
-| 25 | 98% | ×0.87 | ×1.18 | ×0.65 | ×0.89 |
+| 1 | 100% | ×1.02 | ×1.11 | ×0.96 | ×1.07 |
+| 3 | 100% | ×1.11 | ×1.22 | ×0.97 | ×1.02 |
+| 9 | 97% | ×0.87 | ×1.18 | ×0.86 | ×1.34 |
+| 25 | 99% | ×0.80 | ×1.11 | ×0.62 | ×0.84 |
 
-So a few lessons help with the strings that they are about, and more of them also help elsewhere. In version 1.1.1, the same test gave up
+So a few lessons help with the strings that they are about and change little elsewhere. Many of them also help there. In version 1.1.1, the same test gave up
 to twelve times as many false alarms.
 
 Masking only changes if you [name the weights](learning.md#keep-the-result).

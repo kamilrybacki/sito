@@ -81,8 +81,8 @@
      55
     ],
     "noseyparker": [
-     258,
-     19
+     249,
+     18
     ],
     "kingfisher": [
      200,
@@ -99,8 +99,8 @@
      64
     ],
     "noseyparker": [
-     267,
-     28
+     258,
+     27
     ],
     "kingfisher": [
      204,
@@ -266,8 +266,8 @@
   },
   "scanners": {
    "sito scan": {
-    "shop": 12,
     "logs": 6,
+    "shop": 12,
     "terminal": 3
    },
    "sito, careful": {
@@ -299,29 +299,29 @@
   "scanners": {
    "sito scan": {
     "found": {
-     "short or words": 882,
      "random": 856,
-     "UUID": 10,
-     "private key": 119
+     "short or words": 882,
+     "private key": 119,
+     "UUID": 10
     },
-    "alarms": 447,
-    "seconds": 2.0
+    "alarms": 301,
+    "seconds": 2.8
    },
    "sito, careful": {
     "found": {
      "random": 904,
      "short or words": 882,
-     "UUID": 12,
-     "private key": 123
+     "private key": 123,
+     "UUID": 12
     },
-    "alarms": 593,
-    "seconds": 2.5
+    "alarms": 441,
+    "seconds": 1.9
    },
    "gitleaks": {
     "found": {
      "random": 462,
-     "private key": 119,
      "UUID": 14,
+     "private key": 119,
      "short or words": 16
     },
     "alarms": 50,
@@ -330,9 +330,9 @@
    "betterleaks": {
     "found": {
      "random": 441,
+     "UUID": 17,
      "short or words": 477,
-     "private key": 119,
-     "UUID": 17
+     "private key": 119
     },
     "alarms": 282,
     "seconds": 1.8
@@ -340,8 +340,8 @@
    "trufflehog": {
     "found": {
      "short or words": 22,
-     "private key": 15,
      "random": 10,
+     "private key": 15,
      "UUID": 1
     },
     "alarms": 101,
@@ -359,8 +359,8 @@
    "kingfisher": {
     "found": {
      "private key": 78,
-     "short or words": 44,
      "random": 56,
+     "short or words": 44,
      "UUID": 3
     },
     "alarms": 34,
@@ -370,8 +370,8 @@
     "found": {
      "random": 523,
      "short or words": 655,
-     "UUID": 30,
-     "private key": 82
+     "private key": 82,
+     "UUID": 30
     },
     "alarms": 3612,
     "seconds": 149.5
@@ -388,8 +388,8 @@
    "ripsecrets": {
     "found": {
      "random": 404,
-     "private key": 122,
      "short or words": 49,
+     "private key": 122,
      "UUID": 1
     },
     "alarms": 62,
@@ -414,13 +414,13 @@
   "packages": 200,
   "scanners": {
    "sito scan": {
-    "alarms": 36,
-    "packages": 11,
+    "alarms": 31,
+    "packages": 10,
     "seconds": 1.4
    },
    "sito, careful": {
-    "alarms": 64,
-    "packages": 15,
+    "alarms": 59,
+    "packages": 14,
     "seconds": 1.4
    },
    "gitleaks": {
@@ -471,14 +471,14 @@
   "packages": 25,
   "scanners": {
    "sito scan": {
-    "alarms": 1442,
+    "alarms": 1164,
     "packages": 22,
-    "seconds": 10.6
+    "seconds": 9.9
    },
    "sito, careful": {
-    "alarms": 1979,
+    "alarms": 1628,
     "packages": 23,
-    "seconds": 10.8
+    "seconds": 8.2
    },
    "gitleaks": {
     "alarms": 206,
@@ -528,14 +528,14 @@
   "packages": 200,
   "scanners": {
    "sito scan": {
-    "alarms": 9308,
-    "packages": 93,
-    "seconds": 26.6
+    "alarms": 9061,
+    "packages": 91,
+    "seconds": 24.1
    },
    "sito, careful": {
-    "alarms": 13192,
-    "packages": 103,
-    "seconds": 24.0
+    "alarms": 12883,
+    "packages": 101,
+    "seconds": 23.4
    },
    "gitleaks": {
     "alarms": 1516,
@@ -593,9 +593,9 @@
     "private key": 119,
     "UUID": 8
    },
-   "alarms": 332,
+   "alarms": 195,
    "leaky": 27,
-   "code": 10181
+   "code": 9727
   },
   "with": {
    "found": {
@@ -604,9 +604,9 @@
     "private key": 119,
     "UUID": 10
    },
-   "alarms": 447,
+   "alarms": 301,
    "leaky": 36,
-   "code": 10786
+   "code": 10256
   },
   "told": {
    "projects": 66,
@@ -614,7 +614,7 @@
    "itself": 40.3,
    "others": 1055.4,
    "found": 77.7,
-   "alarms": 154.4
+   "alarms": 155.4
   }
  }
 }

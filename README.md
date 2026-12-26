@@ -61,8 +61,8 @@ in them:
 
 | | Random keys found | False alarms |
 |---|---|---|
-| **sito, masking** | **89.2%** | **593** |
-| **sito, scanning** | **84.5%** | **447** |
+| **sito, masking** | **89.2%** | **441** |
+| **sito, scanning** | **84.5%** | **301** |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 51.6% | 3,612 |
 | [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1 | 45.6% | 50 |
 | [betterleaks](https://github.com/betterleaks/betterleaks) 2.0.3 | 43.5% | 282 |

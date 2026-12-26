@@ -7,7 +7,7 @@ Everything the program does is also a library. Add it to your `Cargo.toml`:
 sito = { git = "https://github.com/kamilrybacki/sito" }
 ```
 
-It isn't on crates.io. For a fixed version, add `tag = "v1.5.0"`.
+It isn't on crates.io. For a fixed version, add `tag = "v1.6.0"`.
 
 ## Take secrets out
 

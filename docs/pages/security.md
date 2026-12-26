@@ -33,7 +33,7 @@ for short ones.
 Sito prevents accidents. It's no lock:
 
 - It misses about one in nine random keys and one in five short passwords. [What gets through](what-it-finds.md#what-gets-through) says which ones.
-- Somebody who wants to get a secret past it can encode it.
+- Somebody who wants to get a secret past it can encode it, or put it into a form that [sito leaves alone](what-it-finds.md#what-it-leaves-alone).
 - An [agent](agents.md#its-no-lock) can use a secret without printing it.
 - A secret that was pushed stays in the history. Replace it where it comes from.
 

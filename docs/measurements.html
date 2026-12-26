@@ -60,12 +60,12 @@ others, with 1,059 secrets and 8,931 other strings:</p>
 <tr>
 <td>sito, <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span></td>
 <td>84.1%</td>
-<td>154</td>
+<td>125</td>
 </tr>
 <tr>
 <td>sito, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span></td>
 <td>90.3%</td>
-<td>232</td>
+<td>198</td>
 </tr>
 </tbody>
 </table></div>
@@ -76,8 +76,8 @@ others, with 1,059 secrets and 8,931 other strings:</p>
 <text x="0" y="102">Telling name and entropy above 4</text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--w)" d="M0 112h68.3v8H0z"/><text x="158" y="121">46.8%</text><path fill="var(--w)" d="M236 112h6.1v8H236z"/><text x="254.1" y="121">95</text>
 <text x="0" y="152">detect-secrets 1.5.0</text><path fill="var(--l)" d="M0 162h146v8H0z"/><path fill="var(--w)" d="M0 162h78.3v8H0z"/><text x="158" y="171">53.6%</text><path fill="var(--w)" d="M236 162h146.0v8H236z"/><text x="394.0" y="171">2,274</text>
 <text x="0" y="202">Sito without the network and without names</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h30.1v8H0z"/><text x="158" y="221">20.6%</text><path fill="var(--w)" d="M236 212h1.5v8H236z"/><text x="249.5" y="221">5</text>
-<text class="b" x="0" y="252">sito, <tspan class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</tspan></text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--g)" d="M0 262h122.8v8H0z"/><text class="b" x="158" y="271">84.1%</text><path fill="var(--i)" d="M236 262h9.9v8H236z"/><text class="b" x="257.9" y="271">154</text>
-<text class="b" x="0" y="302">sito, <tspan class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</tspan></text><path fill="var(--l)" d="M0 312h146v8H0z"/><path fill="var(--g)" d="M0 312h131.8v8H0z"/><text class="b" x="158" y="321">90.3%</text><path fill="var(--i)" d="M236 312h14.9v8H236z"/><text class="b" x="262.9" y="321">232</text>
+<text class="b" x="0" y="252">sito, <tspan class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</tspan></text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--g)" d="M0 262h122.8v8H0z"/><text class="b" x="158" y="271">84.1%</text><path fill="var(--i)" d="M236 262h8.0v8H236z"/><text class="b" x="256.0" y="271">125</text>
+<text class="b" x="0" y="302">sito, <tspan class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</tspan></text><path fill="var(--l)" d="M0 312h146v8H0z"/><path fill="var(--g)" d="M0 312h131.8v8H0z"/><text class="b" x="158" y="321">90.3%</text><path fill="var(--i)" d="M236 312h12.7v8H236z"/><text class="b" x="260.7" y="321">198</text>
 </svg>
 </figure>
 <p>The first two rows are the usual rule: a name like <code>password</code> or <code>token</code>, followed by a string that is random enough. The fourth is what
@@ -94,7 +94,7 @@ sito finds by <a href="what-it-finds.html#known-formats">known formats</a> alone
   may do worse.</li>
 </ul>
 <h2 id="on-code-without-secrets">On code without secrets<a class="to" href="#on-code-without-secrets" aria-label="Link to this part">#</a></h2>
-<p>In 391 MB of source code from 491 Rust packages, <code>sito scan</code> complains about 448 strings. That's about one per megabyte. 8 of them only because of a
+<p>In 391 MB of source code from 491 Rust packages, <code>sito scan</code> complains about 410 strings. That's about one per megabyte. 8 of them only because of a
 <a href="always.html#names-that-sito-knows">name for secrets</a>.</p>
 <h2 id="speed">Speed<a class="to" href="#speed" aria-label="Link to this part">#</a></h2>
 <p><code>sito scan</code> reads at least 20 MB per second on one core. A call of the <a href="agents.html"><span data-term="hook" aria-describedby="note-hook">hook</span></a> takes about 2 milliseconds, most of it for starting
@@ -119,37 +119,37 @@ changed in all packages that no lesson came from. ×0.90 means a tenth fewer:</p
 <td>1</td>
 <td data-l="learned">100%</td>
 <td data-l="scanning, in the middle">×1.02</td>
-<td data-l="at worst">×1.14</td>
-<td data-l="masking, in the middle">×1.02</td>
-<td data-l="at worst">×1.12</td>
+<td data-l="at worst">×1.11</td>
+<td data-l="masking, in the middle">×0.96</td>
+<td data-l="at worst">×1.07</td>
 </tr>
 <tr>
 <td>3</td>
 <td data-l="learned">100%</td>
-<td data-l="scanning, in the middle">×0.98</td>
-<td data-l="at worst">×1.07</td>
-<td data-l="masking, in the middle">×0.92</td>
-<td data-l="at worst">×0.98</td>
+<td data-l="scanning, in the middle">×1.11</td>
+<td data-l="at worst">×1.22</td>
+<td data-l="masking, in the middle">×0.97</td>
+<td data-l="at worst">×1.02</td>
 </tr>
 <tr>
 <td>9</td>
-<td data-l="learned">100%</td>
-<td data-l="scanning, in the middle">×0.90</td>
-<td data-l="at worst">×1.27</td>
-<td data-l="masking, in the middle">×0.88</td>
-<td data-l="at worst">×0.96</td>
+<td data-l="learned">97%</td>
+<td data-l="scanning, in the middle">×0.87</td>
+<td data-l="at worst">×1.18</td>
+<td data-l="masking, in the middle">×0.86</td>
+<td data-l="at worst">×1.34</td>
 </tr>
 <tr>
 <td>25</td>
-<td data-l="learned">98%</td>
-<td data-l="scanning, in the middle">×0.87</td>
-<td data-l="at worst">×1.18</td>
-<td data-l="masking, in the middle">×0.65</td>
-<td data-l="at worst">×0.89</td>
+<td data-l="learned">99%</td>
+<td data-l="scanning, in the middle">×0.80</td>
+<td data-l="at worst">×1.11</td>
+<td data-l="masking, in the middle">×0.62</td>
+<td data-l="at worst">×0.84</td>
 </tr>
 </tbody>
 </table></div>
-<p>So a few lessons help with the strings that they are about, and more of them also help elsewhere. In version 1.1.1, the same test gave up
+<p>So a few lessons help with the strings that they are about and change little elsewhere. Many of them also help there. In version 1.1.1, the same test gave up
 to twelve times as many false alarms.</p>
 <p><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> only changes if you <a href="learning.html#keep-the-result">name the weights</a>.</p>
 <h2 id="repeat-it">Repeat it<a class="to" href="#repeat-it" aria-label="Link to this part">#</a></h2>

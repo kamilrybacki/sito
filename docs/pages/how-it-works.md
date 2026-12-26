@@ -18,7 +18,7 @@ piece of code. [These are the names](always.md#names-that-sito-knows).
 Everything else is cut into strings: letters, digits, `_`, `-`, `+` and `/` in a row, from 16 to 512 characters, among them at least one letter
 and one digit. In an address, each step of the path is a string of its own.
 
-Some of them are settled without a guess. What stands behind `sha256:` or `commit` is a checksum. Words and numbers with a line between
+Some of them are settled without a guess. [What is meant to be seen](what-it-finds.md#what-it-leaves-alone), such as a public key, stays. What stands behind `sha256:` or `commit` is a checksum. Words and numbers with a line between
 them, such as `gift_card_3481935`, are an identifier, unless something in front calls them a secret. UUIDs, numbers such as
 `6.366197723675814e+39`, coordinates of a drawing and names of emoji have shapes of their own. They all stay.
 

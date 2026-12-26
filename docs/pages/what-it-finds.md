@@ -171,6 +171,23 @@ most. Here are 10,000 random strings of 32 characters for each case, and how man
 Most of those it misses here have no digit or no letter by chance. Real keys and real lines are less regular, so for a fair
 picture look at the [measurements](measurements.md) on real projects.
 
+## What it leaves alone
+
+Some strings look like secrets and are meant to be seen. Ordinary code recognizes them by their exact form:
+
+| What | For example |
+|---|---|
+| Values that SOPS has encrypted | `ENC[AES256_GCM,data:…,iv:…,tag:…,type:str]` |
+| Values in a SealedSecret of Kubernetes | `AgBy3i4O…`, from 700 characters |
+| Public keys and certificates | `ssh-ed25519 AAAA…`, `ssh-rsa AAAA…`, `-----BEGIN CERTIFICATE-----` |
+| Checksums | `sha256:9f86…`, `h1:…=` in a `go.sum`, `"tokenizer.json": "9f86…"` |
+| Versions of Go | `v0.0.0-20240101120000-ab12cd34ef56` |
+| Where a secret is | `shop/db#password`, `op://shop/db/password`, `existingSecret: shop-registry` |
+| Pictures and fonts inside of a page | `data:image/png;base64,…` |
+| Examples | `changeme`, `<your key>`, `https://user:password@example.com` |
+
+The form has to be complete. `ENC[…]` without its other parts, or 64 digits behind `api.key`, are still reported.
+
 ## What gets through
 
 - **A secret with a name that says nothing.** `value: 9fKq2LxT7vRb0WmZ3nYc` stays, as the table shows.

@@ -542,8 +542,8 @@ fn value(text: &str, place: &Place, end: usize, care: Care) -> Option<Range<usiz
     let name = last_word(&text[..place.name]);
     let checked = |value: Range<usize>| fits(&text[value.clone()], name, care).then_some(value);
     let strong = STRONG.contains(&place.sign);
-    // "Pass `x2` in the second argument" is no password.
-    if place.sign == b' ' && name.eq_ignore_ascii_case("pass") {
+    // "Pass `x2` in the second argument" is no password, and `pass("it starts")` is a test.
+    if b" (".contains(&place.sign) && name.eq_ignore_ascii_case("pass") {
         return None;
     }
     if place.sign == b'>' {

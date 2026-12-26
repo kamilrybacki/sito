@@ -5,6 +5,7 @@
 //! names stand in front of secrets in real projects, and what else stands behind them. The page *Compared with others* says how.
 
 use crate::piece::Look;
+use crate::public::{is_path_with_field, is_sealed};
 
 /// What passwords are called. A star says that anything may stand in front, as in `PGPASSWORD`. The last lines are the same word in
 /// other languages.
@@ -78,10 +79,15 @@ short should sign simple site smtp so some somepassword somerandom something son
 source special specified spring sso staging start static store stored string stripe \
 strong such sunshine super supersecret sure symfony sys system team telegram temp \
 temporarily temporary test tester testing testpass text that the then thing this time \
-tls to todo token tomcat top topsecret travis true truststore try two type unencrypted \
+tls to todo token tomcat tool tools top topsecret travis true truststore try two type unencrypted \
 unique unknown unsafe unsecure unsecured unused update updated url use user username \
 vagrant valid value vault version very verysecret welcome word wordpress words work \
 worker world write wrong xx xxx xxxx xyz yes your yours zookeeper";
+/// Words with a digit in them, which would look random otherwise.
+const NAMES: &str = "a11y argon2 base64 e2e ec2 ed25519 h2 http2 i18n ipv4 ipv6 k3s k8s l10n log4j md5 n8n oauth2 p12 rs256 \
+                     s3 sha1 sha256 sha512 utf8 web3 x509";
+/// Nobody makes a shorter key. A password can be shorter.
+const SHORTEST_KEY: usize = 6;
 /// The word for password in other languages, or a part of it. Whatever has it is a translation.
 const TRANSLATIONS: &str = "adgangskode|awal uffir|contrase|contrasi|cyfrinair|facal-faire|ger-tremen|geslo|haslo|hasło|\
     hesl|jelsz|kata laluan|kata sandi|katasandi|kennwort|kodeord|losenord|lösenord|lozinka|lykilor|mot de pas|motdepasse|\
@@ -110,7 +116,9 @@ pub fn is_harmless(value: &str, random: bool) -> bool {
         || is_pattern(&small)
         || is_sequence(&small)
         || is_example(value)
-        || random && is_wordy(value)
+        || is_path_with_field(value)
+        || is_sealed(value)
+        || random && (value.len() < SHORTEST_KEY || is_wordy(value))
 }
 
 /// How much of it looks like words, from 0 to 1.
@@ -281,6 +289,29 @@ fn are_words(text: &str, most: usize) -> bool {
             })
 }
 
+/// `shop-2026-registry` or `SHOP_API_2`, how Kubernetes calls things and how variables are called: words and numbers with a line
+/// between them, and at least one real word.
+fn is_object(value: &str) -> bool {
+    let one_case = !value.bytes().any(|b| b.is_ascii_lowercase())
+        || !value.bytes().any(|b| b.is_ascii_uppercase());
+    let small = value.to_ascii_lowercase();
+    let is_number = |part: &str| part.len() <= 4 && part.bytes().all(|b| b.is_ascii_digit());
+    let is_letters = |part: &str| part.bytes().all(|b| b.is_ascii_lowercase());
+    let is_part = |part: &str| {
+        !part.is_empty() && (is_number(part) || is_letters(part) || is_technical(part))
+    };
+    let is_real = |part: &str| {
+        is_word(part) && part.len() >= 3
+            || part.len() >= 4 && is_letters(part) && wordy(part) >= 0.6
+    };
+    let parts = || small.split(['-', '_']);
+    one_case && parts().count() > 1 && parts().all(is_part) && parts().any(is_real)
+}
+
+fn is_technical(word: &str) -> bool {
+    NAMES.split_whitespace().any(|name| name == word)
+}
+
 /// Whether most of a value is words: `google-client-secret`, `SecretsManager:GetValue`.
 fn is_wordy(value: &str) -> bool {
     // `SecP256r1MLKEM768Secret` is what a type is called.
@@ -291,9 +322,14 @@ fn is_wordy(value: &str) -> bool {
     if !value.bytes().any(|byte| byte.is_ascii_digit()) {
         return value.contains(['-', '_', '/', ':', '.', ' ']) || wordy(value) >= 0.45;
     }
+    if is_object(value) {
+        return true;
+    }
     let parts = parts(value);
     let words = parts.iter().filter(|part| {
-        is_example_word(part) || part.bytes().all(|b| b.is_ascii_alphabetic()) && wordy(part) >= 0.5
+        is_example_word(part)
+            || is_technical(part)
+            || part.bytes().all(|b| b.is_ascii_alphabetic()) && wordy(part) >= 0.5
     });
     let all: usize = parts.iter().map(String::len).sum();
     10 * words.map(|part| part.len()).sum::<usize>() >= 7 * all

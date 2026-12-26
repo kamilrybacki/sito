@@ -17,6 +17,7 @@ cargo run -- scan examples
 | [`src/guess.rs`](../../src/guess.rs) | the network, its cases and its rules |
 | [`src/always.rs`](../../src/always.rs) | what is secret because of its name, or because somebody said so |
 | [`src/common.rs`](../../src/common.rs) | the names that sito knows, and what people write in place of a secret |
+| [`src/public.rs`](../../src/public.rs) | what looks like a secret and is meant to be seen |
 | [`src/clean.rs`](../../src/clean.rs) | puts it all together and masks what they find |
 | [`src/scan.rs`](../../src/scan.rs) | files, folders and commits |
 | [`src/hook.rs`](../../src/hook.rs) | the format of Claude Code |
@@ -47,7 +48,7 @@ add one: how many secrets does it find in real projects, and how much else stand
 
 ## Train it again
 
-After a change in `src/known.rs`, measure again. After one in `src/piece.rs` or the network, the labels have to be made again, too. That's what `new` is for:
+After a change in `src/known.rs` or `src/public.rs`, measure again. After one in `src/piece.rs` or the network, the labels have to be made again, too. That's what `new` is for:
 
 ```sh
 ./teach.sh CredData

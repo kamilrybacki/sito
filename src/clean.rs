@@ -4,8 +4,9 @@ use std::collections::{BTreeMap, HashSet};
 use std::ops::Range;
 
 use crate::always::{Always, Care, is_escaped, starts_inside};
-use crate::known::{blocks, is_public, known};
+use crate::known::{blocks, known};
 use crate::piece::{Look, SHORTEST, pieces};
+use crate::public::{is_public, settled};
 use crate::weights::Guesser;
 
 /// How sure the network has to be when a secret is only reported. A false alarm can stop a commit.
@@ -17,9 +18,10 @@ pub const CAREFUL: f32 = 0.25;
 pub fn questions(text: &str, escaped: bool) -> Vec<(Range<usize>, Look)> {
     let settled: Vec<_> = (blocks(text).into_iter().map(|block| block.place))
         .chain(known(text, escaped))
+        .chain(settled(text))
         .collect();
     let open = |piece: &Range<usize>| {
-        !is_public(&text[piece.clone()])
+        !is_public(text, piece)
             && !settled
                 .iter()
                 .any(|s| s.start < piece.end && piece.start < s.end)
@@ -46,6 +48,12 @@ pub fn find(
             found.push(piece);
         }
     }
+    let settled = settled(text);
+    let is_settled = |range: &Range<usize>| {
+        let next = settled.partition_point(|place| place.start <= range.start);
+        next > 0 && range.end <= settled[next - 1].end
+    };
+    found.retain(|range| !is_settled(range));
     found.sort_by_key(|range| range.start);
     // What is on the list can contain something that is found anyway. Then all of it is one secret.
     let mut whole: Vec<Range<usize>> = Vec::with_capacity(found.len());

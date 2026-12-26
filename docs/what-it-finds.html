@@ -617,6 +617,51 @@ most. Here are 10,000 random strings of 32 characters for each case, and how man
 </table></div>
 <p>Most of those it misses here have no digit or no letter by chance. Real keys and real lines are less regular, so for a fair
 picture look at the <a href="measurements.html">measurements</a> on real projects.</p>
+<h2 id="what-it-leaves-alone">What it leaves alone<a class="to" href="#what-it-leaves-alone" aria-label="Link to this part">#</a></h2>
+<p>Some strings look like secrets and are meant to be seen. Ordinary code recognizes them by their exact form:</p>
+<div class="table"><table class="stack">
+<thead>
+<tr>
+<th>What</th>
+<th>For example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Values that SOPS has encrypted</td>
+<td><code>ENC[AES256_GCM,data:…,iv:…,tag:…,type:str]</code></td>
+</tr>
+<tr>
+<td>Values in a SealedSecret of Kubernetes</td>
+<td><code>AgBy3i4O…</code>, from 700 characters</td>
+</tr>
+<tr>
+<td>Public keys and certificates</td>
+<td><code>ssh-ed25519 AAAA…</code>, <code>ssh-rsa AAAA…</code>, <code>-----BEGIN CERTIFICATE-----</code></td>
+</tr>
+<tr>
+<td>Checksums</td>
+<td><code>sha256:9f86…</code>, <code>h1:…=</code> in a <code>go.sum</code>, <code>"tokenizer.json": "9f86…"</code></td>
+</tr>
+<tr>
+<td>Versions of Go</td>
+<td><code>v0.0.0-20240101120000-ab12cd34ef56</code></td>
+</tr>
+<tr>
+<td>Where a secret is</td>
+<td><code>shop/db#password</code>, <code>op://shop/db/password</code>, <code>existingSecret: shop-registry</code></td>
+</tr>
+<tr>
+<td>Pictures and fonts inside of a page</td>
+<td><code>data:image/png;base64,…</code></td>
+</tr>
+<tr>
+<td>Examples</td>
+<td><code>changeme</code>, <code>&lt;your key&gt;</code>, <code>https://user:password@example.com</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The form has to be complete. <code>ENC[…]</code> without its other parts, or 64 digits behind <code>api.key</code>, are still reported.</p>
 <h2 id="what-gets-through">What gets through<a class="to" href="#what-gets-through" aria-label="Link to this part">#</a></h2>
 <ul>
 <li><strong>A secret with a name that says nothing.</strong> <code>value: 9fKq2LxT7vRb0WmZ3nYc</code> stays, as the table shows.</li>
@@ -656,7 +701,7 @@ password =
 <span class="out">door_code: [secret]</span>
 <span class="out">sito: replaced 3 secrets</span>
 </code></pre><button type="button">Copy</button></figure>
-<p>Still, use it as a safety net and not as permission to put secrets into logs.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="how-it-works.html">Before: How it works</a><a href="benchmark.html">Next: Compared with others</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/what-it-finds.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#known-formats">Known formats</a><a href="#everything-else">Everything else</a><a href="#what-gets-through">What gets through</a></nav></div></div>
+<p>Still, use it as a safety net and not as permission to put secrets into logs.</p><div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="how-it-works.html">Before: How it works</a><a href="benchmark.html">Next: Compared with others</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/what-it-finds.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#known-formats">Known formats</a><a href="#everything-else">Everything else</a><a href="#what-it-leaves-alone">What it leaves alone</a><a href="#what-gets-through">What gets through</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

@@ -9,8 +9,9 @@ use std::ops::Range;
 use serde_json::{Value, json};
 use sito::always::Always;
 use sito::clean::{CAREFUL, Cleaner, find, name, questions};
-use sito::known::{blocks, is_public, known};
+use sito::known::{blocks, known};
 use sito::piece::{Look, pieces};
+use sito::public::is_public;
 use sito::weights::Guesser;
 
 thread_local! {
@@ -138,8 +139,8 @@ fn strings(text: &str) -> Vec<Mark> {
     for place in pieces(text, false) {
         if free(&place, &marks) {
             let look = Look::at(text, &place);
-            let why = match (is_public(&text[place.clone()]), look.is_identifier()) {
-                (true, _) => "public key",
+            let why = match (is_public(text, &place), look.is_identifier()) {
+                (true, _) => "public",
                 (_, true) => "identifier",
                 _ => "checksum",
             };

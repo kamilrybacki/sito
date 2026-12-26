@@ -21,6 +21,7 @@ pub mod known;
 pub mod learn;
 
 pub mod piece;
+pub mod public;
 pub mod scan;
 pub mod typical;
 pub mod weights;
