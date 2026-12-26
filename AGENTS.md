@@ -9,7 +9,7 @@ in [Working on sito](docs/pages/development.md).
 - **No secret in any output.** `scan` prints the first four characters, `.sito/labels.csv` has only numbers, and error messages name
   a line and not what is in it.
 - **Whoever opens a pull request can't teach sito to overlook it.** Its scan uses the weights of the other branch. For the same
-  reason the pipe and the hook only use learned weights that somebody has named in `SITO_WEIGHTS`.
+  reason masking only uses learned weights that somebody has named in `SITO_WEIGHTS`.
 - **Weights from a file are never trusted.** They have to pass all cases and both laws each time they are read.
 - **The numbers in the documentation were measured.** After a change of the network, of `src/piece.rs` or of `src/known.rs` run
   `./teach.sh CredData` and `python3 docs/source/measure.py target/release/sito`, and write down what they say, in `docs/pages/` and in
@@ -55,6 +55,10 @@ and the fonts. Then run `python3 docs/source/build.py`. It writes `docs/*.html`,
 
 - **The website loads nothing from elsewhere**, and its `Content-Security-Policy` forbids it. Keep that, people paste logs into it.
 - Short sentences and plain words. Say what doesn't work as clearly as what does.
+- **Sito masks, or it scans.** Those are the two names, everywhere. *Masking* takes secrets out of a text, behind `| sito` or in `sito hook`.
+  *Scanning* says where they are. "Hook" is only for what Claude Code or Git calls one.
+- The website explains these words in a note under each of them. They are in `TERMS` in `docs/source/build.py`, two sentences each. Mark
+  nothing in the pages.
 
 ## A new version
 

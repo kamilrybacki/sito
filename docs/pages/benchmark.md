@@ -1,8 +1,9 @@
 # Compared with others
 
-Sito and eight other scanners on public data that anybody can download. In short:
+Sito and eight other scanners on public data that anybody can download. Sito is in it twice, because it does two things. When it *scans*, it
+says where secrets are, as the others do. When it *masks*, it takes them out of a text, and is more careful. In short:
 
-- **For random keys and tokens, it finds the most by far:** 81% in real projects, and 88% as the pipe. The next best finds 52%, with eleven
+- **For random keys and tokens, it finds the most by far:** 81% in real projects when it scans, and 88% when it masks. The next best finds 52%, with eleven
   times as many false alarms.
 - **For short passwords and words, others are better.** Sito finds 11% of them, detect-secrets 59%.
 - **It raises more alarms than the strictest ones.** Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
@@ -10,7 +11,7 @@ Sito and eight other scanners on public data that anybody can download. In short
 - **Two find more than one.** Next to betterleaks, sito raises what is found from 46% to 68%.
 - **In logs and in what an agent sees, it rarely gets in the way.** Most of the others never do.
 
-![The pipe finds 87.6 percent of random secrets with 478 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
+![Masking finds 87.6 percent of random secrets with 478 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
 
 ## Real projects
 
@@ -19,8 +20,8 @@ sito's network hasn't learned from. The number behind each kind says how many th
 
 | Scanner | random strings (1,013) | private keys (127) | short ones and words (1,116) | UUIDs (739) | false alarms |
 |---|---|---|---|---|---|
-| `sito scan` | 81.3% | 93.7% | 11.1% | 1.1% | 332 |
-| sito, the pipe and the hook | 87.6% | 96.9% | 11.3% | 1.4% | 478 |
+| sito, scanning | 81.3% | 93.7% | 11.1% | 1.1% | 332 |
+| sito, masking | 87.6% | 96.9% | 11.3% | 1.4% | 478 |
 | betterleaks | 43.5% | 93.7% | 42.7% | 2.3% | 282 |
 | detect-secrets | 51.6% | 64.6% | 58.7% | 4.1% | 3,612 |
 | gitleaks | 45.6% | 93.7% | 1.4% | 1.9% | 50 |
@@ -62,8 +63,8 @@ matters. This is how much every scanner finds in the lists of the others:
 
 | Scanner | of gitleaks (90) | of noseyparker (429) | of kingfisher (261) | of trufflehog (228) | all of others | harmless texts of others |
 |---|---|---|---|---|---|---|
-| `sito scan` | 52.2% | 52.4% | 68.6% | 86.4% | 64.3% | 27.0% |
-| sito, the pipe and the hook | 60.0% | 56.6% | 70.5% | 86.4% | 67.3% | 32.2% |
+| sito, scanning | 52.2% | 52.4% | 68.6% | 86.4% | 64.3% | 27.0% |
+| sito, masking | 60.0% | 56.6% | 70.5% | 86.4% | 67.3% | 32.2% |
 | betterleaks | 80.0% | 61.1% | 64.8% | 82.9% | 68.7% | 18.8% |
 | detect-secrets | 34.4% | 44.5% | 50.2% | 76.8% | 52.4% | 25.5% |
 | gitleaks | own: 94.4% | 45.7% | 59.8% | 81.1% | 58.5% | 24.2% |
@@ -86,8 +87,8 @@ aren't quite foreign to them.
 
 | Scanner | lines with a risk (96) | files |
 |---|---|---|
-| `sito scan` | 27 | 17 |
-| sito, the pipe and the hook | 31 | 18 |
+| sito, scanning | 27 | 17 |
+| sito, masking | 31 | 18 |
 | betterleaks | 40 | 23 |
 | detect-secrets | 37 | 23 |
 | gitleaks | 21 | 13 |
@@ -107,8 +108,8 @@ Here is hardly a secret, so whatever is reported is in the way. The number behin
 
 | Scanner | logs of 16 systems (31,987) | a terminal (5,929) | a telecom company (18,297) | a shop and flights (14,285) |
 |---|---|---|---|---|
-| `sito scan` | 6 | 3 | 0 | 12 |
-| sito, the pipe and the hook | 25 | 6 | 0 | 196 |
+| sito, scanning | 6 | 3 | 0 | 12 |
+| sito, masking | 25 | 6 | 0 | 196 |
 | betterleaks | 0 | 0 | 0 | 0 |
 | detect-secrets | 1 | 3 | 0 | 0 |
 | gitleaks | 0 | 0 | 0 | 0 |
@@ -120,7 +121,7 @@ Here is hardly a secret, so whatever is reported is in the way. The number behin
 
 The other scanners aren't made to take secrets out of a stream. They can afford to be silent.
 
-**This test has changed sito.** In the first run, the pipe took 1,353 strings out of the answers from the shop. Nearly all of them were
+**This test has changed sito.** In the first run, masking took 1,353 strings out of the answers from the shop. Nearly all of them were
 identifiers such as `gift_card_3481935`, which an agent needs. Version 1.2 has a rule for them. The answers of the telecom company and of the
 terminal were added after that, to see whether it's also right elsewhere. On CredData the rule changed nothing.
 
@@ -131,8 +132,8 @@ reported are mostly made-up keys in tests, so fewer isn't always better:
 
 | Scanner | with an alarm, of 25 projects | with an alarm, of 200 PyPI packages | with an alarm, of 200 npm packages | alarms per million lines | MB per second |
 |---|---|---|---|---|---|
-| `sito scan` | 21 | 87 | 9 | 304 | 50 |
-| sito, the pipe and the hook | 22 | 100 | 13 | 438 | 50 |
+| sito, scanning | 21 | 87 | 9 | 304 | 50 |
+| sito, masking | 22 | 100 | 13 | 438 | 50 |
 | betterleaks | 22 | 70 | 5 | 125 | 118 |
 | detect-secrets | 24 | 104 | 20 | 932 | 0.3 |
 | gitleaks | 16 | 49 | 6 | 52 | 19 |

@@ -15,14 +15,14 @@ others, with 1,059 secrets and 8,931 other strings:
 | Telling name and entropy above 4 | 46.8% | 95 |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 53.6% | 2,274 |
 | Sito without the network | 20.5% | 5 |
-| `sito scan` | 84.1% | 154 |
-| The pipe and the hook | 90.3% | 232 |
+| sito, scanning | 84.1% | 154 |
+| sito, masking | 90.3% | 232 |
 
-![The pipe finds 90.3 percent with 232 false alarms, detect-secrets 53.6 percent with 2,274](../images/measurements.svg)
+![Masking finds 90.3 percent with 232 false alarms, detect-secrets 53.6 percent with 2,274](../images/measurements.svg)
 
 The first two rows are the usual rule: a name like `password` or `token`, followed by a string that is random enough. The fourth is what
-sito finds by [known formats](what-it-finds.md#known-formats) alone. Most secrets have none. The pipe is more careful than
-`sito scan`, because a leak is worse than a word too many.
+sito finds by [known formats](what-it-finds.md#known-formats) alone. Most secrets have none. Masking is more careful than
+scanning, because a leak is worse than a word too many.
 
 ### How to read this
 
@@ -48,7 +48,7 @@ the program.
 false alarms in the source code of 430 Rust packages, eight times for each number of lessons. This is how the number of false alarms
 changed in all packages that no lesson came from. ×0.90 means a tenth fewer:
 
-| Lessons | learned | `sito scan`, in the middle | at worst | the pipe, in the middle | at worst |
+| Lessons | learned | scanning, in the middle | at worst | masking, in the middle | at worst |
 |---|---|---|---|---|---|
 | 1 | 100% | ×1.02 | ×1.14 | ×1.02 | ×1.12 |
 | 3 | 100% | ×0.98 | ×1.07 | ×0.92 | ×0.98 |
@@ -58,7 +58,7 @@ changed in all packages that no lesson came from. ×0.90 means a tenth fewer:
 So a few lessons help with the strings that they are about, and more of them also help elsewhere. In version 1.1.1, the same test gave up
 to twelve times as many false alarms.
 
-The pipe only changes if you [name the weights](learning.md#keep-the-result).
+Masking only changes if you [name the weights](learning.md#keep-the-result).
 
 ## Repeat it
 

@@ -1,6 +1,11 @@
 # Quickstart
 
-Install sito, take the secrets out of a log, and stop one before it's committed. This takes about five minutes.
+Sito can do two things:
+
+- **Mask** secrets in a text, so that nobody gets to see them. That's for logs, and for what an agent sends to a model.
+- **Scan** files and commits, and say where secrets are. That changes nothing.
+
+Try both. This takes about five minutes.
 
 ## Install
 
@@ -27,7 +32,7 @@ sudo mv sito /usr/local/bin/
 
 It's one file of about 2 MB. It needs no settings, no account and no network.
 
-## Take secrets out of a log
+## Mask the secrets in a log
 
 Here is a log with three things in it that shouldn't leave your machine, and two that only look like it:
 
@@ -54,9 +59,9 @@ sito: replaced 2 secrets
 The commit and the checksum are still there. The client secret has the same name both times, so you can still see that the
 worker used it. The last line goes to stderr and isn't part of the result.
 
-In real life there's a program in front: `kubectl logs my-pod 2>&1 | sito`. [The pipe](pipe.md) has more of these.
+In real life there's a program in front: `kubectl logs my-pod 2>&1 | sito`. [Masking](masking.md) has more of these.
 
-## Look through a folder
+## Scan a folder
 
 `sito scan` changes nothing. It says where the secrets are and shows the first four characters:
 
@@ -70,7 +75,7 @@ $ echo $?
 ```
 
 The exit code is 1 if there's a secret and 0 if there's none, so it fits into scripts. Line 5 isn't on the list, because nothing in it
-says what the string is. The pipe is more careful and remembers what it has seen before.
+says what the string is. Masking is more careful and remembers what it has seen before.
 
 ## Stop one before it's committed
 
@@ -98,9 +103,10 @@ If the same kind of string comes up again and again, [teach it](learning.md).
 - [Check every pull request](github-action.md) on GitHub.
 - See [what it finds and what it doesn't](what-it-finds.md) before you rely on it.
 
-# The pipe
+# Masking
 
-Without arguments, `sito` copies its input to its output and puts names in place of secrets. Everything else stays as it is.
+Masking takes every secret out of a text and puts a name in its place, so that nobody gets to see it. Everything else stays as it is. Put
+`| sito` behind a program:
 
 ```sh
 kubectl logs my-pod 2>&1 | sito
@@ -110,12 +116,14 @@ terraform plan -no-color 2>&1 | sito | tee plan.txt
 ```
 
 Use it before you paste something into a chat or a ticket, when you attach a log to a bug report, or in front of a program that
-sends text to a model.
+sends text to a model. In Claude Code, it [happens by itself](agents.md).
+
+If you only want to know where secrets are, [scan](scan.md) for them. That changes nothing.
 
 ## Don't forget stderr
 
 A `|` only takes what a program writes to stdout. Error messages go past it, and they like to quote addresses with passwords.
-`2>&1` in front of the pipe sends both through:
+`2>&1` in front of it sends both through:
 
 ```console
 $ sh -c 'echo "cannot reach redis://:hunter2@cache" >&2' 2>&1 | sito
@@ -173,12 +181,13 @@ exit code 4
 - It doesn't use what a repository has [taught it](learning.md) unless you name the file in `SITO_WEIGHTS`.
   [Security](security.md#weights-from-somebody-else) says why.
 
-It's more careful than `sito scan`, because here a leak is worse than a word too many. [Measurements](measurements.md) has the numbers
+Masking is more careful than scanning, because here a leak is worse than a word too many. [Measurements](measurements.md) has the numbers
 for both.
 
 # Agents
 
-An agent that runs `cat .env` or reads a log sends the result to a model. With hooks, sito gets it first.
+An agent that runs `cat .env` or reads a log sends the result to a model. Sito can [mask](masking.md) the secrets in it first, without anybody
+having to think of it. In Claude Code, that's done with hooks.
 
 ## Claude Code
 
@@ -288,11 +297,11 @@ without it. Say so in your README.
 
 ## Other agents
 
-If an agent has hooks that can change the output of a tool, but in another format, write a small script around the
-pipe. If it has none, there are two ways that always work:
+If an agent has hooks that can change the output of a tool, but in another format, write a small script around
+`sito`. If it has none, there are two ways that always work:
 
 - Let it run commands through a script of yours that ends with `2>&1 | sito`.
-- Put the pipe where text leaves your machine, for example between a log and the program that asks the model.
+- Put `| sito` where text leaves your machine, for example between a log and the program that asks the model.
 
 If you write the agent yourself in Rust, [call sito directly](library.md).
 
@@ -301,9 +310,112 @@ If you write the agent yourself in Rust, [call sito directly](library.md).
 An agent can still use a secret without printing it, and it can encode one so that sito doesn't recognize it. Sito protects you
 from accidents. It doesn't stop an agent that wants to get around it. For that, don't give it the secret in the first place.
 
+# Files and commits
+
+Scanning says where secrets are and changes nothing. If you want to take them out of a text, [mask](masking.md) them.
+
+```sh
+sito scan                      # everything in this folder
+sito scan src logs/app.log     # only these
+sito scan --staged             # the lines you're about to commit
+sito scan --since main         # the lines that were committed after main
+sito scan --skip tests/data    # leaves something out, can be repeated
+sito scan --careful            # finds more, with more false alarms
+```
+
+Each line of the result has the file, the line, the first four characters and the length. That's enough to find the secret and not
+enough to use it. If the same secret stands somewhere else without a name, that place may be missing, so search for it before you call the
+job done.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | there are no secrets |
+| 1 | there's at least one |
+| 2 | it couldn't look, for example because a file doesn't exist |
+
+A script that only checks for 1 would take a typing mistake for a clean result, so check for 0.
+
+## What it looks at
+
+It reads all text files in a folder, also hidden ones and those in `.gitignore`. A `.env` that you never commit shows up. If that
+bothers you, use `--staged`, or leave it out with `--skip .env`.
+
+It leaves out:
+
+- the folders `.git`, `.sito`, `node_modules`, `target`, `.venv` and `__pycache__`
+- links, because they could lead in circles
+- files larger than 5 MB in a folder. If you name the file yourself, its size doesn't matter
+- files with a zero byte. Those are images, archives and programs, but also text in UTF-16
+
+## Before every commit
+
+A hook for Git can stop a secret before it's in the history. Put this into `.git/hooks/pre-commit` and make the file executable:
+
+```sh title="pre-commit"
+#!/bin/sh
+exec sito scan --staged
+```
+
+Git doesn't copy hooks when somebody clones a repository. To share it, keep it in a folder such as `.githooks` and have everybody run
+`git config core.hooksPath .githooks` once. Somebody may still skip it with `--no-verify`, so check on the
+[server](github-action.md), too.
+
+## Only what's new
+
+`--staged` looks at added lines in the index. `--since` takes a commit, a branch or a tag and looks at what was added between it and
+your last commit. Changes that aren't committed yet don't count.
+
+```console
+$ echo 'new_key = "9fKq2LxT7vRb0WmZ3nYc"' >> config.py
+$ git commit --all --quiet --message 'Add a key'
+$ sito scan --since main
+config.py:2: 9fKq… (20 characters)
+1 secret found
+$ sito scan
+config.py:1: 7Hq2… (20 characters)
+config.py:2: 9fKq… (20 characters)
+2 secrets found
+```
+
+That way you can start with sito in a project that has old findings, and deal with those later. In a subfolder, both options only
+look at that folder, so call them at the top of the repository.
+
+## When it's wrong
+
+Put `sito:allow` into the line, in a comment if there are comments:
+
+```python title="colors.py"
+PALETTE_KEY = "4d2e9fKq2LxT7vRb0WmZ"  # sito:allow, only a name
+```
+
+```console
+$ sito scan colors.py
+0 secrets found
+```
+
+For a private key, the comment belongs in the line with `BEGIN`. The rest of the line can say why, which helps whoever reads it next.
+From these comments, sito can [learn](learning.md) what your project looks like.
+
+## In another CI
+
+Everywhere else, download the program and call it yourself. This works in every Linux job that has `curl`, `tar` and `git`:
+
+```sh
+name=sito-x86_64-unknown-linux-musl.tar.gz
+release=https://github.com/kamilrybacki/sito/releases/download/v1.2.0
+curl -sSfLO "$release/$name"
+curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
+tar -xzf "$name" ./sito
+./sito scan --since origin/main
+```
+
+For `--since`, the commit has to be there. Many systems only fetch the last one, so turn that off.
+
 # GitHub Action
 
-Put this into `.github/workflows/sito.yml`:
+The action [scans](scan.md) what's new in every push and pull request. Put this into `.github/workflows/sito.yml`:
 
 ```yaml title="sito.yml"
 name: secrets
@@ -407,109 +519,6 @@ finished program, it compiles one, which takes about half a minute and needs Car
 
 In a container it needs `bash`, `git` and `curl`.
 
-# Files and commits
-
-`sito scan` lists secrets and changes nothing.
-
-```sh
-sito scan                      # everything in this folder
-sito scan src logs/app.log     # only these
-sito scan --staged             # the lines you're about to commit
-sito scan --since main         # the lines that were committed after main
-sito scan --skip tests/data    # leaves something out, can be repeated
-sito scan --careful            # finds more, with more false alarms
-```
-
-Each line of the result has the file, the line, the first four characters and the length. That's enough to find the secret and not
-enough to use it. If the same secret stands somewhere else without a name, that place may be missing, so search for it before you call the
-job done.
-
-## Exit codes
-
-| Code | Meaning |
-|---|---|
-| 0 | there are no secrets |
-| 1 | there's at least one |
-| 2 | it couldn't look, for example because a file doesn't exist |
-
-A script that only checks for 1 would take a typing mistake for a clean result, so check for 0.
-
-## What it looks at
-
-It reads all text files in a folder, also hidden ones and those in `.gitignore`. A `.env` that you never commit shows up. If that
-bothers you, use `--staged`, or leave it out with `--skip .env`.
-
-It leaves out:
-
-- the folders `.git`, `.sito`, `node_modules`, `target`, `.venv` and `__pycache__`
-- links, because they could lead in circles
-- files larger than 5 MB in a folder. If you name the file yourself, its size doesn't matter
-- files with a zero byte. Those are images, archives and programs, but also text in UTF-16
-
-## Before every commit
-
-A hook for Git can stop a secret before it's in the history. Put this into `.git/hooks/pre-commit` and make the file executable:
-
-```sh title="pre-commit"
-#!/bin/sh
-exec sito scan --staged
-```
-
-Git doesn't copy hooks when somebody clones a repository. To share it, keep it in a folder such as `.githooks` and have everybody run
-`git config core.hooksPath .githooks` once. Somebody may still skip it with `--no-verify`, so check on the
-[server](github-action.md), too.
-
-## Only what's new
-
-`--staged` looks at added lines in the index. `--since` takes a commit, a branch or a tag and looks at what was added between it and
-your last commit. Changes that aren't committed yet don't count.
-
-```console
-$ echo 'new_key = "9fKq2LxT7vRb0WmZ3nYc"' >> config.py
-$ git commit --all --quiet --message 'Add a key'
-$ sito scan --since main
-config.py:2: 9fKq… (20 characters)
-1 secret found
-$ sito scan
-config.py:1: 7Hq2… (20 characters)
-config.py:2: 9fKq… (20 characters)
-2 secrets found
-```
-
-That way you can start with sito in a project that has old findings, and deal with those later. In a subfolder, both options only
-look at that folder, so call them at the top of the repository.
-
-## When it's wrong
-
-Put `sito:allow` into the line, in a comment if there are comments:
-
-```python title="colors.py"
-PALETTE_KEY = "4d2e9fKq2LxT7vRb0WmZ"  # sito:allow, only a name
-```
-
-```console
-$ sito scan colors.py
-0 secrets found
-```
-
-For a private key, the comment belongs in the line with `BEGIN`. The rest of the line can say why, which helps whoever reads it next.
-From these comments, sito can [learn](learning.md) what your project looks like.
-
-## In another CI
-
-Everywhere else, download the program and call it yourself. This works in every Linux job that has `curl`, `tar` and `git`:
-
-```sh
-name=sito-x86_64-unknown-linux-musl.tar.gz
-release=https://github.com/kamilrybacki/sito/releases/download/v1.2.0
-curl -sSfLO "$release/$name"
-curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
-tar -xzf "$name" ./sito
-./sito scan --since origin/main
-```
-
-For `--since`, the commit has to be there. Many systems only fetch the last one, so turn that off.
-
 # Learning
 
 Every project has strings that look like keys and aren't, and maybe a key that looks like nothing. You can teach both to sito. It
@@ -591,7 +600,7 @@ Commit the folder `.sito/`. `sito scan` and the [action](github-action.md) use i
 
 `sito scan` looks for `.sito/` in the current folder, so call it at the top of the repository.
 
-The pipe and the hook don't use it by themselves, because a folder that you cloned could bring weights that let secrets through.
+Masking doesn't use it by itself, because a folder that you cloned could bring weights that let secrets through.
 If you trust it, name the file:
 
 ```sh
@@ -784,8 +793,8 @@ numbers:
 
 The text in front is at most 45 bytes long and ends at the beginning of the line.
 
-The network turns these numbers into one between 0 and 1, which is how sure it is that the string is a secret. The pipe and the
-hook take it out from 0.25, `sito scan` reports it from 0.5. On the [website](https://kamilrybacki.github.io/sito/) you can look at the numbers of any
+The network turns these numbers into one between 0 and 1, which is how sure it is that the string is a secret. Masking takes
+it out from 0.25, scanning reports it from 0.5. On the [website](https://kamilrybacki.github.io/sito/) you can look at the numbers of any
 string.
 
 It has one layer of 16 neurons and takes 1204 bytes. It's made with [Kintsugi](https://github.com/kamilrybacki/kintsugi), which turns
@@ -819,7 +828,7 @@ two microseconds per string.
 
 # What it finds
 
-In [real projects](benchmark.md), the pipe and the hook find 88% of random keys and tokens, but only 11% of short passwords. Read
+In [real projects](benchmark.md), masking finds 88% of random keys and tokens, but only 11% of short passwords. Read
 [what gets through](#what-gets-through) before you rely on it.
 
 ## Known formats
@@ -873,7 +882,7 @@ Three more things need no network:
 ## Everything else
 
 The [network](how-it-works.md#3-the-network) decides about other strings of 16 or more characters. What stands in front of a string matters
-most. Here are 10,000 random strings of 32 characters for each case, and how many of them the pipe takes out:
+most. Here are 10,000 random strings of 32 characters for each case, and how many of them masking takes out:
 
 | In front of the string | Letters and digits | Hexadecimal |
 |---|---|---|
@@ -931,9 +940,10 @@ Use it as a safety net and not as permission to put secrets into logs.
 
 # Compared with others
 
-Sito and eight other scanners on public data that anybody can download. In short:
+Sito and eight other scanners on public data that anybody can download. Sito is in it twice, because it does two things. When it *scans*, it
+says where secrets are, as the others do. When it *masks*, it takes them out of a text, and is more careful. In short:
 
-- **For random keys and tokens, it finds the most by far:** 81% in real projects, and 88% as the pipe. The next best finds 52%, with eleven
+- **For random keys and tokens, it finds the most by far:** 81% in real projects when it scans, and 88% when it masks. The next best finds 52%, with eleven
   times as many false alarms.
 - **For short passwords and words, others are better.** Sito finds 11% of them, detect-secrets 59%.
 - **It raises more alarms than the strictest ones.** Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
@@ -941,7 +951,7 @@ Sito and eight other scanners on public data that anybody can download. In short
 - **Two find more than one.** Next to betterleaks, sito raises what is found from 46% to 68%.
 - **In logs and in what an agent sees, it rarely gets in the way.** Most of the others never do.
 
-![The pipe finds 87.6 percent of random secrets with 478 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
+![Masking finds 87.6 percent of random secrets with 478 false alarms, detect-secrets 51.6 percent with 3,612](../images/scanners.svg)
 
 ## Real projects
 
@@ -950,8 +960,8 @@ sito's network hasn't learned from. The number behind each kind says how many th
 
 | Scanner | random strings (1,013) | private keys (127) | short ones and words (1,116) | UUIDs (739) | false alarms |
 |---|---|---|---|---|---|
-| `sito scan` | 81.3% | 93.7% | 11.1% | 1.1% | 332 |
-| sito, the pipe and the hook | 87.6% | 96.9% | 11.3% | 1.4% | 478 |
+| sito, scanning | 81.3% | 93.7% | 11.1% | 1.1% | 332 |
+| sito, masking | 87.6% | 96.9% | 11.3% | 1.4% | 478 |
 | betterleaks | 43.5% | 93.7% | 42.7% | 2.3% | 282 |
 | detect-secrets | 51.6% | 64.6% | 58.7% | 4.1% | 3,612 |
 | gitleaks | 45.6% | 93.7% | 1.4% | 1.9% | 50 |
@@ -993,8 +1003,8 @@ matters. This is how much every scanner finds in the lists of the others:
 
 | Scanner | of gitleaks (90) | of noseyparker (429) | of kingfisher (261) | of trufflehog (228) | all of others | harmless texts of others |
 |---|---|---|---|---|---|---|
-| `sito scan` | 52.2% | 52.4% | 68.6% | 86.4% | 64.3% | 27.0% |
-| sito, the pipe and the hook | 60.0% | 56.6% | 70.5% | 86.4% | 67.3% | 32.2% |
+| sito, scanning | 52.2% | 52.4% | 68.6% | 86.4% | 64.3% | 27.0% |
+| sito, masking | 60.0% | 56.6% | 70.5% | 86.4% | 67.3% | 32.2% |
 | betterleaks | 80.0% | 61.1% | 64.8% | 82.9% | 68.7% | 18.8% |
 | detect-secrets | 34.4% | 44.5% | 50.2% | 76.8% | 52.4% | 25.5% |
 | gitleaks | own: 94.4% | 45.7% | 59.8% | 81.1% | 58.5% | 24.2% |
@@ -1017,8 +1027,8 @@ aren't quite foreign to them.
 
 | Scanner | lines with a risk (96) | files |
 |---|---|---|
-| `sito scan` | 27 | 17 |
-| sito, the pipe and the hook | 31 | 18 |
+| sito, scanning | 27 | 17 |
+| sito, masking | 31 | 18 |
 | betterleaks | 40 | 23 |
 | detect-secrets | 37 | 23 |
 | gitleaks | 21 | 13 |
@@ -1038,8 +1048,8 @@ Here is hardly a secret, so whatever is reported is in the way. The number behin
 
 | Scanner | logs of 16 systems (31,987) | a terminal (5,929) | a telecom company (18,297) | a shop and flights (14,285) |
 |---|---|---|---|---|
-| `sito scan` | 6 | 3 | 0 | 12 |
-| sito, the pipe and the hook | 25 | 6 | 0 | 196 |
+| sito, scanning | 6 | 3 | 0 | 12 |
+| sito, masking | 25 | 6 | 0 | 196 |
 | betterleaks | 0 | 0 | 0 | 0 |
 | detect-secrets | 1 | 3 | 0 | 0 |
 | gitleaks | 0 | 0 | 0 | 0 |
@@ -1051,7 +1061,7 @@ Here is hardly a secret, so whatever is reported is in the way. The number behin
 
 The other scanners aren't made to take secrets out of a stream. They can afford to be silent.
 
-**This test has changed sito.** In the first run, the pipe took 1,353 strings out of the answers from the shop. Nearly all of them were
+**This test has changed sito.** In the first run, masking took 1,353 strings out of the answers from the shop. Nearly all of them were
 identifiers such as `gift_card_3481935`, which an agent needs. Version 1.2 has a rule for them. The answers of the telecom company and of the
 terminal were added after that, to see whether it's also right elsewhere. On CredData the rule changed nothing.
 
@@ -1062,8 +1072,8 @@ reported are mostly made-up keys in tests, so fewer isn't always better:
 
 | Scanner | with an alarm, of 25 projects | with an alarm, of 200 PyPI packages | with an alarm, of 200 npm packages | alarms per million lines | MB per second |
 |---|---|---|---|---|---|
-| `sito scan` | 21 | 87 | 9 | 304 | 50 |
-| sito, the pipe and the hook | 22 | 100 | 13 | 438 | 50 |
+| sito, scanning | 21 | 87 | 9 | 304 | 50 |
+| sito, masking | 22 | 100 | 13 | 438 | 50 |
 | betterleaks | 22 | 70 | 5 | 125 | 118 |
 | detect-secrets | 24 | 104 | 20 | 932 | 0.3 |
 | gitleaks | 16 | 49 | 6 | 52 | 19 |
@@ -1125,14 +1135,14 @@ others, with 1,059 secrets and 8,931 other strings:
 | Telling name and entropy above 4 | 46.8% | 95 |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 53.6% | 2,274 |
 | Sito without the network | 20.5% | 5 |
-| `sito scan` | 84.1% | 154 |
-| The pipe and the hook | 90.3% | 232 |
+| sito, scanning | 84.1% | 154 |
+| sito, masking | 90.3% | 232 |
 
-![The pipe finds 90.3 percent with 232 false alarms, detect-secrets 53.6 percent with 2,274](../images/measurements.svg)
+![Masking finds 90.3 percent with 232 false alarms, detect-secrets 53.6 percent with 2,274](../images/measurements.svg)
 
 The first two rows are the usual rule: a name like `password` or `token`, followed by a string that is random enough. The fourth is what
-sito finds by [known formats](what-it-finds.md#known-formats) alone. Most secrets have none. The pipe is more careful than
-`sito scan`, because a leak is worse than a word too many.
+sito finds by [known formats](what-it-finds.md#known-formats) alone. Most secrets have none. Masking is more careful than
+scanning, because a leak is worse than a word too many.
 
 ### How to read this
 
@@ -1158,7 +1168,7 @@ the program.
 false alarms in the source code of 430 Rust packages, eight times for each number of lessons. This is how the number of false alarms
 changed in all packages that no lesson came from. ×0.90 means a tenth fewer:
 
-| Lessons | learned | `sito scan`, in the middle | at worst | the pipe, in the middle | at worst |
+| Lessons | learned | scanning, in the middle | at worst | masking, in the middle | at worst |
 |---|---|---|---|---|---|
 | 1 | 100% | ×1.02 | ×1.14 | ×1.02 | ×1.12 |
 | 3 | 100% | ×0.98 | ×1.07 | ×0.92 | ×0.98 |
@@ -1168,7 +1178,7 @@ changed in all packages that no lesson came from. ×0.90 means a tenth fewer:
 So a few lessons help with the strings that they are about, and more of them also help elsewhere. In version 1.1.1, the same test gave up
 to twelve times as many false alarms.
 
-The pipe only changes if you [name the weights](learning.md#keep-the-result).
+Masking only changes if you [name the weights](learning.md#keep-the-result).
 
 ## Repeat it
 
@@ -1203,7 +1213,7 @@ to connect to any other address.
 ## What it writes down
 
 - `sito scan` prints the first four characters of a secret and its length.
-- The pipe and the hook replace a secret with a name made of 16 bits, such as `[secret-f91c]`.
+- Masking replaces a secret with a name made of 16 bits, such as `[secret-f91c]`.
 - `.sito/labels.csv` describes strings in numbers, with three digits after the point.
 - Error messages name a file or a line, never its content.
 
@@ -1224,8 +1234,8 @@ Sito prevents accidents. It's no lock:
 The network does what its weights say, and nobody can see from the outside what that is. Somebody could make weights that never find
 anything, put them into a repository as `.sito/weights.bin`, and wait for you to clone it. So:
 
-- The pipe and the hook only use weights that you name in `SITO_WEIGHTS`.
-- `sito scan` does use `.sito/weights.bin` in the current folder. You run it to check that folder, and its owner can also write
+- Masking only uses weights that you name in `SITO_WEIGHTS`.
+- Scanning does use `.sito/weights.bin` in the current folder. You run it to check that folder, and its owner can also write
   `sito:allow`. To use only the weights in the program, set `SITO_WEIGHTS` to an empty value: `SITO_WEIGHTS= sito scan`.
 - Every time weights are read from a file, they have to pass all of sito's own cases, keep
   [both rules](how-it-works.md#two-rules-that-always-hold) and find 2,400 typical keys about as well as the weights in the program. A
@@ -1262,9 +1272,9 @@ it for a private way to send the details.
 
 | Command | What it does |
 |---|---|
-| `sito` | copies stdin to stdout with names in place of secrets. See [The pipe](pipe.md) |
-| `sito scan [path ...]` | lists secrets in files, folders and commits. See [Files and commits](scan.md) |
-| `sito hook` | reads one call of a hook from stdin and answers it. See [Agents](agents.md) |
+| `sito` | masks: copies stdin to stdout with names in place of secrets. See [Masking](masking.md) |
+| `sito scan [path ...]` | scans: lists secrets in files, folders and commits. See [Files and commits](scan.md) |
+| `sito hook` | masks for Claude Code: reads one call of a hook from stdin and answers it. See [Agents](agents.md) |
 | `sito learn [path ...]` | learns from `sito:allow` comments, and from a judge if there is one. See [Learning](learning.md) |
 | `sito learn --secret` | learns that lines on stdin have a secret that was missed |
 | `sito learn --harmless` | learns that lines on stdin have none |
@@ -1278,7 +1288,7 @@ it for a private way to send the details.
 | `--staged` | only added lines in the index of Git |
 | `--since <commit>` | only lines that were added between a commit, branch or tag and `HEAD` |
 | `--skip <path>` | leaves out a file or folder. Can be given more than once |
-| `--careful` | reports from 0.25 instead of 0.5, as the pipe and the hook do |
+| `--careful` | reports from 0.25 instead of 0.5, as masking does |
 | `--github` | also marks the lines in GitHub Actions |
 
 `--staged` and `--since` don't go together. `sito learn` understands `--skip`, too.
@@ -1305,7 +1315,7 @@ An empty `SITO_JUDGE_…` counts as not set.
 
 ## Comment
 
-`sito:allow` anywhere in a line keeps `sito scan` from reporting a secret that begins in this line. The pipe and the hook ignore it.
+`sito:allow` anywhere in a line keeps `sito scan` from reporting a secret that begins in this line. Masking ignores it.
 
 ## Hook
 
@@ -1355,13 +1365,13 @@ its version, sito says so and uses the ones in the program.
 | Text in front of it that counts | 45 bytes, in the same line |
 | Password in an address | from 3 characters |
 | Files in a folder | up to 5,000,000 bytes |
-| Lines that the pipe waits for the end of a private key | 200 |
+| Lines that masking waits for the end of a private key | 200 |
 | Strings per run that a judge is asked about | 60 |
 | Typical keys that learned weights have to find | 2,400, up to a tenth fewer of one shape than the weights in the program |
 
 # Troubleshooting
 
-## Nothing is replaced
+## Nothing is masked
 
 - **The output goes to stderr.** `program | sito` only sees stdout. Use `program 2>&1 | sito`.
 - **The name says nothing.** `value: 9fKq…` stays, `api_key: 9fKq…` goes. See
@@ -1372,11 +1382,11 @@ its version, sito says so and uses the ones in the program.
 The sieve on the [website](https://kamilrybacki.github.io/sito/) shows for each string why it stays. If it should have been found, say so with
 [`sito learn --secret`](learning.md#from-your-own-examples).
 
-## Too much is replaced
+## Too much is masked or reported
 
 For `sito scan`, put `sito:allow` into the line and [let it learn](learning.md). If you use `--careful`, leave it out.
 
-For the pipe and the hook, [learn from the string](learning.md#from-your-own-examples) with `--harmless` and name the file in
+For masking, [learn from the string](learning.md#from-your-own-examples) with `--harmless` and name the file in
 `SITO_WEIGHTS`.
 
 ## The hook does nothing
@@ -1478,8 +1488,8 @@ assert_eq!(clean, r#"{"stdout": "ok\nAPI_KEY=[secret-781f]\n"}"#);
 
 ## Only find them
 
-`find` returns where the secrets are. You decide how sure the network has to be: `CAREFUL` is what the pipe uses, and `SURE` is what
-`sito scan` uses.
+`find` returns where the secrets are. You decide how sure the network has to be: `CAREFUL` is for masking, and `SURE` is for
+scanning.
 
 ```rust
 use sito::clean::{SURE, find};
@@ -1541,7 +1551,7 @@ cargo run -- scan examples
 | [`src/known.rs`](../../src/known.rs) | secrets with a known format |
 | [`src/piece.rs`](../../src/piece.rs) | cuts text into strings and describes them in 16 numbers |
 | [`src/guess.rs`](../../src/guess.rs) | the network, its cases and its rules |
-| [`src/clean.rs`](../../src/clean.rs) | puts the three together and replaces what they find |
+| [`src/clean.rs`](../../src/clean.rs) | puts the three together and masks what they find |
 | [`src/scan.rs`](../../src/scan.rs) | files, folders and commits |
 | [`src/hook.rs`](../../src/hook.rs) | the format of Claude Code |
 | [`src/learn.rs`](../../src/learn.rs) | learning, and what new weights have to pass |

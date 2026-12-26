@@ -31,12 +31,15 @@ The [releases](https://github.com/kamilrybacki/sito/releases) have finished prog
 
 ## Use it
 
-| | |
-|---|---|
-| **[Behind any program](docs/pages/pipe.md)** | `docker compose logs --follow 2>&1 \| sito` |
-| **[Between your agent and the model](docs/pages/agents.md)** | with hooks for Claude Code, which pass on what tools return and what you type |
-| **[In every pull request](docs/pages/github-action.md)** | `- uses: kamilrybacki/sito@v1`. It needs no account and no token, and only looks at what's new |
-| **[Before every commit](docs/pages/scan.md#before-every-commit)** | `exec sito scan --staged` in `.git/hooks/pre-commit` |
+**Mask** secrets, so that nobody gets to see them:
+
+- [In a terminal](docs/pages/masking.md): `docker compose logs --follow 2>&1 | sito`
+- [In Claude Code](docs/pages/agents.md), by itself: hooks pass on what tools return and what you type, without the secrets
+
+**Scan** for them. That says where they are and changes nothing:
+
+- [Files and commits](docs/pages/scan.md): `sito scan`, or `sito scan --staged` before every commit
+- [Every pull request](docs/pages/github-action.md): `- uses: kamilrybacki/sito@v1`. It needs no account and no token, and only looks at what's new
 
 If a string only looks like a secret, put the comment `sito:allow` into its line. Sito can also
 [learn from your repository](docs/pages/learning.md), if you want with a [language model as judge](docs/pages/judge.md).
@@ -55,8 +58,8 @@ in them:
 
 | | Random keys found | False alarms |
 |---|---|---|
-| **sito, the pipe and the hook** | **87.6%** | **478** |
-| **`sito scan`** | **81.3%** | **332** |
+| **sito, masking** | **87.6%** | **478** |
+| **sito, scanning** | **81.3%** | **332** |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) 1.5.0 | 51.6% | 3,612 |
 | [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1 | 45.6% | 50 |
 | [betterleaks](https://github.com/betterleaks/betterleaks) 2.0.3 | 43.5% | 282 |

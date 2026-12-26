@@ -47,8 +47,8 @@ numbers:
 
 The text in front is at most 45 bytes long and ends at the beginning of the line.
 
-The network turns these numbers into one between 0 and 1, which is how sure it is that the string is a secret. The pipe and the
-hook take it out from 0.25, `sito scan` reports it from 0.5. On the [website](https://kamilrybacki.github.io/sito/) you can look at the numbers of any
+The network turns these numbers into one between 0 and 1, which is how sure it is that the string is a secret. Masking takes
+it out from 0.25, scanning reports it from 0.5. On the [website](https://kamilrybacki.github.io/sito/) you can look at the numbers of any
 string.
 
 It has one layer of 16 neurons and takes 1204 bytes. It's made with [Kintsugi](https://github.com/kamilrybacki/kintsugi), which turns

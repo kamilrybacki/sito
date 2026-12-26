@@ -173,7 +173,7 @@ const catchThem = () => {
 
 const REASONS = {
   network: part => `The network is <b>${Math.round(part.chance * 100)}% sure</b> that this is a secret. `
-    + (part.name ? 'From 25%, the pipe takes it out.' : 'The pipe takes strings out from 25%, so this one stays.'),
+    + (part.name ? 'From 25%, it is masked.' : 'Strings are masked from 25%, so this one stays.'),
   header: () => 'It stands behind <code>Bearer</code> or <code>Basic</code>. What stands there is a secret by definition.',
   format: () => 'It begins like a known kind of key or token. Ordinary code finds these, the network isn’t asked.',
   password: () => 'It stands where the password is in an address. Ordinary code finds these, the network isn’t asked.',

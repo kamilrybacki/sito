@@ -1,6 +1,6 @@
 # Files and commits
 
-`sito scan` lists secrets and changes nothing.
+Scanning says where secrets are and changes nothing. If you want to take them out of a text, [mask](masking.md) them.
 
 ```sh
 sito scan                      # everything in this folder

@@ -20,16 +20,16 @@ Usage: kubectl logs my-pod | sito
        sito hook
        sito learn [--secret | --harmless | path ...]
 
-  (nothing)   Copies stdin to stdout, line by line, with secrets replaced by names like [secret-1a2b]
-  scan        Lists secrets in files and folders. Exits with 1 if there are any, with 2 if it can't look
-  hook        Speaks to Claude Code, for PreToolUse, PostToolUse and UserPromptSubmit
+  (nothing)   Masks secrets: copies stdin to stdout with names like [secret-1a2b] in their place
+  scan        Says where secrets are in files and folders. Exits with 1 if there are any, with 2 if it can't look
+  hook        Masks for Claude Code, for PreToolUse, PostToolUse and UserPromptSubmit
   learn       Learns from mistakes and stores what it learned in .sito/, see below
 
   --staged    Only what is about to be committed, for a Git hook
   --since     Only what was added after a commit
   --skip      A file or folder to leave out. Can be given more than once
   --github    Also marks the lines in GitHub Actions
-  --careful   Finds as much as the other two do, with more false alarms
+  --careful   Finds as much as masking does, with more false alarms
 
 A line with the comment `sito:allow` is skipped by `scan`.
 
@@ -40,7 +40,7 @@ Learning:
   echo 'pin: 4f...' | sito learn --secret     This was missed
   echo 'ref: 9a...' | sito learn --harmless   This was a false alarm
 
-`scan` uses .sito/weights.bin if it's there. The pipe and `hook` only use what SITO_WEIGHTS names, because
+`scan` uses .sito/weights.bin if it's there. Masking only uses what SITO_WEIGHTS names, because
 a folder that somebody else made could contain weights that let secrets through.
 ";
 /// Lines to wait for the end of a private key.

@@ -381,7 +381,7 @@ fn lessons(folder: &str) -> Result<(), Box<dyn Error>> {
         .filter(|(_, look)| own.chance(*look) >= SURE && !typical.is_alike(&numbers(look)))
         .collect();
     println!("{} strings, {} false alarms", strings.len(), alarms.len());
-    println!("lessons  learned  scan, median and worst  pipe, median and worst");
+    println!("lessons  learned  scan, median and worst  mask, median and worst");
     let mut rng = Rng::seeded(11);
     for count in [1, 3, 9, 25] {
         let (mut learned, mut changes) = (0, [vec![], vec![]]);
@@ -417,12 +417,12 @@ fn lessons(folder: &str) -> Result<(), Box<dyn Error>> {
                 changes.push(reported(&new) / reported(&own));
             }
         }
-        let [scan, pipe] = changes.map(|mut changes| {
+        let [scan, mask] = changes.map(|mut changes| {
             changes.sort_by(f32::total_cmp);
             let (median, worst) = (changes[changes.len() / 2], changes[changes.len() - 1]);
             format!("x{median:.2} x{worst:.2}")
         });
-        println!("{count:7}  {:6}%  {scan:22}  {pipe}", learned / TRIES);
+        println!("{count:7}  {:6}%  {scan:22}  {mask}", learned / TRIES);
     }
     Ok(())
 }

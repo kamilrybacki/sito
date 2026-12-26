@@ -138,3 +138,9 @@ footer p{margin-inline-end:auto}
   .numbers{font-size:14px}.numbers th,.numbers td{padding-inline-end:12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- notes for words */
+.term{text-decoration:underline dotted var(--steel) 1.5px;text-underline-offset:.28em;cursor:help}
+.term:hover,.term:focus{text-decoration-color:var(--brass)}
+.note-shown{position:fixed;z-index:6;width:max-content;max-width:min(330px,calc(100vw - 32px));margin:0;padding:12px 15px;background:var(--ink);color:var(--bg);font:400 14.5px/1.55 Hanken,system-ui,sans-serif;text-align:start;white-space:normal}
+.note-shown code{font-size:.92em}

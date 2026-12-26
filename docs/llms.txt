@@ -4,14 +4,17 @@
 
 ## Start
 
-- [Quickstart](https://kamilrybacki.github.io/sito/pages/quickstart.md): Install sito, take the secrets out of a log, and stop one before it's committed. This takes about five minutes.
+- [Quickstart](https://kamilrybacki.github.io/sito/pages/quickstart.md): Sito can do two things
 
-## Use it
+## Mask secrets
 
-- [The pipe](https://kamilrybacki.github.io/sito/pages/pipe.md): Without arguments, sito copies its input to its output and puts names in place of secrets. Everything else stays as it is.
-- [Agents](https://kamilrybacki.github.io/sito/pages/agents.md): An agent that runs cat .env or reads a log sends the result to a model. With hooks, sito gets it first.
-- [GitHub Action](https://kamilrybacki.github.io/sito/pages/github-action.md): Put this into .github/workflows/sito.yml 
-- [Files and commits](https://kamilrybacki.github.io/sito/pages/scan.md): sito scan lists secrets and changes nothing.
+- [Masking](https://kamilrybacki.github.io/sito/pages/masking.md): Masking takes every secret out of a text and puts a name in its place, so that nobody gets to see it. Everything else stays as it is. Put sito behind a program
+- [Agents](https://kamilrybacki.github.io/sito/pages/agents.md): An agent that runs cat .env or reads a log sends the result to a model. Sito can mask the secrets in it first, without anybody having to think of it. In Claude Code, that's done with hooks.
+
+## Scan for them
+
+- [Files and commits](https://kamilrybacki.github.io/sito/pages/scan.md): Scanning says where secrets are and changes nothing. If you want to take them out of a text, mask them.
+- [GitHub Action](https://kamilrybacki.github.io/sito/pages/github-action.md): The action scans what's new in every push and pull request. Put this into .github/workflows/sito.yml 
 
 ## Teach it
 
@@ -21,14 +24,14 @@
 ## Understand it
 
 - [How it works](https://kamilrybacki.github.io/sito/pages/how-it-works.md): Text goes through three steps. Two are ordinary code. The third is a neural network, small enough to be compiled into the program.
-- [What it finds](https://kamilrybacki.github.io/sito/pages/what-it-finds.md): In real projects, the pipe and the hook find 88% of random keys and tokens, but only 11% of short passwords. Read what gets through before you rely on it.
-- [Compared with others](https://kamilrybacki.github.io/sito/pages/benchmark.md): Sito and eight other scanners on public data that anybody can download. In short
+- [What it finds](https://kamilrybacki.github.io/sito/pages/what-it-finds.md): In real projects, masking finds 88% of random keys and tokens, but only 11% of short passwords. Read what gets through before you rely on it.
+- [Compared with others](https://kamilrybacki.github.io/sito/pages/benchmark.md): Sito and eight other scanners on public data that anybody can download. Sito is in it twice, because it does two things. When it scans , it says where secrets are, as the others do. When it masks , it takes them out of a text, and is more careful. In short
 - [Measurements](https://kamilrybacki.github.io/sito/pages/measurements.md): All numbers here were measured, most of them on projects that sito hadn't seen before. You can repeat them. Compared with others has the results next to those of eight other scanners.
 - [Security](https://kamilrybacki.github.io/sito/pages/security.md): What sito protects you from, what it doesn't, and what it does with your data.
 
 ## Look it up
 
 - [Reference](https://kamilrybacki.github.io/sito/pages/reference.md): ## Commands
-- [Troubleshooting](https://kamilrybacki.github.io/sito/pages/troubleshooting.md): ## Nothing is replaced
+- [Troubleshooting](https://kamilrybacki.github.io/sito/pages/troubleshooting.md): ## Nothing is masked
 - [Rust library](https://kamilrybacki.github.io/sito/pages/library.md): Everything the program does is also a library. Add it to your Cargo.toml 
 - [Working on sito](https://kamilrybacki.github.io/sito/pages/development.md): You need a stable Rust and, for the documentation, Python.

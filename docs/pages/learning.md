@@ -79,7 +79,7 @@ Commit the folder `.sito/`. `sito scan` and the [action](github-action.md) use i
 
 `sito scan` looks for `.sito/` in the current folder, so call it at the top of the repository.
 
-The pipe and the hook don't use it by themselves, because a folder that you cloned could bring weights that let secrets through.
+Masking doesn't use it by itself, because a folder that you cloned could bring weights that let secrets through.
 If you trust it, name the file:
 
 ```sh

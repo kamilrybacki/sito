@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 PAGE = HERE.parent / "docs/pages/benchmark.md"
-NAMES = {"sito scan": "`sito scan`", "sito, careful": "sito, the pipe and the hook"}
+NAMES = {"sito scan": "sito, scanning", "sito, careful": "sito, masking"}
 
 
 def share(part, whole):

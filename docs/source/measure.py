@@ -28,7 +28,7 @@ def run(folder, *arguments, text=None, learned=False):
 
 
 def shapes():
-    """How many random strings the pipe takes out, by what stands in front and by length."""
+    """How many random strings masking takes out, by what stands in front and by length."""
     generator = random.Random(1)
 
     def share(before, letters, length, count=10_000):

@@ -1,6 +1,7 @@
 # Agents
 
-An agent that runs `cat .env` or reads a log sends the result to a model. With hooks, sito gets it first.
+An agent that runs `cat .env` or reads a log sends the result to a model. Sito can [mask](masking.md) the secrets in it first, without anybody
+having to think of it. In Claude Code, that's done with hooks.
 
 ## Claude Code
 
@@ -110,11 +111,11 @@ without it. Say so in your README.
 
 ## Other agents
 
-If an agent has hooks that can change the output of a tool, but in another format, write a small script around the
-pipe. If it has none, there are two ways that always work:
+If an agent has hooks that can change the output of a tool, but in another format, write a small script around
+`sito`. If it has none, there are two ways that always work:
 
 - Let it run commands through a script of yours that ends with `2>&1 | sito`.
-- Put the pipe where text leaves your machine, for example between a log and the program that asks the model.
+- Put `| sito` where text leaves your machine, for example between a log and the program that asks the model.
 
 If you write the agent yourself in Rust, [call sito directly](library.md).
 

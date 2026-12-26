@@ -45,8 +45,8 @@ assert_eq!(clean, r#"{"stdout": "ok\nAPI_KEY=[secret-781f]\n"}"#);
 
 ## Only find them
 
-`find` returns where the secrets are. You decide how sure the network has to be: `CAREFUL` is what the pipe uses, and `SURE` is what
-`sito scan` uses.
+`find` returns where the secrets are. You decide how sure the network has to be: `CAREFUL` is for masking, and `SURE` is for
+scanning.
 
 ```rust
 use sito::clean::{SURE, find};

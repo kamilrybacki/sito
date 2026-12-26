@@ -15,7 +15,7 @@ to connect to any other address.
 ## What it writes down
 
 - `sito scan` prints the first four characters of a secret and its length.
-- The pipe and the hook replace a secret with a name made of 16 bits, such as `[secret-f91c]`.
+- Masking replaces a secret with a name made of 16 bits, such as `[secret-f91c]`.
 - `.sito/labels.csv` describes strings in numbers, with three digits after the point.
 - Error messages name a file or a line, never its content.
 
@@ -36,8 +36,8 @@ Sito prevents accidents. It's no lock:
 The network does what its weights say, and nobody can see from the outside what that is. Somebody could make weights that never find
 anything, put them into a repository as `.sito/weights.bin`, and wait for you to clone it. So:
 
-- The pipe and the hook only use weights that you name in `SITO_WEIGHTS`.
-- `sito scan` does use `.sito/weights.bin` in the current folder. You run it to check that folder, and its owner can also write
+- Masking only uses weights that you name in `SITO_WEIGHTS`.
+- Scanning does use `.sito/weights.bin` in the current folder. You run it to check that folder, and its owner can also write
   `sito:allow`. To use only the weights in the program, set `SITO_WEIGHTS` to an empty value: `SITO_WEIGHTS= sito scan`.
 - Every time weights are read from a file, they have to pass all of sito's own cases, keep
   [both rules](how-it-works.md#two-rules-that-always-hold) and find 2,400 typical keys about as well as the weights in the program. A

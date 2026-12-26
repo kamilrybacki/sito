@@ -1,6 +1,6 @@
 # GitHub Action
 
-Put this into `.github/workflows/sito.yml`:
+The action [scans](scan.md) what's new in every push and pull request. Put this into `.github/workflows/sito.yml`:
 
 ```yaml title="sito.yml"
 name: secrets

@@ -15,7 +15,7 @@ cargo run -- scan examples
 | [`src/known.rs`](../../src/known.rs) | secrets with a known format |
 | [`src/piece.rs`](../../src/piece.rs) | cuts text into strings and describes them in 16 numbers |
 | [`src/guess.rs`](../../src/guess.rs) | the network, its cases and its rules |
-| [`src/clean.rs`](../../src/clean.rs) | puts the three together and replaces what they find |
+| [`src/clean.rs`](../../src/clean.rs) | puts the three together and masks what they find |
 | [`src/scan.rs`](../../src/scan.rs) | files, folders and commits |
 | [`src/hook.rs`](../../src/hook.rs) | the format of Claude Code |
 | [`src/learn.rs`](../../src/learn.rs) | learning, and what new weights have to pass |

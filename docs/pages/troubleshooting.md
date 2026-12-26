@@ -1,6 +1,6 @@
 # Troubleshooting
 
-## Nothing is replaced
+## Nothing is masked
 
 - **The output goes to stderr.** `program | sito` only sees stdout. Use `program 2>&1 | sito`.
 - **The name says nothing.** `value: 9fKq…` stays, `api_key: 9fKq…` goes. See
@@ -11,11 +11,11 @@
 The sieve on the [website](https://kamilrybacki.github.io/sito/) shows for each string why it stays. If it should have been found, say so with
 [`sito learn --secret`](learning.md#from-your-own-examples).
 
-## Too much is replaced
+## Too much is masked or reported
 
 For `sito scan`, put `sito:allow` into the line and [let it learn](learning.md). If you use `--careful`, leave it out.
 
-For the pipe and the hook, [learn from the string](learning.md#from-your-own-examples) with `--harmless` and name the file in
+For masking, [learn from the string](learning.md#from-your-own-examples) with `--harmless` and name the file in
 `SITO_WEIGHTS`.
 
 ## The hook does nothing

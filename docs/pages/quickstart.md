@@ -1,6 +1,11 @@
 # Quickstart
 
-Install sito, take the secrets out of a log, and stop one before it's committed. This takes about five minutes.
+Sito can do two things:
+
+- **Mask** secrets in a text, so that nobody gets to see them. That's for logs, and for what an agent sends to a model.
+- **Scan** files and commits, and say where secrets are. That changes nothing.
+
+Try both. This takes about five minutes.
 
 ## Install
 
@@ -27,7 +32,7 @@ sudo mv sito /usr/local/bin/
 
 It's one file of about 2 MB. It needs no settings, no account and no network.
 
-## Take secrets out of a log
+## Mask the secrets in a log
 
 Here is a log with three things in it that shouldn't leave your machine, and two that only look like it:
 
@@ -54,9 +59,9 @@ sito: replaced 2 secrets
 The commit and the checksum are still there. The client secret has the same name both times, so you can still see that the
 worker used it. The last line goes to stderr and isn't part of the result.
 
-In real life there's a program in front: `kubectl logs my-pod 2>&1 | sito`. [The pipe](pipe.md) has more of these.
+In real life there's a program in front: `kubectl logs my-pod 2>&1 | sito`. [Masking](masking.md) has more of these.
 
-## Look through a folder
+## Scan a folder
 
 `sito scan` changes nothing. It says where the secrets are and shows the first four characters:
 
@@ -70,7 +75,7 @@ $ echo $?
 ```
 
 The exit code is 1 if there's a secret and 0 if there's none, so it fits into scripts. Line 5 isn't on the list, because nothing in it
-says what the string is. The pipe is more careful and remembers what it has seen before.
+says what the string is. Masking is more careful and remembers what it has seen before.
 
 ## Stop one before it's committed
 

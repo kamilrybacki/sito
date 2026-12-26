@@ -6,9 +6,9 @@
 <!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Compared with others: sito</title>
-<meta name="description" content="Sito and eight other scanners on public data that anybody can download. In short">
+<meta name="description" content="Sito and eight other scanners on public data that anybody can download. Sito is in it twice, because it does two things. When it scans , it says where secrets are, as the others do. When it masks , it takes them out of a text, and is more careful. In short">
 <meta property="og:title" content="Compared with others: sito">
-<meta property="og:description" content="Sito and eight other scanners on public data that anybody can download. In short">
+<meta property="og:description" content="Sito and eight other scanners on public data that anybody can download. Sito is in it twice, because it does two things. When it scans , it says where secrets are, as the others do. When it masks , it takes them out of a text, and is more careful. In short">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
@@ -21,10 +21,11 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html" aria-current="page">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="compared-with-others">Compared with others</h1>
-<p>Sito and eight other scanners on public data that anybody can download. In short:</p>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html" aria-current="page">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="compared-with-others">Compared with others</h1>
+<p>Sito and eight other scanners on public data that anybody can download. Sito is in it twice, because it does two things. When it <em><span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scans</span></em>, it
+says where secrets are, as the others do. When it <em><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span></em>, it takes them out of a text, and is more careful. In short:</p>
 <ul>
-<li><strong>For random keys and tokens, it finds the most by far:</strong> 81% in real projects, and 88% as the pipe. The next best finds 52%, with eleven
+<li><strong>For random keys and tokens, it finds the most by far:</strong> 81% in real projects when it <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scans</span>, and 88% when it <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span>. The next best finds 52%, with eleven
   times as many false alarms.</li>
 <li><strong>For short passwords and words, others are better.</strong> Sito finds 11% of them, detect-secrets 59%.</li>
 <li><strong>It raises more alarms than the strictest ones.</strong> Gitleaks finds a little more than half as many random keys, but with 50 false alarms where
@@ -35,8 +36,8 @@
 <figure class="drawing"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" id="scanners" role="img" aria-label="Random secrets found and false alarms of each method. The same numbers are in the table.">
 <style>#scanners{--i:#000;--s:#5d6265;--l:#e6e8e9;--w:#8b9195;--g:#c2922a;font:400 15px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}@media(prefers-color-scheme:dark){#scanners{--i:#fff;--s:#a4a9ac;--l:#26292b;--w:#71777b;--g:#d9ab45}}#scanners text{fill:var(--i)}#scanners .h{fill:var(--s)}#scanners .b{font-weight:650}</style>
 <text class="h" x="0" y="15">Random secrets found</text><text class="h" x="236" y="15">False alarms</text>
-<text class="b" x="0" y="52">The pipe and the hook</text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--g)" d="M0 62h127.9v8H0z"/><text class="b" x="158" y="71">87.6%</text><path fill="var(--i)" d="M236 62h19.3v8H236z"/><text class="b" x="267.3" y="71">478</text>
-<text class="b" x="0" y="102">sito scan</text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--g)" d="M0 112h118.7v8H0z"/><text class="b" x="158" y="121">81.3%</text><path fill="var(--i)" d="M236 112h13.4v8H236z"/><text class="b" x="261.4" y="121">332</text>
+<text class="b" x="0" y="52">sito, <tspan class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</tspan></text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--g)" d="M0 62h127.9v8H0z"/><text class="b" x="158" y="71">87.6%</text><path fill="var(--i)" d="M236 62h19.3v8H236z"/><text class="b" x="267.3" y="71">478</text>
+<text class="b" x="0" y="102">sito, <tspan class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</tspan></text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--g)" d="M0 112h118.7v8H0z"/><text class="b" x="158" y="121">81.3%</text><path fill="var(--i)" d="M236 112h13.4v8H236z"/><text class="b" x="261.4" y="121">332</text>
 <text x="0" y="152">detect-secrets</text><path fill="var(--l)" d="M0 162h146v8H0z"/><path fill="var(--w)" d="M0 162h75.3v8H0z"/><text x="158" y="171">51.6%</text><path fill="var(--w)" d="M236 162h146.0v8H236z"/><text x="394.0" y="171">3,612</text>
 <text x="0" y="202">gitleaks</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h66.6v8H0z"/><text x="158" y="221">45.6%</text><path fill="var(--w)" d="M236 212h2.0v8H236z"/><text x="250.0" y="221">50</text>
 <text x="0" y="252">betterleaks</text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--w)" d="M0 262h63.5v8H0z"/><text x="158" y="271">43.5%</text><path fill="var(--w)" d="M236 262h11.4v8H236z"/><text x="259.4" y="271">282</text>
@@ -63,7 +64,7 @@ sito's network hasn't learned from. The number behind each kind says how many th
 </thead>
 <tbody>
 <tr>
-<td><code>sito scan</code></td>
+<td>sito, <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span></td>
 <td>81.3%</td>
 <td>93.7%</td>
 <td>11.1%</td>
@@ -71,7 +72,7 @@ sito's network hasn't learned from. The number behind each kind says how many th
 <td>332</td>
 </tr>
 <tr>
-<td>sito, the pipe and the hook</td>
+<td>sito, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span></td>
 <td>87.6%</td>
 <td>96.9%</td>
 <td>11.3%</td>
@@ -225,7 +226,7 @@ matters. This is how much every scanner finds in the lists of the others:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>sito scan</code></td>
+<td>sito, <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span></td>
 <td>52.2%</td>
 <td>52.4%</td>
 <td>68.6%</td>
@@ -234,7 +235,7 @@ matters. This is how much every scanner finds in the lists of the others:</p>
 <td>27.0%</td>
 </tr>
 <tr>
-<td>sito, the pipe and the hook</td>
+<td>sito, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span></td>
 <td>60.0%</td>
 <td>56.6%</td>
 <td>70.5%</td>
@@ -333,12 +334,12 @@ aren't quite foreign to them.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>sito scan</code></td>
+<td>sito, <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span></td>
 <td>27</td>
 <td>17</td>
 </tr>
 <tr>
-<td>sito, the pipe and the hook</td>
+<td>sito, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span></td>
 <td>31</td>
 <td>18</td>
 </tr>
@@ -401,14 +402,14 @@ aren't quite foreign to them.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>sito scan</code></td>
+<td>sito, <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span></td>
 <td>6</td>
 <td>3</td>
 <td>0</td>
 <td>12</td>
 </tr>
 <tr>
-<td>sito, the pipe and the hook</td>
+<td>sito, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span></td>
 <td>25</td>
 <td>6</td>
 <td>0</td>
@@ -473,7 +474,7 @@ aren't quite foreign to them.</p>
 </tbody>
 </table></div>
 <p>The other scanners aren't made to take secrets out of a stream. They can afford to be silent.</p>
-<p><strong>This test has changed sito.</strong> In the first run, the pipe took 1,353 strings out of the answers from the shop. Nearly all of them were
+<p><strong>This test has changed sito.</strong> In the first run, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span> took 1,353 strings out of the answers from the shop. Nearly all of them were
 identifiers such as <code>gift_card_3481935</code>, which an agent needs. Version 1.2 has a rule for them. The answers of the telecom company and of the
 terminal were added after that, to see whether it's also right elsewhere. On CredData the rule changed nothing.</p>
 <h2 id="ordinary-code">Ordinary code<a class="to" href="#ordinary-code" aria-label="Link to this part">#</a></h2>
@@ -492,7 +493,7 @@ reported are mostly made-up keys in tests, so fewer isn't always better:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>sito scan</code></td>
+<td>sito, <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span></td>
 <td>21</td>
 <td>87</td>
 <td>9</td>
@@ -500,7 +501,7 @@ reported are mostly made-up keys in tests, so fewer isn't always better:</p>
 <td>50</td>
 </tr>
 <tr>
-<td>sito, the pipe and the hook</td>
+<td>sito, <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</span></td>
 <td>22</td>
 <td>100</td>
 <td>13</td>
@@ -598,7 +599,7 @@ TOOLS=/tmp/bench/tools python3 bench/bench.py /tmp/bench/data /path/to/CredData
 python3 bench/tables.py
 </code></pre><button type="button">Copy</button></figure>
 <p><a href="measurements.html#repeat-it">Measurements</a> says how to get CredData. <code>bench/README.md</code> says where the other scanners have to be. It takes about two
-hours, most of it for detect-secrets.</p></article><nav class="turn" aria-label="Other pages"><a href="what-it-finds.html">Before: What it finds</a><a href="measurements.html">Next: Measurements</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/benchmark.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#real-projects">Real projects</a><a class="in" href="#together">Together</a><a href="#what-others-test-themselves-with">What others test themselves with</a><a href="#planted-secrets">Planted secrets</a><a href="#logs-and-what-an-agent-sees">Logs, and what an agent sees</a><a href="#ordinary-code">Ordinary code</a><a href="#the-rules">The rules</a></nav></div></div>
+hours, most of it for detect-secrets.</p><div id="notes" hidden><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="what-it-finds.html">Before: What it finds</a><a href="measurements.html">Next: Measurements</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/benchmark.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#real-projects">Real projects</a><a class="in" href="#together">Together</a><a href="#what-others-test-themselves-with">What others test themselves with</a><a href="#planted-secrets">Planted secrets</a><a href="#logs-and-what-an-agent-sees">Logs, and what an agent sees</a><a href="#ordinary-code">Ordinary code</a><a href="#the-rules">The rules</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

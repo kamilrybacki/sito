@@ -104,3 +104,44 @@ if (input) {
   });
 }
 }
+
+// ---- notes for words that sito uses in its own way: under the mouse, with the keyboard, or after a tap
+{
+const notes = document.getElementById('notes');
+const shown = Object.assign(document.createElement('p'), {className: 'note-shown', hidden: true});
+let owner, leaving;
+
+const hide = () => { clearTimeout(leaving); shown.hidden = true; owner = null; };
+const show = term => {
+  clearTimeout(leaving);
+  if (owner === term) return;
+  owner = term;
+  shown.innerHTML = document.getElementById(`note-${term.dataset.term}`).innerHTML;
+  shown.hidden = false;
+  // A word can go over two lines, so the first piece counts. Above it if there's room.
+  const word = term.getClientRects()[0], note = shown.getBoundingClientRect();
+  const left = Math.min(Math.max(16, word.left + word.width / 2 - note.width / 2), document.documentElement.clientWidth - note.width - 16);
+  const top = word.top - note.height - 9;
+  Object.assign(shown.style, {left: `${left}px`, top: `${top > 8 ? top : word.bottom + 9}px`});
+};
+
+if (notes) {
+  document.body.append(shown);
+  const at = event => event.target.closest?.('[data-term]');
+  document.addEventListener('pointerover', event => {
+    if (event.pointerType !== 'mouse') return;
+    if (at(event)) show(at(event));
+    // The way to the note itself has to be possible.
+    else if (event.target.closest('.note-shown')) clearTimeout(leaving);
+    else if (owner && owner !== document.activeElement) { clearTimeout(leaving); leaving = setTimeout(hide, 160); }
+  });
+  document.addEventListener('focusin', event => at(event) ? show(at(event)) : hide());
+  document.addEventListener('click', event => {
+    const term = at(event);
+    if (term && !term.closest('a')) show(term);
+    else if (!event.target.closest('.note-shown')) hide();
+  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
+  addEventListener('scroll', hide, {passive: true});
+}
+}

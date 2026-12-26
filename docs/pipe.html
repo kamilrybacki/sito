@@ -1,81 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
-<title>The pipe: sito</title>
-<meta name="description" content="Without arguments, sito copies its input to its output and puts names in place of secrets. Everything else stays as it is.">
-<meta property="og:title" content="The pipe: sito">
-<meta property="og:description" content="Without arguments, sito copies its input to its output and puts names in place of secrets. Everything else stays as it is.">
-<meta property="og:type" content="website">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/hanken.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css">
-</head>
-<body class="page">
-<header class="wrap top">
-<a class="mark" href="index.html"><svg viewBox="0 0 28 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="14" cy="14" r="12.8" stroke-width="2.1"/><path d="M8.5 2.8v22.4M14 1.4v25.2M19.5 2.8v22.4M2.8 8.5h22.4M1.4 14h25.2M2.8 19.5h22.4"/></g><circle cx="16.8" cy="11.2" r="3.9" fill="var(--brass)"/></svg>sito</a>
-<nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
-<button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
-</header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html" aria-current="page">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="the-pipe">The pipe</h1>
-<p>Without arguments, <code>sito</code> copies its input to its output and puts names in place of secrets. Everything else stays as it is.</p>
-<figure class="code"><pre tabindex="0"><code>kubectl logs my-pod 2&gt;&amp;1 | sito
-docker compose logs --follow 2&gt;&amp;1 | sito
-journalctl --unit nginx --since today | sito
-terraform plan -no-color 2&gt;&amp;1 | sito | tee plan.txt
-</code></pre><button type="button">Copy</button></figure>
-<p>Use it before you paste something into a chat or a ticket, when you attach a log to a bug report, or in front of a program that
-sends text to a model.</p>
-<h2 id="dont-forget-stderr">Don't forget stderr<a class="to" href="#dont-forget-stderr" aria-label="Link to this part">#</a></h2>
-<p>A <code>|</code> only takes what a program writes to stdout. Error messages go past it, and they like to quote addresses with passwords.
-<code>2&gt;&amp;1</code> in front of the pipe sends both through:</p>
-<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sh -c 'echo "cannot reach redis://:hunter2@cache" &gt;&amp;2' 2&gt;&amp;1 | sito</span>
-<span class="out">cannot reach redis://:<span class="caught">[secret-aa6f]</span>@cache</span>
-<span class="out">sito: replaced 1 secret</span>
-</code></pre><button type="button">Copy</button></figure>
-<h2 id="names">Names<a class="to" href="#names" aria-label="Link to this part">#</a></h2>
-<p>A secret becomes a name such as <code>[secret-aa6f]</code>. The four characters are calculated from the secret, so the same secret has the same
-name in every text and on every machine. You can follow a key through several logs without seeing it.</p>
-<p>Different secrets usually have different names. There are 65,536 of them, so once in a while two share one.</p>
-<p>Once sito has recognized a secret, it also takes it out of later lines where nothing says what it is:</p>
-<figure class="code"><figcaption>login.log</figcaption><pre tabindex="0"><code>retrying with 3f786850e387550fdab836ed7e6dc881
-api_key=3f786850e387550fdab836ed7e6dc881
-retrying with 3f786850e387550fdab836ed7e6dc881
-</code></pre><button type="button">Copy</button></figure>
-<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">sito &lt; login.log</span>
-<span class="out">retrying with 3f786850e387550fdab836ed7e6dc881</span>
-<span class="out">api_key=<span class="caught">[secret-d7e2]</span></span>
-<span class="out">retrying with <span class="caught">[secret-d7e2]</span></span>
-<span class="out">sito: replaced 1 secret</span>
-</code></pre><button type="button">Copy</button></figure>
-<p>The first line shows the limit of this. On its own, the string could be a hash, and the line is gone before the second one arrives.</p>
-<h2 id="live-logs">Live logs<a class="to" href="#live-logs" aria-label="Link to this part">#</a></h2>
-<p>Each line comes out as soon as it's complete, so <code>--follow</code> and <code>tail -f</code> work. There are two exceptions:</p>
-<ul>
-<li>A line without an end, such as a progress bar, waits until the end comes.</li>
-<li>When a private key begins, sito waits for its last line, or for 200 lines at most. A key has to be seen as a whole.</li>
-</ul>
-<h2 id="exit-codes">Exit codes<a class="to" href="#exit-codes" aria-label="Link to this part">#</a></h2>
-<p><code>sito</code> returns 0, also if it has replaced something. The exit code of the program in front of it gets lost, as with every pipe. In
-Bash and Zsh, <code>pipefail</code> keeps it:</p>
-<figure class="code"><pre tabindex="0"><code><span class="p">$ </span><span class="cmd">set -o pipefail; sh -c 'echo starting; exit 4' | sito; echo "exit code $?"</span>
-<span class="out">starting</span>
-<span class="out">exit code 4</span>
-</code></pre><button type="button">Copy</button></figure>
-<h2 id="what-it-doesnt-do">What it doesn't do<a class="to" href="#what-it-doesnt-do" aria-label="Link to this part">#</a></h2>
-<ul>
-<li>It's made for text. Bytes that aren't UTF-8 are replaced by <code>�</code>, so don't send an archive or an image through it.</li>
-<li><code>sito:allow</code> has no effect here. It's a comment for <a href="scan.html"><code>sito scan</code></a>.</li>
-<li>It doesn't use what a repository has <a href="learning.html">taught it</a> unless you name the file in <code>SITO_WEIGHTS</code>.
-  <a href="security.html#weights-from-somebody-else">Security</a> says why.</li>
-</ul>
-<p>It's more careful than <code>sito scan</code>, because here a leak is worse than a word too many. <a href="measurements.html">Measurements</a> has the numbers
-for both.</p></article><nav class="turn" aria-label="Other pages"><a href="quickstart.html">Before: Quickstart</a><a href="agents.html">Next: Agents</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/pipe.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#dont-forget-stderr">Don't forget stderr</a><a href="#names">Names</a><a href="#live-logs">Live logs</a><a href="#exit-codes">Exit codes</a><a href="#what-it-doesnt-do">What it doesn't do</a></nav></div></div>
-<footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
-<script src="assets/site.js"></script>
-</body>
+<title>Masking: sito</title>
+<link rel="canonical" href="https://kamilrybacki.github.io/sito/masking.html">
+<meta http-equiv="refresh" content="0; url=masking.html">
+<p>This page is now <a href="masking.html">Masking</a>.</p>
 </html>

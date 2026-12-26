@@ -21,13 +21,27 @@ CODE = "https://github.com/kamilrybacki/sito/blob/main/"
 
 MENU = [
     ("Start", ["quickstart"]),
-    ("Use it", ["pipe", "agents", "github-action", "scan"]),
+    ("Mask secrets", ["masking", "agents"]),
+    ("Scan for them", ["scan", "github-action"]),
     ("Teach it", ["learning", "judge"]),
     ("Understand it", ["how-it-works", "what-it-finds", "benchmark", "measurements", "security"]),
     ("Look it up", ["reference", "troubleshooting", "library", "development"]),
 ]
 ORDER = [page for _, pages in MENU for page in pages]
 SUMMARY = "Takes secrets out of text before an agent, a model or a log gets to see it. Runs on your machine, with few false alarms."
+
+# Pages that have moved, so that old links still work.
+MOVED = {"pipe": "masking"}
+
+# Words that sito uses in its own way. Everywhere on the website, a note explains them in two sentences.
+TERMS = {
+    "mask": "Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. "
+            "That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.",
+    "scan": "Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.",
+    "hook": "A place where Claude Code hands over a text before it goes to the model. There, <code>sito hook</code> masks the secrets in it.",
+    "git": "A program that Git starts by itself, here before every commit. It has nothing to do with the hooks of Claude Code.",
+}
+WORDS = re.compile(r"(?P<git>\bhooks?(?= for Git\b)|(?<=Git doesn't copy )hooks)|(?P<hook>\bhooks?\b)|(?P<mask>\bmask(?:s|ed|ing)?\b)|(?P<scan>\bscan(?:s|ning)\b|^Scan$)", re.I)
 
 TITLES = {page: re.match(r"# (.+)", (PAGES / f"{page}.md").read_text()).group(1) for page in ORDER}
 
@@ -77,7 +91,7 @@ def measurements():
 def scanners():
     """The same for all scanners, from the comparison."""
     results = json.loads((DOCS.parent / "bench" / "results.json").read_text())["creddata"]
-    names = {"sito, careful": "The pipe and the hook"}
+    names = {"sito scan": "sito, scanning", "sito, careful": "sito, masking"}
     rows = [(names.get(name, name), result["found"].get("random", 0) / results["secrets"]["random"], result["alarms"])
             for name, result in results["scanners"].items()]
     return [(name, f"{found:.1%}", f"{alarms:,}") for name, found, alarms in sorted(rows, key=lambda row: -row[1])]
@@ -98,7 +112,7 @@ def bars(rows, name, heads):
     ]
     for index, (label, found, alarms) in enumerate(rows):
         y = top + step * index
-        ours = label.startswith(("sito scan", "The pipe"))
+        ours = label.startswith("sito, ")
         strong = ' class="b"' if ours else ""
         share, number = float(found.rstrip("%")) / 100, int(alarms.replace(",", ""))
         out.append(
@@ -110,6 +124,37 @@ def bars(rows, name, heads):
             f'<text{strong} x="{right + max(1.5, wide * number / most) + 12:.1f}" y="{y + 31}">{alarms}</text>'
         )
     return "\n".join(out + ["</svg>"]) + "\n"
+
+
+# ---- notes for words
+
+
+def explained(body):
+    """Marks every one of the TERMS in the text of a page and adds the notes that it needs."""
+    used, silent, link, drawn = [], 0, 0, 0
+
+    def mark(match):
+        term = match.lastgroup
+        if term not in used:
+            used.append(term)
+        # A link can be reached already, and is underlined.
+        reach = "" if link else ' class="term" tabindex="0"'
+        kind = "tspan" if drawn else "span"
+        return f'<{kind}{reach} data-term="{term}" aria-describedby="note-{term}">{match.group(0)}</{kind}>'
+
+    parts = re.split(r"(<!--.*?-->|<[^>]+>)", body, flags=re.S)
+    for number, part in enumerate(parts):
+        tag = re.match(r"<(/?)(\w+)", part)
+        if tag and tag.group(2) in ("code", "pre", "style", "script", "textarea", "button", "nav"):
+            silent += -1 if tag.group(1) else 1
+        elif tag and tag.group(2) == "svg":
+            drawn += -1 if tag.group(1) else 1
+        elif tag and tag.group(2) == "a":
+            link += -1 if tag.group(1) else 1
+        elif not part.startswith("<") and not silent:
+            parts[number] = WORDS.sub(mark, part)
+    notes = "".join(f'<p id="note-{term}">{TERMS[term]}</p>' for term in used)
+    return "".join(parts) + (f'<div id="notes" hidden>{notes}</div>' if notes else "")
 
 
 # ---- pages
@@ -252,7 +297,7 @@ def main():
             else:
                 turn.append("<span></span>")
         body = (
-            f'<div class="wrap docs">{side(page)}<div class="body"><main><article>{body}</article>'
+            f'<div class="wrap docs">{side(page)}<div class="body"><main><article>{explained(body)}</article>'
             f'<nav class="turn" aria-label="Other pages">{"".join(turn)}</nav>'
             f'<p class="edit"><a href="{CODE}docs/pages/{page}.md">This page on GitHub</a></p></main>{here}</div></div>'
         )
@@ -265,11 +310,16 @@ def main():
         "CLEANED": names(html.escape((SOURCE / "sample.cleaned.log").read_text(), quote=False)),
         "SCANNERS": (DOCS / "images" / "scanners.svg").read_text(),
         "PIPE": shown("sh", "kubectl logs my-pod 2>&1 | sito"),
+        "SCAN": shown("sh", "sito scan             # everything in this folder\nsito scan --staged    # before a commit"),
         "HOOK": shown("json", '"PostToolUse": [{\n  "matcher": "*",\n  "hooks": [{ "type": "command", "command": "sito hook" }]\n}]'),
         "ACTION": shown("yaml", "\n".join(line[6:] for line in re.search(r"( +- uses: actions/checkout.*?)```", action, re.S).group(1).splitlines())),
     }.items():
         home = home.replace("{{" + name + "}}", value)
-    write("index.html", framed("sito, a sieve for secrets", SUMMARY, f'<div class="wrap">{side("")}</div>{home}', "home"))
+    write("index.html", framed("sito, a sieve for secrets", SUMMARY, f'<div class="wrap">{side("")}</div>{explained(home)}', "home"))
+    for old, new in MOVED.items():
+        write(f"{old}.html", f'<!DOCTYPE html>\n<html lang="en">\n<meta charset="utf-8">\n<title>{TITLES[new]}: sito</title>\n'
+              f'<link rel="canonical" href="{SITE}{new}.html">\n<meta http-equiv="refresh" content="0; url={new}.html">\n'
+              f'<p>This page is now <a href="{new}.html">{TITLES[new]}</a>.</p>\n</html>\n')
     lost = ('<main class="wrap" style="padding-block:60px 120px"><h1>There’s nothing here</h1><p style="margin-top:20px">The page may have moved. '
             '<a href="/sito/quickstart.html">The documentation</a> has a search.</p></main>')
     write("404.html", framed("Not found: sito", SUMMARY, lost, "home").replace('="assets/', '="/sito/assets/').replace('href="index.html"', 'href="/sito/"'))

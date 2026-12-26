@@ -1,6 +1,6 @@
 # What it finds
 
-In [real projects](benchmark.md), the pipe and the hook find 88% of random keys and tokens, but only 11% of short passwords. Read
+In [real projects](benchmark.md), masking finds 88% of random keys and tokens, but only 11% of short passwords. Read
 [what gets through](#what-gets-through) before you rely on it.
 
 ## Known formats
@@ -54,7 +54,7 @@ Three more things need no network:
 ## Everything else
 
 The [network](how-it-works.md#3-the-network) decides about other strings of 16 or more characters. What stands in front of a string matters
-most. Here are 10,000 random strings of 32 characters for each case, and how many of them the pipe takes out:
+most. Here are 10,000 random strings of 32 characters for each case, and how many of them masking takes out:
 
 | In front of the string | Letters and digits | Hexadecimal |
 |---|---|---|

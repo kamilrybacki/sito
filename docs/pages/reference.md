@@ -4,9 +4,9 @@
 
 | Command | What it does |
 |---|---|
-| `sito` | copies stdin to stdout with names in place of secrets. See [The pipe](pipe.md) |
-| `sito scan [path ...]` | lists secrets in files, folders and commits. See [Files and commits](scan.md) |
-| `sito hook` | reads one call of a hook from stdin and answers it. See [Agents](agents.md) |
+| `sito` | masks: copies stdin to stdout with names in place of secrets. See [Masking](masking.md) |
+| `sito scan [path ...]` | scans: lists secrets in files, folders and commits. See [Files and commits](scan.md) |
+| `sito hook` | masks for Claude Code: reads one call of a hook from stdin and answers it. See [Agents](agents.md) |
 | `sito learn [path ...]` | learns from `sito:allow` comments, and from a judge if there is one. See [Learning](learning.md) |
 | `sito learn --secret` | learns that lines on stdin have a secret that was missed |
 | `sito learn --harmless` | learns that lines on stdin have none |
@@ -20,7 +20,7 @@
 | `--staged` | only added lines in the index of Git |
 | `--since <commit>` | only lines that were added between a commit, branch or tag and `HEAD` |
 | `--skip <path>` | leaves out a file or folder. Can be given more than once |
-| `--careful` | reports from 0.25 instead of 0.5, as the pipe and the hook do |
+| `--careful` | reports from 0.25 instead of 0.5, as masking does |
 | `--github` | also marks the lines in GitHub Actions |
 
 `--staged` and `--since` don't go together. `sito learn` understands `--skip`, too.
@@ -47,7 +47,7 @@ An empty `SITO_JUDGE_…` counts as not set.
 
 ## Comment
 
-`sito:allow` anywhere in a line keeps `sito scan` from reporting a secret that begins in this line. The pipe and the hook ignore it.
+`sito:allow` anywhere in a line keeps `sito scan` from reporting a secret that begins in this line. Masking ignores it.
 
 ## Hook
 
@@ -97,6 +97,6 @@ its version, sito says so and uses the ones in the program.
 | Text in front of it that counts | 45 bytes, in the same line |
 | Password in an address | from 3 characters |
 | Files in a folder | up to 5,000,000 bytes |
-| Lines that the pipe waits for the end of a private key | 200 |
+| Lines that masking waits for the end of a private key | 200 |
 | Strings per run that a judge is asked about | 60 |
 | Typical keys that learned weights have to find | 2,400, up to a tenth fewer of one shape than the weights in the program |

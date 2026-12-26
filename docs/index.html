@@ -21,7 +21,7 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav></div><style>
+<div class="wrap"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav></div><style>
 .intro{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px clamp(32px,6vw,96px);align-items:end;padding-block:clamp(14px,3vw,40px) clamp(28px,4vw,52px)}
 .go{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;margin-top:22px}
 .go a{display:flex;align-items:center;min-height:48px}
@@ -57,11 +57,16 @@
 #why dl i{grid-column:1/-1;height:2px;background:linear-gradient(90deg,var(--ink) calc(var(--much)*100%),var(--line) 0)}
 .row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:22px clamp(32px,6vw,96px);padding-block:clamp(44px,6vw,80px)}
 .row .text{max-width:41em}.row .text>*+*{margin-top:1em}
-.ways{display:grid;gap:44px}.ways p{max-width:41em;margin:6px 0 14px}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(32px,6vw,96px);padding-block:clamp(44px,6vw,80px)}
+.modes h2{grid-column:1/-1;margin-bottom:26px}
+.mode h3{font:400 27px/1.2 var(--display)}.mode p{margin-top:8px;max-width:26em}
+.shows{margin-top:18px;padding-block:14px;border-block:1px solid var(--ink);font-size:14px}
+.way{margin-top:36px}.way h4{margin:0;font-size:17px;font-weight:650}.way p{margin:4px 0 14px;font-size:16px}.way figure{margin:0}
 .rule{border-top:1px solid var(--line)}
 .holes{margin:0;padding:0;list-style:none}.holes li{padding-block:13px;border-top:1px solid var(--line)}.holes li:last-child{border-bottom:1px solid var(--line)}
 @media(max-width:860px){
-  .intro,.pour,.below,.row{grid-template-columns:minmax(0,1fr)}
+  .intro,.pour,.below,.row,.modes{grid-template-columns:minmax(0,1fr)}
+  .mode:nth-of-type(2),.way:nth-of-type(4),.way:nth-of-type(6){order:1}.mode:nth-of-type(2){margin-top:60px}
   .pour{gap:22px}.hint{order:-1}.net{height:130px}#why{min-height:0}
   .pour textarea{height:calc(9*1.75em);font-size:13px}#out{font-size:13px}
   .pour textarea{font-size:16px;line-height:1.55;height:calc(9*1.55em)}
@@ -71,7 +76,7 @@
 <section class="wrap intro">
 <h1>Pour your text through it. The secrets stay behind.</h1>
 <div>
-<p>Sito takes keys, tokens and passwords out of text before an agent, a model or a log gets to see it. Commits, checksums and names go through. It’s one small program that runs on your machine.</p>
+<p>Sito <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span> keys, tokens and passwords in a text before an agent, a model or a log gets to see it. Commits, checksums and names go through. It’s one small program that runs on your machine.</p>
 <div class="go"><a class="solid" href="quickstart.html">Get started</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div>
 </div>
 </section>
@@ -101,32 +106,39 @@ worker-node-europe-west-12 used <span class="caught">[secret-daa6]</span> after 
 </div>
 </section>
 
-<div class="wrap rule"><section class="row">
-<h2>Three places to put it</h2>
-<div class="ways">
-<div><h3>Behind any program</h3><p>The same secret always gets the same name, so you can still follow it through a log. <a href="pipe.html">The pipe</a> works with live logs, too.</p><figure class="code"><pre tabindex="0"><code>kubectl logs my-pod 2&gt;&amp;1 | sito
+<div class="wrap rule"><section class="modes">
+<h2>It <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masks</span>, and it <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scans</span></h2>
+<div class="mode"><h3><span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Mask</span></h3><p>Take secrets out of a text, so that nobody gets to see them.</p>
+<pre class="shows" aria-label="Example"><code>token=9fKq2LxT7vRb0WmZ3nYc
+token=<span class="caught">[secret-781f]</span></code></pre></div>
+<div class="mode"><h3><span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">Scan</span></h3><p>Say where secrets are in files and commits, and change nothing.</p>
+<pre class="shows" aria-label="Example"><code>token=9fKq2LxT7vRb0WmZ3nYc
+<span class="caught">.env:1: 9fKq… (20 characters)</span></code></pre></div>
+<div class="way"><h4>In a terminal</h4><p>Behind any program, also for live logs. The same secret always gets the same name, so you can still follow it. <a href="masking.html"><span data-term="mask" aria-describedby="note-mask">Masking</span></a></p><figure class="code"><pre tabindex="0"><code>kubectl logs my-pod 2&gt;&amp;1 | sito
 </code></pre><button type="button">Copy</button></figure></div>
-<div><h3>Between your agent and the model</h3><p>With hooks, Claude Code passes everything that tools return through sito first, and your own messages as well. <a href="agents.html">Agents</a> has the settings.</p><figure class="code"><pre tabindex="0"><code>"PostToolUse": [{
+<div class="way"><h4>On your machine</h4><p>In a folder, or only what’s about to be committed. <a href="scan.html">Files and commits</a></p><figure class="code"><pre tabindex="0"><code>sito scan             <span class="c"># everything in this folder</span>
+sito scan --staged    <span class="c"># before a commit</span>
+</code></pre><button type="button">Copy</button></figure></div>
+<div class="way"><h4>In Claude Code</h4><p>By itself, in everything that tools return and in what you type, before it goes to the model. <a href="agents.html">Agents</a> has all the settings.</p><figure class="code"><pre tabindex="0"><code>"PostToolUse": [{
   "matcher": "*",
   "hooks": [{ "type": "command", "command": "sito hook" }]
 }]
 </code></pre><button type="button">Copy</button></figure></div>
-<div><h3>In every pull request</h3><p>The action marks lines with a secret and fails the job. It only looks at what’s new and needs no account. <a href="github-action.html">GitHub Action</a> has the rest.</p><figure class="code"><pre tabindex="0"><code>- uses: actions/checkout@v4
+<div class="way"><h4>In every pull request</h4><p>Marks lines with a secret and fails the job. It only looks at what’s new and needs no account. <a href="github-action.html">GitHub Action</a></p><figure class="code"><pre tabindex="0"><code>- uses: actions/checkout@v4
 - uses: kamilrybacki/sito@v1
 </code></pre><button type="button">Copy</button></figure></div>
-</div>
 </section></div>
 
 <div class="wrap rule"><section class="row">
 <h2>Finds keys that nobody has a rule for</h2>
 <div class="text">
 <p>Is <code>7Hq2LxT7vRb0WmZ3nYcK</code> a key, or did a build tool make it up? The usual rule, a telling name and a random string behind it, finds most keys and raises many false alarms. Sito asks a neural network of 1,204 bytes that’s compiled into the program.</p>
-<p>These are 98 real projects that the network wasn’t trained on, with 1,013 random keys and tokens in them, and what sito and eight other scanners make of them:</p>
+<p>These are 98 real projects that the network wasn’t trained on, with 1,013 random keys and tokens in them, and what sito and eight other scanners make of them. <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> is more careful than <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span>, because a leak is worse than a word too many:</p>
 <figure class="drawing" style="margin-top:28px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 540" id="scanners" role="img" aria-label="Random secrets found and false alarms of each method. The same numbers are in the table.">
 <style>#scanners{--i:#000;--s:#5d6265;--l:#e6e8e9;--w:#8b9195;--g:#c2922a;font:400 15px Hanken,system-ui,-apple-system,"Segoe UI",sans-serif}@media(prefers-color-scheme:dark){#scanners{--i:#fff;--s:#a4a9ac;--l:#26292b;--w:#71777b;--g:#d9ab45}}#scanners text{fill:var(--i)}#scanners .h{fill:var(--s)}#scanners .b{font-weight:650}</style>
 <text class="h" x="0" y="15">Random secrets found</text><text class="h" x="236" y="15">False alarms</text>
-<text class="b" x="0" y="52">The pipe and the hook</text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--g)" d="M0 62h127.9v8H0z"/><text class="b" x="158" y="71">87.6%</text><path fill="var(--i)" d="M236 62h19.3v8H236z"/><text class="b" x="267.3" y="71">478</text>
-<text class="b" x="0" y="102">sito scan</text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--g)" d="M0 112h118.7v8H0z"/><text class="b" x="158" y="121">81.3%</text><path fill="var(--i)" d="M236 112h13.4v8H236z"/><text class="b" x="261.4" y="121">332</text>
+<text class="b" x="0" y="52">sito, <tspan class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">masking</tspan></text><path fill="var(--l)" d="M0 62h146v8H0z"/><path fill="var(--g)" d="M0 62h127.9v8H0z"/><text class="b" x="158" y="71">87.6%</text><path fill="var(--i)" d="M236 62h19.3v8H236z"/><text class="b" x="267.3" y="71">478</text>
+<text class="b" x="0" y="102">sito, <tspan class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</tspan></text><path fill="var(--l)" d="M0 112h146v8H0z"/><path fill="var(--g)" d="M0 112h118.7v8H0z"/><text class="b" x="158" y="121">81.3%</text><path fill="var(--i)" d="M236 112h13.4v8H236z"/><text class="b" x="261.4" y="121">332</text>
 <text x="0" y="152">detect-secrets</text><path fill="var(--l)" d="M0 162h146v8H0z"/><path fill="var(--w)" d="M0 162h75.3v8H0z"/><text x="158" y="171">51.6%</text><path fill="var(--w)" d="M236 162h146.0v8H236z"/><text x="394.0" y="171">3,612</text>
 <text x="0" y="202">gitleaks</text><path fill="var(--l)" d="M0 212h146v8H0z"/><path fill="var(--w)" d="M0 212h66.6v8H0z"/><text x="158" y="221">45.6%</text><path fill="var(--w)" d="M236 212h2.0v8H236z"/><text x="250.0" y="221">50</text>
 <text x="0" y="252">betterleaks</text><path fill="var(--l)" d="M0 262h146v8H0z"/><path fill="var(--w)" d="M0 262h63.5v8H0z"/><text x="158" y="271">43.5%</text><path fill="var(--w)" d="M236 262h11.4v8H236z"/><text x="259.4" y="271">282</text>
@@ -161,7 +173,7 @@ worker-node-europe-west-12 used <span class="caught">[secret-daa6]</span> after 
 </section></div>
 </main>
 <script type="module" src="assets/sieve.js"></script>
-
+<div id="notes" hidden><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

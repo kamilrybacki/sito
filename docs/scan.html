@@ -6,9 +6,9 @@
 <!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>Files and commits: sito</title>
-<meta name="description" content="sito scan lists secrets and changes nothing.">
+<meta name="description" content="Scanning says where secrets are and changes nothing. If you want to take them out of a text, mask them.">
 <meta property="og:title" content="Files and commits: sito">
-<meta property="og:description" content="sito scan lists secrets and changes nothing.">
+<meta property="og:description" content="Scanning says where secrets are and changes nothing. If you want to take them out of a text, mask them.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
@@ -21,8 +21,8 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html">GitHub Action</a><a href="scan.html" aria-current="page">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="files-and-commits">Files and commits</h1>
-<p><code>sito scan</code> lists secrets and changes nothing.</p>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html" aria-current="page">Files and commits</a><a href="github-action.html">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="files-and-commits">Files and commits</h1>
+<p><span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">Scanning</span> says where secrets are and changes nothing. If you want to take them out of a text, <a href="masking.html"><span data-term="mask" aria-describedby="note-mask">mask</span></a> them.</p>
 <figure class="code"><pre tabindex="0"><code>sito scan                      <span class="c"># everything in this folder</span>
 sito scan src logs/app.log     <span class="c"># only these</span>
 sito scan --staged             <span class="c"># the lines you're about to commit</span>
@@ -68,11 +68,11 @@ bothers you, use <code>--staged</code>, or leave it out with <code>--skip .env</
 <li>files with a zero byte. Those are images, archives and programs, but also text in UTF-16</li>
 </ul>
 <h2 id="before-every-commit">Before every commit<a class="to" href="#before-every-commit" aria-label="Link to this part">#</a></h2>
-<p>A hook for Git can stop a secret before it's in the history. Put this into <code>.git/hooks/pre-commit</code> and make the file executable:</p>
+<p>A <span class="term" tabindex="0" data-term="git" aria-describedby="note-git">hook</span> for Git can stop a secret before it's in the history. Put this into <code>.git/hooks/pre-commit</code> and make the file executable:</p>
 <figure class="code"><figcaption>pre-commit</figcaption><pre tabindex="0"><code>#!/bin/sh
 exec sito scan --staged
 </code></pre><button type="button">Copy</button></figure>
-<p>Git doesn't copy hooks when somebody clones a repository. To share it, keep it in a folder such as <code>.githooks</code> and have everybody run
+<p>Git doesn't copy <span class="term" tabindex="0" data-term="git" aria-describedby="note-git">hooks</span> when somebody clones a repository. To share it, keep it in a folder such as <code>.githooks</code> and have everybody run
 <code>git config core.hooksPath .githooks</code> once. Somebody may still skip it with <code>--no-verify</code>, so check on the
 <a href="github-action.html">server</a>, too.</p>
 <h2 id="only-whats-new">Only what's new<a class="to" href="#only-whats-new" aria-label="Link to this part">#</a></h2>
@@ -108,7 +108,7 @@ curl -sSfL "$release/SHA256SUMS" | grep " $name\$" | sha256sum --check
 tar -xzf "$name" ./sito
 ./sito scan --since origin/main
 </code></pre><button type="button">Copy</button></figure>
-<p>For <code>--since</code>, the commit has to be there. Many systems only fetch the last one, so turn that off.</p></article><nav class="turn" aria-label="Other pages"><a href="github-action.html">Before: GitHub Action</a><a href="learning.html">Next: Learning</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/scan.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#exit-codes">Exit codes</a><a href="#what-it-looks-at">What it looks at</a><a href="#before-every-commit">Before every commit</a><a href="#only-whats-new">Only what's new</a><a href="#when-its-wrong">When it's wrong</a><a href="#in-another-ci">In another CI</a></nav></div></div>
+<p>For <code>--since</code>, the commit has to be there. Many systems only fetch the last one, so turn that off.</p><div id="notes" hidden><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p><p id="note-mask">Sito takes a secret out of a text and puts a name such as <code>[secret-781f]</code> in its place, so that nobody gets to see it. That happens behind <code>| sito</code> in a terminal, and by itself in Claude Code.</p><p id="note-git">A program that Git starts by itself, here before every commit. It has nothing to do with the hooks of Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="agents.html">Before: Agents</a><a href="github-action.html">Next: GitHub Action</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/scan.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#exit-codes">Exit codes</a><a href="#what-it-looks-at">What it looks at</a><a href="#before-every-commit">Before every commit</a><a href="#only-whats-new">Only what's new</a><a href="#when-its-wrong">When it's wrong</a><a href="#in-another-ci">In another CI</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

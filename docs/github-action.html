@@ -6,9 +6,9 @@
 <!-- What people paste into the sieve stays in the tab: the browser only connects to this site. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
 <title>GitHub Action: sito</title>
-<meta name="description" content="Put this into .github/workflows/sito.yml ">
+<meta name="description" content="The action scans what&#x27;s new in every push and pull request. Put this into .github/workflows/sito.yml ">
 <meta property="og:title" content="GitHub Action: sito">
-<meta property="og:description" content="Put this into .github/workflows/sito.yml ">
+<meta property="og:description" content="The action scans what&#x27;s new in every push and pull request. Put this into .github/workflows/sito.yml ">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/poltawski.woff2" as="font" type="font/woff2" crossorigin>
@@ -21,8 +21,8 @@
 <nav aria-label="Site"><a href="quickstart.html">Docs</a><a href="github-action.html">GitHub Action</a><a href="agents.html">Agents</a><a href="reference.html">Reference</a><a href="https://github.com/kamilrybacki/sito">GitHub</a></nav>
 <button class="menu" type="button" aria-expanded="false" aria-controls="side">Menu</button>
 </header>
-<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Use it</h2><a href="pipe.html">The pipe</a><a href="agents.html">Agents</a><a href="github-action.html" aria-current="page">GitHub Action</a><a href="scan.html">Files and commits</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="github-action">GitHub Action</h1>
-<p>Put this into <code>.github/workflows/sito.yml</code>:</p>
+<div class="wrap docs"><nav class="side" id="side" aria-label="Documentation"><div class="find"><label class="vh" for="find">Search the documentation</label><input id="find" type="search" placeholder="Search" autocomplete="off" spellcheck="false"><ul class="hits" id="hits" hidden></ul></div><h2>Start</h2><a href="quickstart.html">Quickstart</a><h2>Mask secrets</h2><a href="masking.html">Masking</a><a href="agents.html">Agents</a><h2>Scan for them</h2><a href="scan.html">Files and commits</a><a href="github-action.html" aria-current="page">GitHub Action</a><h2>Teach it</h2><a href="learning.html">Learning</a><a href="judge.html">A language model as judge</a><h2>Understand it</h2><a href="how-it-works.html">How it works</a><a href="what-it-finds.html">What it finds</a><a href="benchmark.html">Compared with others</a><a href="measurements.html">Measurements</a><a href="security.html">Security</a><h2>Look it up</h2><a href="reference.html">Reference</a><a href="troubleshooting.html">Troubleshooting</a><a href="library.html">Rust library</a><a href="development.html">Working on sito</a></nav><div class="body"><main><article><h1 id="github-action">GitHub Action</h1>
+<p>The action <a href="scan.html"><span data-term="scan" aria-describedby="note-scan">scans</span></a> what's new in every push and pull request. Put this into <code>.github/workflows/sito.yml</code>:</p>
 <figure class="code"><figcaption>sito.yml</figcaption><pre tabindex="0"><code>name: secrets
 on: [push, pull_request]
 permissions:
@@ -39,7 +39,7 @@ and macOS, both on x86-64 and ARM, and on Windows on x86-64.</p>
 <h2 id="a-secret-that-was-pushed-is-no-longer-one">A secret that was pushed is no longer one<a class="to" href="#a-secret-that-was-pushed-is-no-longer-one" aria-label="Link to this part">#</a></h2>
 <p>Replace it where it comes from: make a new key and delete the old one. Deleting the line isn't enough. The key stays in the history,
 and in every copy that somebody has made.</p>
-<p>To catch it earlier, use the <a href="scan.html#before-every-commit">hook for Git</a>, too.</p>
+<p>To catch it earlier, use the <a href="scan.html#before-every-commit"><span data-term="git" aria-describedby="note-git">hook</span> for Git</a>, too.</p>
 <h2 id="settings">Settings<a class="to" href="#settings" aria-label="Link to this part">#</a></h2>
 <div class="table"><table class="stack">
 <thead>
@@ -116,7 +116,7 @@ and in every copy that somebody has made.</p>
 </tr>
 </tbody>
 </table></div>
-<p>You don't need <code>fetch-depth: 0</code>. The action fetches the one commit that it compares with. If it can't, it scans everything and says
+<p>You don't need <code>fetch-depth: 0</code>. The action fetches the one commit that it compares with. If it can't, it <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scans</span> everything and says
 so.</p>
 <p>To look at everything once a week, too:</p>
 <figure class="code"><pre tabindex="0"><code>name: all secrets
@@ -145,7 +145,7 @@ their own change.</p>
 </code></pre><button type="button">Copy</button></figure>
 <p>The action downloads the program that belongs to its version and compares it with the checksum in the release. Where there is no
 finished program, it compiles one, which takes about half a minute and needs Cargo.</p>
-<p>In a container it needs <code>bash</code>, <code>git</code> and <code>curl</code>.</p></article><nav class="turn" aria-label="Other pages"><a href="agents.html">Before: Agents</a><a href="scan.html">Next: Files and commits</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/github-action.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#a-secret-that-was-pushed-is-no-longer-one">A secret that was pushed is no longer one</a><a href="#settings">Settings</a><a href="#what-counts-as-new">What counts as new</a><a href="#false-alarms">False alarms</a><a href="#which-version-you-get">Which version you get</a></nav></div></div>
+<p>In a container it needs <code>bash</code>, <code>git</code> and <code>curl</code>.</p><div id="notes" hidden><p id="note-scan">Sito says where secrets are in files and commits, and changes nothing. That’s <code>sito scan</code>, and what the action for GitHub does.</p><p id="note-git">A program that Git starts by itself, here before every commit. It has nothing to do with the hooks of Claude Code.</p></div></article><nav class="turn" aria-label="Other pages"><a href="scan.html">Before: Files and commits</a><a href="learning.html">Next: Learning</a></nav><p class="edit"><a href="https://github.com/kamilrybacki/sito/blob/main/docs/pages/github-action.md">This page on GitHub</a></p></main><nav class="here" aria-label="On this page"><b>On this page</b><a href="#a-secret-that-was-pushed-is-no-longer-one">A secret that was pushed is no longer one</a><a href="#settings">Settings</a><a href="#what-counts-as-new">What counts as new</a><a href="#false-alarms">False alarms</a><a href="#which-version-you-get">Which version you get</a></nav></div></div>
 <footer><div class="wrap"><p>MIT license</p><a href="what-it-finds.html#what-gets-through">What gets through</a><a href="security.html">Security</a><a href="llms.txt">For language models</a><a href="https://github.com/kamilrybacki/sito">Source code</a></div></footer>
 <script src="assets/site.js"></script>
 </body>

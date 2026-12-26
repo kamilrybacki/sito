@@ -1,6 +1,7 @@
-# The pipe
+# Masking
 
-Without arguments, `sito` copies its input to its output and puts names in place of secrets. Everything else stays as it is.
+Masking takes every secret out of a text and puts a name in its place, so that nobody gets to see it. Everything else stays as it is. Put
+`| sito` behind a program:
 
 ```sh
 kubectl logs my-pod 2>&1 | sito
@@ -10,12 +11,14 @@ terraform plan -no-color 2>&1 | sito | tee plan.txt
 ```
 
 Use it before you paste something into a chat or a ticket, when you attach a log to a bug report, or in front of a program that
-sends text to a model.
+sends text to a model. In Claude Code, it [happens by itself](agents.md).
+
+If you only want to know where secrets are, [scan](scan.md) for them. That changes nothing.
 
 ## Don't forget stderr
 
 A `|` only takes what a program writes to stdout. Error messages go past it, and they like to quote addresses with passwords.
-`2>&1` in front of the pipe sends both through:
+`2>&1` in front of it sends both through:
 
 ```console
 $ sh -c 'echo "cannot reach redis://:hunter2@cache" >&2' 2>&1 | sito
@@ -73,5 +76,5 @@ exit code 4
 - It doesn't use what a repository has [taught it](learning.md) unless you name the file in `SITO_WEIGHTS`.
   [Security](security.md#weights-from-somebody-else) says why.
 
-It's more careful than `sito scan`, because here a leak is worse than a word too many. [Measurements](measurements.md) has the numbers
+Masking is more careful than scanning, because here a leak is worse than a word too many. [Measurements](measurements.md) has the numbers
 for both.
