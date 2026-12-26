@@ -34,6 +34,8 @@ sito's network hasn't learned from. The number behind each kind says how many th
 - *Short ones and words* are mostly passwords such as `admin123`.
 - CredData counts many UUIDs as secrets. Hardly any scanner agrees.
 - A false alarm is a line that people have marked as harmless, or not at all.
+- **Sito has an advantage here.** Its network has learned from the other projects of this collection, and nobody else's has. In the next two
+  parts, it has none.
 - Before CredData was published, its secrets were replaced by random ones. That's hard on scanners that look for exact formats or check
   sums, above all trufflehog and kingfisher. Don't read their numbers here as a verdict.
 
@@ -154,6 +156,10 @@ They were written down before the first run:
   off what they are best at.
 - What counts is the line. All of them say in which line something is, but not all say where in the line.
 - Lines that people marked as "hard to say" count neither way.
+
+Three things changed after that. The answers of the telecom company and of the terminal came later, as described above. The table for ordinary
+code only counted alarms at first, until four packages turned out to make up most of them. And the list of secretlint was left out, because it
+has only seven entries that are written out.
 
 The versions are betterleaks 2.0.3, detect-secrets 1.5.0, gitleaks 8.30.1, kingfisher 2.25.0, noseyparker 0.24.0, ripsecrets 0.1.11, secretlint
 13.1.0 with the recommended rules, and trufflehog 3.101.0. The data is from December 2026, and
