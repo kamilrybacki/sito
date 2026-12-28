@@ -39,7 +39,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo clippy --locked --all-targets --features tune -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
 cargo test --locked
-cargo kintsugi check                             # the weights follow from the labels
+cargo nemalite check                             # the weights follow from the labels
 shellcheck -x action/run.sh action/learn.sh
 ```
 

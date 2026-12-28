@@ -5,8 +5,8 @@
 //! because a harmless string can look exactly like a key, and then the network would forget both.
 
 use compiler::domain::Rng;
-use kintsugi::WeightArtifact;
-use kintsugi::encoding::{FeatureEncode, encode};
+use nemalite::WeightArtifact;
+use nemalite::encoding::{FeatureEncode, encode};
 
 use crate::clean::{CAREFUL, SURE, questions};
 use crate::piece::Look;
@@ -119,7 +119,7 @@ impl Typical {
 
 #[cfg(test)]
 mod tests {
-    use kintsugi::encoding::natural;
+    use nemalite::encoding::natural;
 
     use super::*;
 

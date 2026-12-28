@@ -16,7 +16,7 @@ fn main() {
         let files = fs::read_dir(folder).into_iter().flatten().flatten();
         let mut files = files.map(|file| file.path());
         let file = files.find(|path| path.extension().is_some_and(|e| e == extension));
-        // Before the first `cargo kintsugi freeze` there is none.
+        // Before the first `cargo nemalite freeze` there is none.
         let bytes = file.map_or_else(Vec::new, |file| {
             fs::read(file).expect("the file is readable")
         });

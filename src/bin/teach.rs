@@ -1,6 +1,6 @@
 //! Where the labels come from, and how well the network does.
 //!
-//! `teach labels <CredData>` prints labels as CSV for `cargo kintsugi label is_secret -`.
+//! `teach labels <CredData>` prints labels as CSV for `cargo nemalite label is_secret -`.
 //! `teach measure <CredData>` tries projects that weren't used for that.
 //! `teach lessons <folder>` lets it learn from false alarms in a folder with packages of source code, and
 //! counts what that does to the other packages.
@@ -16,8 +16,8 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use compiler::domain::Rng;
-use kintsugi::domain::{Condition, FeatureKind};
-use kintsugi::encoding::{FeatureEncode, natural};
+use nemalite::domain::{Condition, FeatureKind};
+use nemalite::encoding::{FeatureEncode, natural};
 use sito::clean::{CAREFUL, SURE, questions};
 use sito::guess::is_secret;
 use sito::known::known;

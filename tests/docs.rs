@@ -277,7 +277,7 @@ fn settings_in_json_can_be_read() {
 /// The 16 numbers, in the order of the network.
 #[test]
 fn the_numbers_of_the_network_are_right() {
-    use kintsugi::encoding::FeatureEncode;
+    use nemalite::encoding::FeatureEncode;
     let page = read("docs/pages/how-it-works.md");
     let table = &page[page.find("| Number |").unwrap()..];
     let names: Vec<_> = (table.lines().skip(2))

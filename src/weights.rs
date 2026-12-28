@@ -1,7 +1,7 @@
 //! Weights that somebody has trained for a repository, in one binary file.
 //!
 //! The file starts with `SITO-W01`. Then, as often as needed, come the length of a set of weights as four
-//! bytes, little end first, and the weights in the format of Kintsugi. Each set knows which network it
+//! bytes, little end first, and the weights in the format of Nemalite. Each set knows which network it
 //! is for. So one file can hold weights for several versions of sito, or for more networks later on.
 
 use std::fs;
@@ -10,8 +10,8 @@ use std::path::Path;
 use compiler::adapters::{BoundProver, LocalEvalRunner};
 use compiler::domain::Task;
 use compiler::ports::{EvalRunner, LawProver, Verdict};
-use kintsugi::WeightArtifact;
-use kintsugi::encoding::{FeatureEncode, encode};
+use nemalite::WeightArtifact;
+use nemalite::encoding::{FeatureEncode, encode};
 
 use crate::guess::is_secret;
 use crate::piece::Look;

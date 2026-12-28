@@ -137,10 +137,10 @@ numbers:</p>
 <p>The network turns these numbers into one between 0 and 1, which is how sure it is that the string is a secret. <span class="term" tabindex="0" data-term="mask" aria-describedby="note-mask">Masking</span> takes
 it out from 0.25, <span class="term" tabindex="0" data-term="scan" aria-describedby="note-scan">scanning</span> reports it from 0.5. On the <a href="https://kamilrybacki.github.io/sito/">website</a> you can look at the numbers of any
 string.</p>
-<p>It has one layer of 16 neurons and takes 1204 bytes. It's made with <a href="https://github.com/kamilrybacki/kintsugi">Kintsugi</a>, which turns
+<p>It has one layer of 16 neurons and takes 1204 bytes. It's made with <a href="https://github.com/kamilrybacki/nemalite">Nemalite</a>, which turns
 examples and rules into a function in Rust.</p>
 <h2 id="two-rules-that-always-hold">Two rules that always hold<a class="to" href="#two-rules-that-always-hold" aria-label="Link to this part">#</a></h2>
-<p>Examples only show what a network does with those examples. For two rules, Kintsugi proves that no possible input breaks them:</p>
+<p>Examples only show what a network does with those examples. For two rules, Nemalite proves that no possible input breaks them:</p>
 <ul>
 <li>A name that says key or token, followed by a long random mix of letters and digits, is always taken out.</li>
 <li>A long name made of words is never touched, unless the text in front of it mentions a secret.</li>
@@ -151,7 +151,7 @@ rule doesn't hold any more, the build fails. Weights that a repository <a href="
 <p>From <a href="https://github.com/Samsung/CredData">CredData</a>, a collection of lines from real projects in which people have marked the
 secrets. Sito keeps 7,035 examples in <code>.seams/labels/</code>. They consist of the 16 numbers and the answer, so there's no
 string in the repository that somebody could take for a secret.</p>
-<p>The training always gives the same weights, on every machine. <code>cargo kintsugi check</code> repeats it and compares.</p>
+<p>The training always gives the same weights, on every machine. <code>cargo nemalite check</code> repeats it and compares.</p>
 <h2 id="why-not-only-rules">Why not only rules?<a class="to" href="#why-not-only-rules" aria-label="Link to this part">#</a></h2>
 <p>The usual way is to look for a telling name and to measure how random the string is, as <a href="benchmark.html">other scanners</a> do. <a href="measurements.html">Compared</a> on projects that
 sito hasn't seen, this finds about as many secrets with nearly three times the false alarms, or little more than half as many with fewer.</p>

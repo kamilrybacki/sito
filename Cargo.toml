@@ -8,16 +8,16 @@ publish = false
 default-run = "sito"
 
 [features]
-# `cargo kintsugi`, for working on sito itself.
+# `cargo nemalite`, for working on sito itself.
 tune = ["compiler/cli"]
 
 [dependencies]
-kintsugi = { git = "https://github.com/kamilrybacki/kintsugi" }
-compiler = { git = "https://github.com/kamilrybacki/kintsugi", features = ["online-tuning"] }
+nemalite = { git = "https://github.com/kamilrybacki/nemalite" }
+compiler = { git = "https://github.com/kamilrybacki/nemalite", features = ["online-tuning"] }
 serde_json = "1"
 
 [[bin]]
-name = "kintsugi"
+name = "nemalite"
 required-features = ["tune"]
 
 [[bin]]
