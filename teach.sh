@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 
 teach="cargo run --quiet --release --features tune --bin teach --"
 if [ "${2-}" = new ]; then
-    rm -rf .seams nemalite.lock
+    rm -rf .nemalite nemalite.lock
     $teach labels "$data" | cargo nemalite label is_secret -
 fi
 cargo nemalite freeze is_secret

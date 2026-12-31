@@ -27,7 +27,7 @@ cargo run -- scan examples
 | [`src/judge.rs`](../../src/judge.rs) | what the language model gets to see |
 | [`src/weights.rs`](../../src/weights.rs) | the file with the weights |
 | [`action/`](../../action) | the scripts of both actions |
-| [`.seams/`](../../.seams) | the labels, and the weights that follow from them |
+| [`.nemalite/`](../../.nemalite) | the labels, and the weights that follow from them |
 | [`bench/`](../../bench) | the comparison with other scanners |
 | [`docs/`](../../docs) | this documentation |
 

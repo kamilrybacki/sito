@@ -70,7 +70,7 @@ rule doesn't hold any more, the build fails. Weights that a repository [has lear
 ## Where the examples come from
 
 From [CredData](https://github.com/Samsung/CredData), a collection of lines from real projects in which people have marked the
-secrets. Sito keeps 7,035 examples in `.seams/labels/`. They consist of the 16 numbers and the answer, so there's no
+secrets. Sito keeps 7,035 examples in `.nemalite/labels/`. They consist of the 16 numbers and the answer, so there's no
 string in the repository that somebody could take for a secret.
 
 The training always gives the same weights, on every machine. `cargo nemalite check` repeats it and compares.
