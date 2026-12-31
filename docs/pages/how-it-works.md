@@ -54,12 +54,12 @@ The network turns these numbers into one between 0 and 1, which is how sure it i
 it out from 0.25, scanning reports it from 0.5. On the [website](https://kamilrybacki.github.io/sito/) you can look at the numbers of any
 string.
 
-It has one layer of 16 neurons and takes 1204 bytes. It's made with [Kintsugi](https://github.com/kamilrybacki/kintsugi), which turns
+It has one layer of 16 neurons and takes 1204 bytes. It's made with [Nemalite](https://github.com/kamilrybacki/nemalite), which turns
 examples and rules into a function in Rust.
 
 ## Two rules that always hold
 
-Examples only show what a network does with those examples. For two rules, Kintsugi proves that no possible input breaks them:
+Examples only show what a network does with those examples. For two rules, Nemalite proves that no possible input breaks them:
 
 - A name that says key or token, followed by a long random mix of letters and digits, is always taken out.
 - A long name made of words is never touched, unless the text in front of it mentions a secret.
@@ -70,10 +70,10 @@ rule doesn't hold any more, the build fails. Weights that a repository [has lear
 ## Where the examples come from
 
 From [CredData](https://github.com/Samsung/CredData), a collection of lines from real projects in which people have marked the
-secrets. Sito keeps 7,035 examples in `.seams/labels/`. They consist of the 16 numbers and the answer, so there's no
+secrets. Sito keeps 7,035 examples in `.nemalite/labels/`. They consist of the 16 numbers and the answer, so there's no
 string in the repository that somebody could take for a secret.
 
-The training always gives the same weights, on every machine. `cargo kintsugi check` repeats it and compares.
+The training always gives the same weights, on every machine. `cargo nemalite check` repeats it and compares.
 
 ## Why not only rules?
 

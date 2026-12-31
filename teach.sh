@@ -8,8 +8,8 @@ cd "$(dirname "$0")"
 
 teach="cargo run --quiet --release --features tune --bin teach --"
 if [ "${2-}" = new ]; then
-    rm -rf .seams kintsugi.lock
-    $teach labels "$data" | cargo kintsugi label is_secret -
+    rm -rf .nemalite nemalite.lock
+    $teach labels "$data" | cargo nemalite label is_secret -
 fi
-cargo kintsugi freeze is_secret
+cargo nemalite freeze is_secret
 $teach measure "$data"

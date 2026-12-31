@@ -110,7 +110,7 @@ The other 16 are the [numbers](how-it-works.md#3-the-network) that describe the 
 |---|---|
 | 8 | `SITO-W01` |
 | 4 | the length of the weights that follow, little end first |
-| that many | the weights, in the format of Kintsugi |
+| that many | the weights, in the format of Nemalite |
 
 The last two can be repeated. So one file can have weights for several versions of sito, and each takes its own. If there are none for
 its version, sito says so and uses the ones in the program.

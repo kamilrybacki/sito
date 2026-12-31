@@ -1,8 +1,8 @@
 //! Is a random string a secret?
 
-use kintsugi::domain::Activation;
-use kintsugi::law::{Law, at_least, at_most, is, is_not};
-use kintsugi::{EvalCase, Feature, FeatureDecode, FeatureEncode, neural_fn};
+use nemalite::domain::Activation;
+use nemalite::law::{Law, at_least, at_most, is, is_not};
+use nemalite::{EvalCase, Feature, FeatureDecode, FeatureEncode, nematic_fn};
 
 use crate::piece::{Look, pieces};
 
@@ -68,7 +68,7 @@ impl FeatureDecode for Chance {
     }
 }
 
-#[neural_fn(
+#[nematic_fn(
     behavior = "Whether a string in source code, a log or a config file is a secret, such as a key, \
                 a token or a generated password. Checksums, commit hashes, identifiers, names and \
                 addresses are not.",

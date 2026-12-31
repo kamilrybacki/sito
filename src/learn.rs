@@ -12,9 +12,9 @@ use std::path::Path;
 use compiler::adapters::{BoundProver, LocalEvalRunner, SimpleMlpTrainer, TrainerConfig};
 use compiler::domain::{LabelSet, RawSample, Rng, Task, TrainingSession};
 use compiler::ports::{EvalRunner, LawProver, ModelTrainer, Verdict};
-use kintsugi::WeightArtifact;
-use kintsugi::domain::FeatureKind;
-use kintsugi::encoding::{FeatureEncode, natural};
+use nemalite::WeightArtifact;
+use nemalite::domain::FeatureKind;
+use nemalite::encoding::{FeatureEncode, natural};
 
 use crate::always::{
     self, Always, Care, FILE, HEADER, Pointed, before_comment, name_above, says_nothing,
